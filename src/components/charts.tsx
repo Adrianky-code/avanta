@@ -39,7 +39,7 @@ export function BarChart({ bars, reference, referenceLabel, initial }: { bars: B
               accessibilityRole="button"
               accessibilityLabel={`${b.detail}: ${formatEuro(b.value)}${b.over ? t(', over budget') : ''}`}
               style={styles.slot}>
-              {b.over && h ? <Text style={styles.over}>over</Text> : null}
+              {b.over && h ? <Text style={styles.over}>{t('over')}</Text> : null}
               <View
                 style={[
                   styles.bar,
@@ -90,8 +90,8 @@ const styles = StyleSheet.create({
   slot: { flex: 1, height: '100%', alignItems: 'center', justifyContent: 'flex-end' },
   bar: { width: '56%', maxWidth: 28, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   over: { fontSize: 10, fontWeight: '700', color: Colors.danger, marginBottom: 2 },
-  reference: { position: 'absolute', left: 0, right: 0, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: Colors.gold },
-  referenceLabel: { position: 'absolute', right: 0, top: -16, fontSize: 11, color: '#7A5B1E', backgroundColor: Colors.white, paddingHorizontal: 2 },
+  reference: { position: 'absolute', left: 0, right: 0, zIndex: 2, borderTopWidth: 1, borderStyle: 'dashed', borderTopColor: Colors.gold },
+  referenceLabel: { position: 'absolute', right: 0, top: -17, fontSize: 11, color: '#7A5B1E', backgroundColor: Colors.white, paddingHorizontal: 4, borderRadius: 4, overflow: 'hidden' },
   axis: { flexDirection: 'row' },
   axisLabel: { flex: 1, textAlign: 'center', fontSize: 11, color: Colors.textMuted },
   hRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },

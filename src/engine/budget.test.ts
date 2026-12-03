@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import feed from '@/data/bundled-feed.json';
 import type { CityPrices, Profile, Purchase } from '@/types';
 
-import { dayOfWeek, estimateShop, summarizeWeek, totalSaved, weekOf, weeklyHistory } from './budget';
+import { dayOfWeek, estimateShop, monthReport, reportMonths, summarizeWeek, totalSaved, weekOf, weeklyHistory } from './budget';
 import { recommend } from './optimize';
 import { planWeek } from './planner';
 
@@ -64,4 +64,27 @@ test('shop estimate uses the recommended store and saves vs the average store', 
   assert.equal(est.estimated, Math.round(subtotal * 100) / 100);
   assert.ok(est.saved > 0, `saved ${est.saved}`);
   assert.deepEqual(estimateShop(rec, chain, []), { estimated: 0, saved: 0 });
+});
+
+test('month report: spending, savings and pace against the monthly share of the budget', () => {
+  const r = monthReport(purchases, 2026, 11, 70, now);
+  assert.equal(r.days, 31);
+  assert.equal(r.elapsed, 10);
+  assert.equal(r.budget, 310); // 70 a week over 31 days
+  assert.equal(r.spent, 70.5);
+  assert.equal(r.saved, 3);
+  assert.equal(r.shops, 4);
+  assert.equal(r.averageShop, 17.63);
+  assert.deepEqual(r.byStore.map((s) => s.chain), ['lidl', 'kaufland', 'other']);
+  assert.equal(r.projected, 218.55); // 70.5 / 10 days × 31
+  assert.equal(monthReport(purchases, 2026, 11, 70, new Date(2026, 11, 3)).projected, null, 'too early in the month to project');
+  assert.equal(r.previousSpent, 60);
+
+  const nov = monthReport(purchases, 2026, 10, 70, now);
+  assert.equal(nov.elapsed, 30);
+  assert.equal(nov.projected, null, 'past months have no projection');
+  assert.equal(nov.previousSpent, null);
+
+  assert.deepEqual(reportMonths(purchases, now), [{ year: 2026, month: 11 }, { year: 2026, month: 10 }]);
+  assert.deepEqual(reportMonths([], now), []);
 });

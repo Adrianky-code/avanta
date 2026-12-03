@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 
 import { BarChart, HBars } from '@/components/charts';
 import { Badge, Body, Button, Card, Chip, ChipRow, Divider, Field, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
-import { summarizeWeek, totalSaved, weekOf, weekStartDate, weeklyHistory } from '@/engine/budget';
+import { monthReport, reportMonths, summarizeWeek, totalSaved, weekOf, weekStartDate, weeklyHistory } from '@/engine/budget';
 import { weeklyBudget } from '@/engine/list';
 import { formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
@@ -89,6 +89,83 @@ function PurchaseRow({ p }: { p: Purchase }) {
         </Pressable>
       </View>
     </Row>
+  );
+}
+
+const canShare = Platform.OS !== 'web' || (typeof navigator !== 'undefined' && 'share' in navigator);
+
+function MonthlyReport({ purchases, weekly }: { purchases: Purchase[]; weekly: number }) {
+  const months = useMemo(() => reportMonths(purchases), [purchases]);
+  const [index, setIndex] = useState(0);
+  if (!months.length) return null;
+  const { year, month } = months[Math.min(index, months.length - 1)];
+  const r = monthReport(purchases, year, month, weekly);
+  const name = formatDate(new Date(year, month, 1), { month: 'long', year: 'numeric' });
+  const prevName = formatDate(new Date(year, month - 1, 1), { month: 'long' });
+  const left = r.budget - r.spent;
+  const top = r.byStore[0];
+  // a month in progress is compared at its current pace, so a few days aren't set against a whole month
+  const current = r.elapsed < r.days;
+  const change = r.previousSpent == null ? null : current ? (r.projected != null ? r.projected - r.previousSpent : null) : r.spent - r.previousSpent;
+
+  const lines = [
+    t('Spent {spent} of {budget}', { spent: formatEuro(r.spent), budget: formatEuro(r.budget) }),
+    r.saved > 0 ? t('Saved {amount} by shopping smart', { amount: formatEuro(r.saved) }) : null,
+    tn(r.shops, '{n} shop · average {amount}', '{n} shops · average {amount}', { amount: formatEuro(r.averageShop) }),
+  ].filter(Boolean);
+  const share = () => Share.share({ message: `Avanta · ${name}\n${lines.join('\n')}` }).catch(() => {});
+
+  return (
+    <Card>
+      <Heading>{t('Monthly report')}</Heading>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Pressable onPress={() => setIndex(index + 1)} disabled={index >= months.length - 1} accessibilityRole="button" accessibilityLabel={t('Previous month')} hitSlop={10}>
+          <Text style={[styles.nav, index >= months.length - 1 && { opacity: 0.25 }]}>‹</Text>
+        </Pressable>
+        <Body style={{ fontWeight: '600' }}>{name}</Body>
+        <Pressable onPress={() => setIndex(Math.max(0, index - 1))} disabled={index === 0} accessibilityRole="button" accessibilityLabel={t('Next month')} hitSlop={10}>
+          <Text style={[styles.nav, index === 0 && { opacity: 0.25 }]}>›</Text>
+        </Pressable>
+      </Row>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <View>
+          <Text style={styles.monthBig}>{formatEuro(r.spent)}</Text>
+          <Body muted style={{ fontSize: 13 }}>{t('of {amount} for the month', { amount: formatEuro(r.budget) })}</Body>
+        </View>
+        <View style={{ alignItems: 'flex-end' }}>
+          <Text style={[styles.monthSide, left < 0 && { color: Colors.danger }]}>{formatEuro(Math.abs(left))}</Text>
+          <Body muted style={{ fontSize: 13 }}>{left >= 0 ? t('left') : t('over budget')}</Body>
+        </View>
+      </Row>
+      <View style={styles.monthTrack}>
+        <View style={[styles.monthFill, { width: `${Math.min(100, (r.spent / Math.max(r.budget, 1)) * 100)}%` }, left < 0 && { backgroundColor: Colors.danger }]} />
+        {index === 0 && r.elapsed < r.days ? <View style={[styles.today, { left: `${(r.elapsed / r.days) * 100}%` }]} /> : null}
+      </View>
+      {r.projected != null && r.shops ? (
+        <Body style={{ fontSize: 14 }}>
+          {r.projected <= r.budget
+            ? t('At this pace you’ll spend about {amount} this month, within budget.', { amount: formatEuro(r.projected) })
+            : t('At this pace you’ll spend about {amount} this month, {over} over budget.', { amount: formatEuro(r.projected), over: formatEuro(r.projected - r.budget) })}
+        </Body>
+      ) : null}
+      <Divider />
+      {[
+        [t('Saved by shopping smart'), formatEuro(r.saved)],
+        [t('Shops'), r.shops ? tn(r.shops, '{n} · average {amount}', '{n} · average {amount}', { amount: formatEuro(r.averageShop) }) : '0'],
+        top ? [t('Most spent at'), `${storeName(top.chain)} · ${formatEuro(top.amount)}`] : null,
+        change != null
+          ? [current ? t('Compared with {month}, at this pace', { month: prevName }) : t('Compared with {month}', { month: prevName }), change <= 0 ? t('{amount} less', { amount: formatEuro(-change) }) : t('{amount} more', { amount: formatEuro(change) })]
+          : null,
+      ]
+        .filter((x): x is string[] => !!x)
+        .map(([label, value]) => (
+          <Row key={label} style={{ justifyContent: 'space-between' }}>
+            <Body muted style={{ fontSize: 14, flex: 1 }}>{label}</Body>
+            <Body style={{ fontSize: 14, fontWeight: '600' }}>{value}</Body>
+          </Row>
+        ))}
+      {canShare && r.shops ? <Button label={t('Share report')} variant="secondary" onPress={share} /> : null}
+    </Card>
   );
 }
 
@@ -211,6 +288,8 @@ export function Budget() {
         </Card>
       )}
 
+      <MonthlyReport purchases={purchases} weekly={budget} />
+
       {history.length >= 2 ? (
         <Card>
           <Heading>{t('Budget performance')}</Heading>
@@ -254,6 +333,11 @@ const styles = StyleSheet.create({
   fill: { height: 6, borderRadius: 3, backgroundColor: Colors.gold },
   saved: { fontSize: 24, fontWeight: '700', color: '#7A5B1E' },
   rowTitle: { fontSize: 16, fontWeight: '600', color: Colors.text },
+  monthBig: { fontSize: 30, fontWeight: '700', color: Colors.forest, letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  monthSide: { fontSize: 20, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
+  monthTrack: { height: 8, borderRadius: 4, backgroundColor: Colors.sageLight, overflow: 'hidden' },
+  monthFill: { height: 8, borderRadius: 4, backgroundColor: Colors.forest },
+  today: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: Colors.gold },
   amount: { fontSize: 16, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
   remove: { fontSize: 13, color: Colors.danger, fontWeight: '600' },
 });

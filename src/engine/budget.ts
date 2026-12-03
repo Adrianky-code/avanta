@@ -105,6 +105,72 @@ export function estimateShop(rec: Recommendation | null, chain: ChainId, itemIds
   return { estimated: round2(estimated), saved: round2(Math.max(0, average - estimated)) };
 }
 
+export type MonthReport = {
+  year: number;
+  /** 0–11 */
+  month: number;
+  days: number;
+  /** Days of the month that have passed, counting today; all of them for past months. */
+  elapsed: number;
+  budget: number;
+  spent: number;
+  saved: number;
+  shops: number;
+  averageShop: number;
+  byStore: { chain: ChainId | 'other'; amount: number }[];
+  /** Spending at this pace for the whole month: current month only, from day 7 so one big shop doesn't skew it. */
+  projected: number | null;
+  previousSpent: number | null;
+};
+
+const inMonth = (p: Purchase, year: number, month: number) => {
+  const d = new Date(p.date);
+  return d.getFullYear() === year && d.getMonth() === month;
+};
+
+/** Spending and savings for one calendar month, against the weekly budget spread over its days. */
+export function monthReport(purchases: Purchase[], year: number, month: number, weeklyBudget: number, now = new Date()): MonthReport {
+  const days = new Date(year, month + 1, 0).getDate();
+  const current = now.getFullYear() === year && now.getMonth() === month;
+  const future = new Date(year, month, 1) > now;
+  const elapsed = current ? now.getDate() : future ? 0 : days;
+  const list = purchases.filter((p) => inMonth(p, year, month));
+  const stores = new Map<ChainId | 'other', number>();
+  let spent = 0, saved = 0;
+  for (const p of list) {
+    spent += p.amount;
+    saved += p.saved ?? 0;
+    stores.set(p.chain, (stores.get(p.chain) ?? 0) + p.amount);
+  }
+  const prev = new Date(year, month - 1, 1);
+  const prevList = purchases.filter((p) => inMonth(p, prev.getFullYear(), prev.getMonth()));
+  return {
+    year,
+    month,
+    days,
+    elapsed,
+    budget: round2((weeklyBudget * days) / 7),
+    spent: round2(spent),
+    saved: round2(saved),
+    shops: list.length,
+    averageShop: list.length ? round2(spent / list.length) : 0,
+    byStore: [...stores].map(([chain, amount]) => ({ chain, amount: round2(amount) })).sort((a, b) => b.amount - a.amount),
+    projected: current && elapsed >= 7 ? round2((spent / elapsed) * days) : null,
+    previousSpent: prevList.length ? round2(prevList.reduce((s, p) => s + p.amount, 0)) : null,
+  };
+}
+
+/** Months (newest first) from the first purchase up to now. */
+export function reportMonths(purchases: Purchase[], now = new Date()) {
+  if (!purchases.length) return [];
+  const first = new Date(Math.min(...purchases.map((p) => new Date(p.date).getTime())));
+  const out: { year: number; month: number }[] = [];
+  for (let d = new Date(now.getFullYear(), now.getMonth(), 1); d >= new Date(first.getFullYear(), first.getMonth(), 1); d.setMonth(d.getMonth() - 1)) {
+    out.push({ year: d.getFullYear(), month: d.getMonth() });
+  }
+  return out;
+}
+
 export function newId() {
   return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 }
