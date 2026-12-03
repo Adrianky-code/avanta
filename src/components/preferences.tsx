@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { ALLERGENS, APPLIANCES, CHAINS, CHAIN_IDS, FOOD_TAGS, PRIORITIES } from '@/data/catalog';
 import { weeklyBudget } from '@/engine/list';
+import { cityHasPrices } from '@/services/feed';
 import { locate, matchCity } from '@/services/location';
 import { formatKm } from '@/services/stores';
 import { useData } from '@/state/data';
@@ -58,7 +59,8 @@ export function LocationEditor() {
     setMessage(null);
     try {
       const { coords, cityName } = await locate();
-      const city = index ? matchCity(cityName, index) : null;
+      const found = index ? matchCity(cityName, index) : null;
+      const city = found && cityHasPrices(found.ekatte) ? found : null;
       update({ location: coords, ...(city && { city }) });
       if (!city) {
         setMessage(cityName ? `No price data found for “${cityName}”. Pick the nearest city below.` : 'Pick your city below.');
@@ -74,7 +76,13 @@ export function LocationEditor() {
 
   const cities = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return (index?.cities ?? []).filter((c) => c.name && (!q || c.name.toLowerCase().includes(q))).slice(0, 12);
+    // big cities first: Sofia, Plovdiv, Varna, Burgas, then by how many chains report there
+    const big = ['68134', '56784', '10135', '07079'];
+    const rank = (e: string) => (big.includes(e) ? big.indexOf(e) : big.length);
+    return (index?.cities ?? [])
+      .filter((c) => c.name && cityHasPrices(c.ekatte) && (!q || c.name.toLowerCase().includes(q)))
+      .sort((a, b) => rank(a.ekatte) - rank(b.ekatte) || b.chains.length - a.chains.length || a.name!.localeCompare(b.name!, 'bg'))
+      .slice(0, 12);
   }, [index, query]);
 
   return (

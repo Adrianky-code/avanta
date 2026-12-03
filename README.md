@@ -41,6 +41,14 @@ The app works offline from a bundled snapshot (Sofia, Plovdiv, Varna, Burgas, 2 
 EXPO_PUBLIC_PRICE_FEED_URL=https://raw.githubusercontent.com/<owner>/<repo>/price-feed
 ```
 
+## Web demo
+
+```bash
+npm run build:web-demo   # writes web-demo/, which runs from any static host or sub-folder
+```
+
+All routes are bundled into one script and paths are relative. In the browser there's no GPS or store map, so you pick your city; distances and directions need the phone app.
+
 ## Release builds
 
 The app id is `app.avanta.grocery` and the icons and splash in `assets/images` are final. To make installable builds you need a free Expo account:

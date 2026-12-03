@@ -42,3 +42,6 @@ example
 /ios
 /android
 feed/
+
+# single-file web demo build
+web-demo/

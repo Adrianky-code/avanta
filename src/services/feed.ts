@@ -50,6 +50,11 @@ export async function loadCity(ekatte: string): Promise<{ data: CityPrices; sour
 
 export const bundledCityIds = () => Object.keys(BUNDLED.bundled);
 
+/** Cities that have prices: every city in the feed with a live feed, else the bundled ones. */
+export function cityHasPrices(ekatte: string) {
+  return !!FEED_URL || ekatte in BUNDLED.bundled;
+}
+
 /** Days between the price report date and today. */
 export function ageInDays(date: string) {
   const d = new Date(`${date}T12:00:00`);

@@ -43,7 +43,8 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "tsx --test src/**/*.test.ts",
-    "build:feed": "node scripts/build-price-feed.mjs"
+    "build:feed": "node scripts/build-price-feed.mjs",
+    "build:web-demo": "node scripts/build-web-demo.mjs"
   },
   "private": true
 }
