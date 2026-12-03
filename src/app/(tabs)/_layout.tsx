@@ -1,6 +1,15 @@
 import { NativeTabs } from 'expo-router/native-tabs';
+import { Platform } from 'react-native';
 
 import { Colors } from '@/constants/theme';
+
+// On the web the tabs render as a top bar whose default padding fits only four labels on a phone.
+if (Platform.OS === 'web' && typeof document !== 'undefined' && !document.getElementById('avanta-tabs')) {
+  const style = document.createElement('style');
+  style.id = 'avanta-tabs';
+  style.textContent = '@media (max-width: 480px) { [role="tablist"] [role="tab"] { padding-left: 12px; padding-right: 12px; } }';
+  document.head.appendChild(style);
+}
 
 export default function TabsLayout() {
   return (

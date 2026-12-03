@@ -6,6 +6,7 @@ import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { SLOT_LABEL } from '@/data/recipes';
+import { cheaperSwaps } from '@/engine/extras';
 import { candidatesFor, DAYS, dayLabel, dayNutrition, planDate, servingCost, todayIndex, type PlannedMeal, type WeekPlan } from '@/engine/planner';
 import { formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
@@ -98,6 +99,36 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
   );
 }
 
+function CheaperSwaps({ plan, unitCost }: { plan: WeekPlan; unitCost: Record<string, number> }) {
+  const { profile, update } = useProfile();
+  const swaps = useMemo(() => cheaperSwaps(plan, profile, unitCost), [plan, profile, unitCost]);
+  if (!swaps.length) return null;
+  const total = swaps.reduce((s, x) => s + x.saving, 0);
+  return (
+    <Card tone="gold">
+      <Heading>Cheaper swaps · save up to {formatEuro(total)}</Heading>
+      <Body muted style={{ fontSize: 13 }}>Similar meals for your priorities, mostly with food already on your list.</Body>
+      {swaps.map((s) => (
+        <Row key={`${s.meal.day}:${s.meal.slot}`} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Body style={{ fontSize: 14 }}>
+              {dayLabel(profile.planStart, s.meal.day)} {SLOT_LABEL[s.meal.slot].toLowerCase()}: {s.meal.recipe!.en} → <Text style={{ fontWeight: '700' }}>{s.to.en}</Text>
+            </Body>
+            <Body muted style={{ fontSize: 13 }}>saves {formatEuro(s.saving)}</Body>
+          </View>
+          <Pressable
+            onPress={() => update({ mealOverrides: { ...profile.mealOverrides, [`${s.meal.day}:${s.meal.slot}`]: s.to.id } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Swap to ${s.to.en}`}
+            style={styles.action}>
+            <Text style={styles.actionText}>Swap</Text>
+          </Pressable>
+        </Row>
+      ))}
+    </Card>
+  );
+}
+
 export function Meals() {
   const { profile } = useProfile();
   const { plan, recommendation: rec, unitCost, loading, startNewWeek } = useData();
@@ -167,6 +198,8 @@ export function Meals() {
       ) : plan.cheaperMeals ? (
         <Body muted style={{ fontSize: 14 }}>Cheaper meals were picked to keep the week within your budget.</Body>
       ) : null}
+
+      <CheaperSwaps plan={plan} unitCost={unitCost} />
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
         {[...Array(DAYS).keys()].map((d) => (

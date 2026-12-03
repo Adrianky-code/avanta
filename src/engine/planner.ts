@@ -42,6 +42,8 @@ export type WeekPlan = {
   cheaperMeals: boolean;
   /** For each item on the list, the recipes that use it. */
   usage: Record<string, string[]>;
+  /** Items the meals need that the user already has at home. */
+  fromPantry: ListLine[];
   facts: Record<string, RecipeFacts>;
 };
 
@@ -210,12 +212,13 @@ function toLines(meals: PlannedMeal[], ctx: Ctx) {
       if (!names.includes(m.recipe.en)) names.push(m.recipe.en);
     }
   }
-  const lines: ListLine[] = [...needs].map(([id, needed]) => ({
+  const all: ListLine[] = [...needs].map(([id, needed]) => ({
     item: ITEM_BY_ID[id],
     needed: Math.round(needed * 1000) / 1000,
     score: itemScore(ITEM_BY_ID[id], ctx.profile.priorities),
   }));
-  return { lines, usage };
+  const pantry = new Set(ctx.profile.pantry ?? []);
+  return { lines: all.filter((l) => !pantry.has(l.item.id)), fromPantry: all.filter((l) => pantry.has(l.item.id)), usage };
 }
 
 /**
@@ -233,12 +236,12 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[]): WeekP
   const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: budget / servingsPerWeek };
 
   const weights = [1.5, 4, 10, 25];
-  let result!: { meals: PlannedMeal[]; lines: ListLine[]; usage: Record<string, string[]>; total: number };
+  let result!: { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number };
   for (const w of weights) {
     const meals = planOnce(ctx, w);
-    const { lines, usage } = toLines(meals, ctx);
+    const { lines, fromPantry, usage } = toLines(meals, ctx);
     const total = cheapestTotal(lines, city, chains, p.dislikes);
-    result = { meals, lines, usage, total };
+    result = { meals, lines, fromPantry, usage, total };
     if (total <= budget) {
       return { ...result, excluded, budget, overBudget: false, cheaperMeals: w > weights[0], facts };
     }

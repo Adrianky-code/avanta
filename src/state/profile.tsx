@@ -21,6 +21,7 @@ export const DEFAULT_PROFILE: Profile = {
   extraStoreCost: 3,
   meals: ['breakfast', 'lunch', 'dinner'],
   mealOverrides: {},
+  pantry: [],
 };
 
 type Ctx = {

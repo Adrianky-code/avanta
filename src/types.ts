@@ -47,6 +47,8 @@ export type Profile = {
   mealOverrides: Record<string, string>;
   /** First day of the planned week (YYYY-MM-DD). */
   planStart?: string;
+  /** Catalog items the user already has at home: planned for, but not bought. */
+  pantry: string[];
 };
 
 /** One product offer from the price feed (compact keys keep the feed small). */

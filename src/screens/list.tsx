@@ -1,15 +1,18 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, ChainDot, Divider, Field, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
 import { estimateShop } from '@/engine/budget';
+import { directionsUrl, storeOrder } from '@/engine/extras';
 import type { PlanLine, Recommendation } from '@/engine/optimize';
 import { formatAmount, formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
+import { useProfile } from '@/state/profile';
+import { formatKm } from '@/services/stores';
 import { usePurchases } from '@/state/purchases';
 import type { ChainId } from '@/types';
 
@@ -21,7 +24,7 @@ function quantityText(l: PlanLine) {
   return p.packs > 1 ? `${p.packs} × ${pack}` : pack;
 }
 
-function Line({ l, done, onToggle, usedIn }: { l: PlanLine; done: boolean; onToggle: () => void; usedIn?: string[] }) {
+function Line({ l, done, onToggle, usedIn, onHave }: { l: PlanLine; done: boolean; onToggle: () => void; usedIn?: string[]; onHave: () => void }) {
   const p = l.priced;
   return (
     <Pressable
@@ -46,6 +49,9 @@ function Line({ l, done, onToggle, usedIn }: { l: PlanLine; done: boolean; onTog
                 {usedIn.length > 3 ? ` +${usedIn.length - 3} more` : ''}
               </Body>
             ) : null}
+            <Pressable onPress={onHave} accessibilityRole="button" accessibilityLabel={`I already have ${l.line.item.en}`} hitSlop={6} style={{ alignSelf: 'flex-start', paddingTop: 2 }}>
+              <Text style={styles.have}>I have this</Text>
+            </Pressable>
           </>
         ) : (
           <Body muted style={{ fontSize: 13 }}>Not available at your stores</Body>
@@ -115,7 +121,10 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
 }
 
 export function List() {
-  const { recommendation: rec, plan, loading, checked, toggleChecked, clearChecked } = useData();
+  const { recommendation: rec, plan, loading, checked, toggleChecked, clearChecked, stores } = useData();
+  const { profile, update } = useProfile();
+  const setPantry = (id: string, have: boolean) =>
+    update({ pantry: have ? [...new Set([...profile.pantry, id])] : profile.pantry.filter((x) => x !== id) });
   const [showExcluded, setShowExcluded] = useState(false);
 
   if (!rec || !plan) {
@@ -140,28 +149,54 @@ export function List() {
         </Body>
       </View>
 
-      {rec.best.chains.map((c) => {
+      {storeOrder(rec.best.chains, stores).map((c, stop, order) => {
         const lines = rec.best.lines.filter((l) => l.priced?.chain === c);
+        const nearest = stores.find((st) => st.chain === c);
         const sub = lines.reduce((s, l) => s + (l.priced?.cost ?? 0), 0);
         return (
           <Card key={c} style={{ gap: 0 }}>
             <Row style={{ justifyContent: 'space-between', marginBottom: Spacing.sm }}>
               <Row>
                 <ChainDot color={CHAINS[c].color} />
-                <Heading>{CHAINS[c].name}</Heading>
+                <View>
+                  {order.length > 1 ? <Text style={styles.stop}>Stop {stop + 1}</Text> : null}
+                  <Heading>{CHAINS[c].name}</Heading>
+                  {nearest ? (
+                    <Text style={styles.link} onPress={() => Linking.openURL(directionsUrl(nearest, profile.travel))} accessibilityRole="link">
+                      {nearest.address ?? nearest.name} · {formatKm(nearest.distanceKm)} · Directions
+                    </Text>
+                  ) : null}
+                </View>
               </Row>
               <Text style={styles.price}>{formatEuro(sub)}</Text>
             </Row>
             {lines.map((l, i) => (
               <View key={l.line.item.id}>
                 {i ? <Divider /> : null}
-                <Line l={l} done={!!checked[l.line.item.id]} onToggle={() => toggleChecked(l.line.item.id)} usedIn={plan.usage[l.line.item.id]} />
+                <Line l={l} done={!!checked[l.line.item.id]} onToggle={() => toggleChecked(l.line.item.id)} usedIn={plan.usage[l.line.item.id]} onHave={() => setPantry(l.line.item.id, true)} />
               </View>
             ))}
             <LogShop chain={c} rec={rec} />
           </Card>
         );
       })}
+
+      {plan.fromPantry.length ? (
+        <Card tone="sage">
+          <Heading>Already at home</Heading>
+          <Body muted style={{ fontSize: 13 }}>Used in your meals but not on the list.</Body>
+          {plan.fromPantry.map((l) => (
+            <Row key={l.item.id} style={{ justifyContent: 'space-between' }}>
+              <Body style={{ flex: 1 }}>
+                {l.item.en} <Text style={{ color: Colors.textMuted }}>· {formatAmount(l.needed, l.item.unit)} needed</Text>
+              </Body>
+              <Pressable onPress={() => setPantry(l.item.id, false)} accessibilityRole="button" hitSlop={6}>
+                <Text style={styles.link}>Need to buy</Text>
+              </Pressable>
+            </Row>
+          ))}
+        </Card>
+      ) : null}
 
       {unavailable.length ? (
         <Card tone="gold">
@@ -213,5 +248,7 @@ const styles = StyleSheet.create({
   product: { fontSize: 13, color: Colors.textMuted },
   price: { fontSize: 16, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
   strike: { textDecorationLine: 'line-through', color: Colors.textMuted },
+  have: { fontSize: 13, color: Colors.forest, fontWeight: '600' },
+  stop: { fontSize: 12, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', letterSpacing: 0.8 },
   link: { color: Colors.forest, fontWeight: '600', fontSize: 15 },
 });

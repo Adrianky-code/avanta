@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
-import { CHAINS } from '@/data/catalog';
+import { CHAINS, ITEM_BY_ID } from '@/data/catalog';
 import { SLOT_LABEL } from '@/data/recipes';
 import { DAYS, todayIndex } from '@/engine/planner';
 import { formatEuro } from '@/engine/pricing';
@@ -17,7 +17,7 @@ import { summarizeWeek, weekOf } from '@/engine/budget';
 
 export function Home() {
   const { profile } = useProfile();
-  const { city, citySource, loading, error, plan, recommendation: rec, stores, checked, startNewWeek } = useData();
+  const { city, citySource, loading, error, plan, recommendation: rec, stores, checked, startNewWeek, drops } = useData();
 
   const { purchases } = usePurchases();
   const fresh = city ? freshnessLabel(city.date) : null;
@@ -83,6 +83,24 @@ export function Home() {
               <Text style={styles.gold}>You save {formatEuro(rec.savingVsAverage)} compared with the average store</Text>
             ) : null}
           </Card>
+
+          {drops.length ? (
+            <Card tone="sage">
+              <Heading>Cheaper since the last report</Heading>
+              {drops.slice(0, 4).map((d) => (
+                <Row key={`${d.chain}-${d.itemId}`} style={{ justifyContent: 'space-between' }}>
+                  <Row style={{ flex: 1 }}>
+                    <ChainDot color={CHAINS[d.chain].color} />
+                    <Body style={{ flex: 1 }}>
+                      {ITEM_BY_ID[d.itemId].en} at {CHAINS[d.chain].name}
+                    </Body>
+                  </Row>
+                  <Body style={{ fontWeight: '700' }}>−{Math.round(d.pct * 100)}%</Body>
+                </Row>
+              ))}
+              <Body muted style={{ fontSize: 13 }}>Items from your meal plan, per kg, litre or piece.</Body>
+            </Card>
+          ) : null}
 
           {today >= DAYS ? (
             <Card tone="gold">

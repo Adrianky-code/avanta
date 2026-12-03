@@ -17,10 +17,14 @@ Store locations come from OpenStreetMap (Overpass API).
 - **Shopping list**: built from the meal plan. Allergens, diet conflicts, foods you avoid or dislike, and dishes your kitchen can't cook are excluded. Optional ingredients are bought only when the week needs that item anyway. If the week is over budget, it is re-planned with cheaper meals. Whole packs (or by weight) are priced, and each item says which meals it's for.
 - **Store optimizer**: compares the whole list at each chain and the best two-chain split. It recommends a second store only when the saving beats the cost of the extra trip (your own value of a trip plus distance × cost per km for your travel mode).
 - **Budget tracker**: log a shop from the list (receipt total, prefilled with Avanta's estimate for the ticked items) or add any expense by hand. Shows spent vs. budget for the week, spending by day and by store, estimated savings from Avanta's store choice, history week by week with weeks over budget marked, and a list of expenses you can remove. Budget weeks start on the day you started planning, so they line up with the meal plan.
+- **Cheaper swaps**: on the Meals tab, up to three meals that have a cheaper recipe for the same slot that fits your priorities about as well and mostly uses food already on your list. One tap swaps it, and the list and budget update.
+- **Pantry**: tap "I have this" on any list item. The meals still use it, it moves to "Already at home", and the budget frees up. "Need to buy" puts it back.
+- **Price drops**: Avanta keeps the prices of the last two report days. When something in your plan got at least 8% cheaper per kg, litre or piece at one of your chains, the Home screen says so.
+- **Shop route**: when the best plan uses two chains, the list orders them nearest first (Stop 1, Stop 2) and links each to directions in Google Maps for the way you travel.
 - **Prices tab**: cheapest price per kg/l/piece at each chain for every food, plus the biggest promotions.
 - **Honest data labels**: report date, a warning when prices are old, promo badges, "pack size estimated" when a retailer leaves the size out of the name, and an allergen disclaimer.
 
-Not built yet (P1/P2 from the brief): substitutions, price alerts, pantry, shared lists, route planning.
+Not built yet: shared shopping lists and accounts (they need a server), push notifications for price drops (needs a background fetch and notification permission), a monthly savings report, leftover recipes, and Bulgarian translations of the interface (food and product names are already shown in Bulgarian).
 
 ## Run it
 
@@ -36,6 +40,19 @@ The app works offline from a bundled snapshot (Sofia, Plovdiv, Varna, Burgas, 2 
 ```bash
 EXPO_PUBLIC_PRICE_FEED_URL=https://raw.githubusercontent.com/<owner>/<repo>/price-feed
 ```
+
+## Release builds
+
+The app id is `app.avanta.grocery` and the icons and splash in `assets/images` are final. To make installable builds you need a free Expo account:
+
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build:configure
+npx eas-cli@latest build --platform android --profile preview   # an APK you can install directly
+npx eas-cli@latest build --platform ios                          # needs an Apple Developer account
+```
+
+Store submission (`eas submit`) needs a Google Play developer account and an Apple Developer account.
 
 ## Daily price feed
 
@@ -58,7 +75,8 @@ npm run build:feed -- --out feed --bundle 68134,56784,10135,07079   # also refre
 scripts/build-price-feed.mjs   КЗП open data → compact JSON feed
 src/data/catalog.ts            foods ↔ КЗП categories, tags, allergens, nutrition, chains
 src/data/recipes.ts            recipes: ingredients per serving, appliances, steps
-src/engine/                    pricing, meal planner → shopping list, store optimizer, budget (+ tests)
+src/engine/                    pricing, meal planner → shopping list, store optimizer, budget,
+                               swaps / price drops / route (extras.ts), + tests
 src/services/                  feed loading/caching, OpenStreetMap stores, location/city matching
 src/state/                     saved profile, purchases, data provider
 src/screens/                   onboarding, home, meals, recipe, list, prices, budget, profile

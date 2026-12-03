@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { priceDrops, snapshot, type PriceDrop, type PriceSnapshot } from '@/engine/extras';
 import { recommend } from '@/engine/optimize';
 import { isoDate, planWeek } from '@/engine/planner';
 import { loadCity, loadIndex, type FeedSource } from '@/services/feed';
@@ -18,6 +19,8 @@ type Ctx = {
   loading: boolean;
   error: string | null;
   plan: ReturnType<typeof planWeek> | null;
+  /** List items that got cheaper since the previous price report. */
+  drops: PriceDrop[];
   /** € per unit (kg, l, piece) of each list item at the recommended store. */
   unitCost: Record<string, number>;
   recommendation: ReturnType<typeof recommend>;
@@ -113,6 +116,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     return out;
   }, [recommendation]);
 
+  // Keep the last two report days' prices to spot price drops.
+  const [snapshots, setSnapshots] = useState<{ prev: PriceSnapshot | null; cur: PriceSnapshot | null }>({ prev: null, cur: null });
+  useEffect(() => {
+    if (!city) return;
+    const key = `avanta:prices:${city.ekatte}`;
+    AsyncStorage.getItem(key).then((raw) => {
+      const stored = raw ? (JSON.parse(raw) as { prev: PriceSnapshot | null; cur: PriceSnapshot | null }) : { prev: null, cur: null };
+      const next = stored.cur?.date === city.date ? stored : { prev: stored.cur, cur: snapshot(city) };
+      if (next !== stored) AsyncStorage.setItem(key, JSON.stringify(next));
+      setSnapshots(next);
+    });
+  }, [city]);
+
+  const drops = useMemo(() => {
+    if (!snapshots.prev || !snapshots.cur || !plan) return [];
+    const ids = [...plan.lines, ...plan.fromPantry].map((l) => l.item.id);
+    return priceDrops(snapshots.prev, snapshots.cur, ids, chains);
+  }, [snapshots, plan, chains]);
+
   const toggleChecked = useCallback((id: string) => {
     setChecked((prev) => {
       const next = { ...prev, [id]: !prev[id] };
@@ -135,7 +157,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider
-      value={{ index, city, citySource, stores, storesError, loading, error, plan, unitCost, recommendation, checked, toggleChecked, clearChecked, refresh, startNewWeek }}>
+      value={{ index, city, citySource, stores, storesError, loading, error, plan, unitCost, drops, recommendation, checked, toggleChecked, clearChecked, refresh, startNewWeek }}>
       {children}
     </DataContext.Provider>
   );
