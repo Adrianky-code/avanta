@@ -1,0 +1,78 @@
+export type ChainId = 'lidl' | 'kaufland' | 'billa' | 'tmarket' | 'fantastico';
+export type Unit = 'kg' | 'l' | 'pc';
+
+export type Appliance =
+  | 'oven'
+  | 'airfryer'
+  | 'stove_electric'
+  | 'stove_gas'
+  | 'microwave'
+  | 'toaster'
+  | 'multicooker'
+  | 'grill'
+  | 'fridge'
+  | 'freezer';
+
+export type Priority = 'quick' | 'healthy' | 'protein' | 'balanced';
+export type Diet = 'omnivore' | 'pescatarian' | 'vegetarian' | 'vegan';
+/** Strict exclusions: an item carrying one of these is never suggested. */
+export type Allergen = 'gluten' | 'lactose' | 'egg' | 'fish';
+/** Food groups the user can switch off (preferences, not allergies). */
+export type FoodTag = 'meat' | 'pork' | 'poultry' | 'beef' | 'fish' | 'dairy' | 'eggs' | 'legumes' | 'grains' | 'mushrooms';
+export type Travel = 'walk' | 'transit' | 'car';
+
+export type Profile = {
+  onboarded: boolean;
+  budget: { period: 'day' | 'week'; amount: number };
+  household: number;
+  location?: { lat: number; lon: number };
+  city?: { ekatte: string; name: string };
+  radiusKm: 2 | 5 | 10 | 20;
+  chains: ChainId[];
+  appliances: Appliance[];
+  diet: Diet;
+  avoid: FoodTag[];
+  allergies: Allergen[];
+  /** Free-text dislikes, matched against item and product names ("маслини", "mushrooms"). */
+  dislikes: string[];
+  /** Ranked, most important first. */
+  priorities: Priority[];
+  travel: Travel;
+  /** What one extra shop trip is worth to the user, in €. */
+  extraStoreCost: number;
+};
+
+/** One product offer from the price feed (compact keys keep the feed small). */
+export type Offer = {
+  n: string; // product name as reported by the retailer
+  p: number; // shelf price €
+  pp?: number; // promo price €
+  q?: number; // pack quantity in `u`
+  u?: Unit;
+  w?: 1; // sold by weight: price is per kg
+  e?: 1; // pack size estimated from category
+};
+
+export type CityPrices = {
+  date: string;
+  ekatte: string;
+  prices: Partial<Record<ChainId, Record<string, Offer[]>>>;
+};
+
+export type FeedIndex = {
+  date: string;
+  source: string;
+  generatedAt: string;
+  chains: Record<ChainId, string>;
+  cities: { ekatte: string; name: string | null; chains: ChainId[] }[];
+};
+
+export type Store = {
+  id: string;
+  chain: ChainId;
+  name: string;
+  lat: number;
+  lon: number;
+  distanceKm: number;
+  address?: string;
+};

@@ -1,0 +1,65 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+import bundled from '@/data/bundled-feed.json';
+import type { CityPrices, FeedIndex } from '@/types';
+
+/**
+ * Where the daily price feed lives (built by scripts/build-price-feed.mjs, published by the
+ * GitHub Action in .github/workflows/price-feed.yml). Without it the app uses the bundled snapshot.
+ */
+const FEED_URL = process.env.EXPO_PUBLIC_PRICE_FEED_URL?.replace(/\/$/, '');
+
+type Bundled = FeedIndex & { bundled: Record<string, CityPrices> };
+const BUNDLED = bundled as unknown as Bundled;
+
+export type FeedSource = 'live' | 'cache' | 'bundled';
+
+async function getJson<T>(url: string): Promise<T> {
+  const res = await fetch(url, { headers: { 'Cache-Control': 'no-cache' } });
+  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+  return res.json() as Promise<T>;
+}
+
+async function cached<T>(key: string, load: () => Promise<T>): Promise<{ data: T; source: FeedSource } | null> {
+  try {
+    const data = await load();
+    await AsyncStorage.setItem(key, JSON.stringify(data));
+    return { data, source: 'live' };
+  } catch {
+    const raw = await AsyncStorage.getItem(key);
+    return raw ? { data: JSON.parse(raw) as T, source: 'cache' } : null;
+  }
+}
+
+export async function loadIndex(): Promise<{ data: FeedIndex; source: FeedSource }> {
+  if (FEED_URL) {
+    const r = await cached('feed:index', () => getJson<FeedIndex>(`${FEED_URL}/index.json`));
+    if (r) return r;
+  }
+  return { data: BUNDLED, source: 'bundled' };
+}
+
+export async function loadCity(ekatte: string): Promise<{ data: CityPrices; source: FeedSource } | null> {
+  if (FEED_URL) {
+    const r = await cached(`feed:city:${ekatte}`, () => getJson<CityPrices>(`${FEED_URL}/cities/${ekatte}.json`));
+    if (r) return r;
+  }
+  const b = BUNDLED.bundled[ekatte];
+  return b ? { data: b, source: 'bundled' } : null;
+}
+
+export const bundledCityIds = () => Object.keys(BUNDLED.bundled);
+
+/** Days between the price report date and today. */
+export function ageInDays(date: string) {
+  const d = new Date(`${date}T12:00:00`);
+  return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86_400_000));
+}
+
+export function freshnessLabel(date: string) {
+  const age = ageInDays(date);
+  const when = new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  if (age <= 1) return { text: `Official prices reported ${when}`, stale: false };
+  if (age <= 3) return { text: `Official prices from ${when} (${age} days old)`, stale: false };
+  return { text: `Prices from ${when}: ${age} days old, may be outdated`, stale: true };
+}

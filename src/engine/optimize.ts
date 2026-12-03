@@ -1,0 +1,116 @@
+import type { ChainId, CityPrices, Store, Travel } from '@/types';
+
+import type { ListLine } from './list';
+import { priceAt, round2, type PricedItem } from './pricing';
+
+export type PlanLine = { line: ListLine; priced: PricedItem | null };
+
+export type Plan = {
+  chains: ChainId[];
+  lines: PlanLine[];
+  /** Sum of product costs. */
+  productTotal: number;
+  /** Cost of extra trips beyond the first store, in €. */
+  tripCost: number;
+  /** productTotal + tripCost: what the plan is ranked on. */
+  practicalTotal: number;
+  missing: number;
+};
+
+export type Recommendation = {
+  best: Plan;
+  singleStore: Plan[];
+  bestSplit?: Plan;
+  /** Saving of the best plan vs. the average single store, in €. */
+  savingVsAverage: number;
+  reason: string;
+};
+
+const PER_KM: Record<Travel, number> = { walk: 0, transit: 0.15, car: 0.35 };
+
+/** Extra cost of adding a store: the user's own value of a trip + a round trip to its nearest shop. */
+export function extraTripCost(chain: ChainId, stores: Store[], travel: Travel, base: number) {
+  const nearest = stores.filter((s) => s.chain === chain).sort((a, b) => a.distanceKm - b.distanceKm)[0];
+  return base + (nearest ? nearest.distanceKm * 2 * PER_KM[travel] : 0);
+}
+
+function buildPlan(
+  lines: ListLine[],
+  city: CityPrices,
+  chains: ChainId[],
+  dislikes: string[],
+  tripCost: number,
+): Plan {
+  const planLines = lines.map((line) => {
+    let best: PricedItem | null = null;
+    for (const c of chains) {
+      const p = priceAt(city, c, line.item, line.needed, dislikes);
+      if (p && (!best || p.cost < best.cost)) best = p;
+    }
+    return { line, priced: best };
+  });
+  const productTotal = round2(planLines.reduce((s, l) => s + (l.priced?.cost ?? 0), 0));
+  const missing = planLines.filter((l) => !l.priced).length;
+  return { chains, lines: planLines, productTotal, tripCost: round2(tripCost), practicalTotal: round2(productTotal + tripCost), missing };
+}
+
+/**
+ * Compare buying everything at one chain against splitting across two.
+ * A split only wins when its savings beat the extra trip. Missing items count as a heavy penalty,
+ * so a store that lacks half the list doesn't win on price.
+ */
+export function recommend(
+  lines: ListLine[],
+  city: CityPrices,
+  chains: ChainId[],
+  opts: { dislikes: string[]; stores: Store[]; travel: Travel; extraStoreCost: number },
+): Recommendation | null {
+  const usable = chains.filter((c) => city.prices[c]);
+  if (!usable.length || !lines.length) return null;
+  const MISSING_PENALTY = 15;
+  const rank = (p: Plan) => p.practicalTotal + p.missing * MISSING_PENALTY;
+
+  const singleStore = usable
+    .map((c) => buildPlan(lines, city, [c], opts.dislikes, 0))
+    .sort((a, b) => rank(a) - rank(b));
+
+  let bestSplit: Plan | undefined;
+  for (let i = 0; i < usable.length; i++) {
+    for (let j = i + 1; j < usable.length; j++) {
+      const [a, b] = [usable[i], usable[j]];
+      // the trip cost applies to whichever store is further away
+      const trip = Math.max(
+        extraTripCost(a, opts.stores, opts.travel, opts.extraStoreCost),
+        extraTripCost(b, opts.stores, opts.travel, opts.extraStoreCost),
+      );
+      const plan = buildPlan(lines, city, [a, b], opts.dislikes, trip);
+      // a "split" where one store gets nothing isn't a split
+      const used = new Set(plan.lines.map((l) => l.priced?.chain));
+      if (used.size < 2) continue;
+      if (!bestSplit || rank(plan) < rank(bestSplit)) bestSplit = plan;
+    }
+  }
+
+  const bestSingle = singleStore[0];
+  const useSplit = !!bestSplit && rank(bestSplit) < rank(bestSingle);
+  const best = useSplit ? bestSplit! : bestSingle;
+
+  const complete = singleStore.filter((p) => p.missing === bestSingle.missing);
+  const average = complete.reduce((s, p) => s + p.productTotal, 0) / complete.length;
+  const savingVsAverage = round2(Math.max(0, average - best.productTotal));
+
+  let reason: string;
+  if (useSplit && bestSplit) {
+    const saved = round2(bestSingle.productTotal - bestSplit.productTotal);
+    reason = `Splitting saves €${saved.toFixed(2)} on products, more than the €${bestSplit.tripCost.toFixed(2)} an extra trip costs you.`;
+  } else if (bestSplit) {
+    const saved = round2(bestSingle.productTotal - bestSplit.productTotal);
+    reason = saved > 0
+      ? `A second store would save only €${saved.toFixed(2)}, less than the €${bestSplit.tripCost.toFixed(2)} extra trip. One store is the better deal.`
+      : 'One store already has the best prices for your list.';
+  } else {
+    reason = 'Only one of your stores sells this list.';
+  }
+
+  return { best, singleStore, bestSplit, savingVsAverage, reason };
+}

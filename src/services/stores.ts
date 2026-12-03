@@ -1,0 +1,73 @@
+import { CHAINS, CHAIN_IDS } from '@/data/catalog';
+import type { ChainId, Store } from '@/types';
+
+/** Public OpenStreetMap Overpass servers, tried in order. */
+const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
+
+export function distanceKm(a: { lat: number; lon: number }, b: { lat: number; lon: number }) {
+  const R = 6371;
+  const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+  const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+  const x =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos((a.lat * Math.PI) / 180) * Math.cos((b.lat * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+
+export function chainOf(tags: Record<string, string | undefined>): ChainId | null {
+  const text = [tags.brand, tags['brand:en'], tags.name, tags['name:en'], tags.operator].filter(Boolean).join(' ');
+  return CHAIN_IDS.find((id) => CHAINS[id].match.test(text)) ?? null;
+}
+
+type OverpassElement = {
+  type: string;
+  id: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  tags?: Record<string, string>;
+};
+
+/** Supermarkets of the supported chains within `radiusKm`, nearest first. */
+export async function findStores(at: { lat: number; lon: number }, radiusKm: number): Promise<Store[]> {
+  const r = Math.round(radiusKm * 1000);
+  const query = `[out:json][timeout:25];nwr["shop"~"^(supermarket|convenience)$"](around:${r},${at.lat},${at.lon});out center tags;`;
+  let lastError: unknown;
+  for (const url of OVERPASS) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: `data=${encodeURIComponent(query)}`,
+      });
+      if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
+      const json = (await res.json()) as { elements: OverpassElement[] };
+      const stores: Store[] = [];
+      for (const el of json.elements) {
+        const tags = el.tags ?? {};
+        const chain = chainOf(tags);
+        const lat = el.lat ?? el.center?.lat;
+        const lon = el.lon ?? el.center?.lon;
+        if (!chain || lat == null || lon == null) continue;
+        const street = [tags['addr:street'], tags['addr:housenumber']].filter(Boolean).join(' ');
+        stores.push({
+          id: `${el.type}/${el.id}`,
+          chain,
+          name: tags.name ?? CHAINS[chain].name,
+          lat,
+          lon,
+          distanceKm: distanceKm(at, { lat, lon }),
+          address: street || undefined,
+        });
+      }
+      return stores.sort((a, b) => a.distanceKm - b.distanceKm);
+    } catch (e) {
+      lastError = e;
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error('Could not reach the store map');
+}
+
+export function formatKm(km: number) {
+  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+}
