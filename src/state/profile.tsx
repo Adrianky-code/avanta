@@ -19,6 +19,8 @@ export const DEFAULT_PROFILE: Profile = {
   priorities: ['balanced'],
   travel: 'walk',
   extraStoreCost: 3,
+  meals: ['breakfast', 'lunch', 'dinner'],
+  mealOverrides: {},
 };
 
 type Ctx = {

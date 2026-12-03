@@ -20,6 +20,7 @@ export type Allergen = 'gluten' | 'lactose' | 'egg' | 'fish';
 /** Food groups the user can switch off (preferences, not allergies). */
 export type FoodTag = 'meat' | 'pork' | 'poultry' | 'beef' | 'fish' | 'dairy' | 'eggs' | 'legumes' | 'grains' | 'mushrooms';
 export type Travel = 'walk' | 'transit' | 'car';
+export type MealSlot = 'breakfast' | 'lunch' | 'snack' | 'dinner';
 
 export type Profile = {
   onboarded: boolean;
@@ -40,6 +41,12 @@ export type Profile = {
   travel: Travel;
   /** What one extra shop trip is worth to the user, in €. */
   extraStoreCost: number;
+  /** Meals the user eats at home; the planner fills these. */
+  meals: MealSlot[];
+  /** User's swaps, keyed "day:slot" (day 0–6): a recipe id, or "skip" for eating out. */
+  mealOverrides: Record<string, string>;
+  /** First day of the planned week (YYYY-MM-DD). */
+  planStart?: string;
 };
 
 /** One product offer from the price feed (compact keys keep the feed small). */

@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { generateList } from '@/engine/list';
 import { recommend } from '@/engine/optimize';
+import { isoDate, planWeek } from '@/engine/planner';
 import { loadCity, loadIndex, type FeedSource } from '@/services/feed';
 import { findStores } from '@/services/stores';
 import type { CityPrices, FeedIndex, Store } from '@/types';
@@ -17,19 +17,23 @@ type Ctx = {
   storesError: string | null;
   loading: boolean;
   error: string | null;
-  list: ReturnType<typeof generateList> | null;
+  plan: ReturnType<typeof planWeek> | null;
+  /** € per unit (kg, l, piece) of each list item at the recommended store. */
+  unitCost: Record<string, number>;
   recommendation: ReturnType<typeof recommend>;
   checked: Record<string, boolean>;
   toggleChecked: (id: string) => void;
   clearChecked: () => void;
   refresh: () => void;
+  /** Start a fresh 7-day plan from today: clears swaps and ticks. */
+  startNewWeek: () => void;
 };
 
 const DataContext = createContext<Ctx | null>(null);
 const CHECKED_KEY = 'avanta:checked';
 
 export function DataProvider({ children }: { children: ReactNode }) {
-  const { profile } = useProfile();
+  const { profile, update } = useProfile();
   const [index, setIndex] = useState<FeedIndex | null>(null);
   const [city, setCity] = useState<CityPrices | null>(null);
   const [citySource, setCitySource] = useState<FeedSource | null>(null);
@@ -83,20 +87,31 @@ export function DataProvider({ children }: { children: ReactNode }) {
     [profile.chains, city],
   );
 
-  const list = useMemo(() => (city && chains.length ? generateList(profile, city, chains) : null), [profile, city, chains]);
+  // The first planned week starts the day onboarding is finished.
+  useEffect(() => {
+    if (profile.onboarded && !profile.planStart) update({ planStart: isoDate() });
+  }, [profile.onboarded, profile.planStart, update]);
+
+  const plan = useMemo(() => (city && chains.length ? planWeek(profile, city, chains) : null), [profile, city, chains]);
 
   const recommendation = useMemo(
     () =>
-      list && city
-        ? recommend(list.lines, city, chains, {
+      plan && city
+        ? recommend(plan.lines, city, chains, {
             dislikes: profile.dislikes,
             stores,
             travel: profile.travel,
             extraStoreCost: profile.extraStoreCost,
           })
         : null,
-    [list, city, chains, profile.dislikes, profile.travel, profile.extraStoreCost, stores],
+    [plan, city, chains, profile.dislikes, profile.travel, profile.extraStoreCost, stores],
   );
+
+  const unitCost = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const l of recommendation?.best.lines ?? []) if (l.priced) out[l.line.item.id] = l.priced.cost / l.priced.amount;
+    return out;
+  }, [recommendation]);
 
   const toggleChecked = useCallback((id: string) => {
     setChecked((prev) => {
@@ -113,9 +128,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setNonce((n) => n + 1), []);
 
+  const startNewWeek = useCallback(() => {
+    update({ planStart: isoDate(), mealOverrides: {} });
+    clearChecked();
+  }, [update, clearChecked]);
+
   return (
     <DataContext.Provider
-      value={{ index, city, citySource, stores, storesError, loading, error, list, recommendation, checked, toggleChecked, clearChecked, refresh }}>
+      value={{ index, city, citySource, stores, storesError, loading, error, plan, unitCost, recommendation, checked, toggleChecked, clearChecked, refresh, startNewWeek }}>
       {children}
     </DataContext.Provider>
   );

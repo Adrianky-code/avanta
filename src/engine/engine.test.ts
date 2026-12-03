@@ -4,10 +4,12 @@ import { test } from 'node:test';
 
 import feed from '@/data/bundled-feed.json';
 import { ITEM_BY_ID } from '@/data/catalog';
+import { RECIPES } from '@/data/recipes';
 import type { CityPrices, Profile } from '@/types';
 
-import { exclusionReason, generateList, weeklyBudget } from './list';
+import { exclusionReason, weeklyBudget } from './list';
 import { recommend } from './optimize';
+import { candidatesFor, dayNutrition, planWeek, todayIndex } from './planner';
 import { priceAt } from './pricing';
 
 const sofia = (feed as unknown as { bundled: Record<string, CityPrices> }).bundled['68134'];
@@ -26,30 +28,99 @@ const base: Profile = {
   priorities: ['protein', 'healthy'],
   travel: 'walk',
   extraStoreCost: 3,
+  meals: ['breakfast', 'lunch', 'dinner'],
+  mealOverrides: {},
 };
 
-test('brief example: €50/week, high protein, no pork, stays in budget', () => {
-  const r = generateList(base, sofia, base.chains);
-  const ids = r.lines.map((l) => l.item.id);
-  assert.ok(ids.includes('chicken_breast'));
-  assert.ok(ids.includes('eggs'));
-  assert.ok(!ids.some((id) => ITEM_BY_ID[id].tags.includes('pork')), 'no pork items');
-  const rec = recommend(r.lines, sofia, base.chains, { dislikes: [], stores: [], travel: 'walk', extraStoreCost: 3 })!;
+const recipeItems = (id: string) => RECIPES.find((r) => r.id === id)!.ingredients.map((i) => ITEM_BY_ID[i.item]);
+
+test('recipes only use catalog items', () => {
+  for (const r of RECIPES) for (const i of r.ingredients) assert.ok(ITEM_BY_ID[i.item], `${r.id}: ${i.item}`);
+});
+
+test('brief example: €50/week, high protein, no pork: full week within budget', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  assert.equal(plan.meals.length, 21);
+  assert.ok(plan.meals.every((m) => m.recipe), 'every slot has a meal');
+  const items = plan.meals.flatMap((m) => recipeItems(m.recipe!.id));
+  assert.ok(!items.some((i) => i.tags.includes('pork')), 'no pork');
+  assert.equal(plan.overBudget, false);
+
+  const rec = recommend(plan.lines, sofia, base.chains, { dislikes: [], stores: [], travel: 'walk', extraStoreCost: 3 })!;
   assert.ok(rec.best.productTotal <= 50, `total ${rec.best.productTotal}`);
+  const protein = [0, 1, 2, 3, 4, 5, 6].map((d) => dayNutrition(plan, d).protein);
   console.log(
-    `\n${rec.best.chains.join('+')} €${rec.best.productTotal} (saves €${rec.savingVsAverage} vs avg)\n${rec.reason}\n` +
-      rec.best.lines.map((l) => `  ${l.line.item.en}: ${l.priced?.offer.n} x${l.priced?.packs} = €${l.priced?.cost} @${l.priced?.chain}`).join('\n') +
-      `\nsingle stores: ${rec.singleStore.map((p) => `${p.chains[0]} €${p.productTotal} (missing ${p.missing})`).join(', ')}`,
+    '\n' + [0, 1, 2, 3, 4, 5, 6].map((d) => `day ${d}: ` + plan.meals.filter((m) => m.day === d).map((m) => `${m.recipe!.en}${m.leftover ? ' (leftovers)' : ''}`).join(' | ')).join('\n') +
+      `\nprotein/day: ${protein.join(', ')} g · list ${plan.lines.length} items · €${rec.best.productTotal} at ${rec.best.chains.join('+')}`,
   );
 });
 
-test('allergies are strict, vegan removes animal products', () => {
-  const p: Profile = { ...base, diet: 'vegan', allergies: ['gluten'] };
-  const r = generateList(p, sofia, p.chains);
-  for (const l of r.lines) {
-    assert.equal(l.item.animal, undefined, l.item.id);
-    assert.ok(!l.item.allergens.includes('gluten'), l.item.id);
+test('batch dinners become next-day lunch and are only bought once', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  const leftovers = plan.meals.filter((m) => m.leftover);
+  assert.ok(leftovers.length > 0);
+  for (const l of leftovers) {
+    const dinner = plan.meals.find((m) => m.day === l.day - 1 && m.slot === 'dinner')!;
+    assert.equal(dinner.recipe!.id, l.recipe!.id);
+    assert.equal(dinner.servings, 2);
+    assert.equal(l.servings, 0);
   }
+});
+
+test('fresh meat is not planned late in the week without a freezer', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  for (const m of plan.meals) {
+    if (m.day < 4 || m.leftover || !m.recipe) continue;
+    const fresh = plan.facts[m.recipe.id].ingredients.some((i) => !i.optional && i.item.fresh);
+    assert.ok(!fresh, `day ${m.day} ${m.recipe.id}`);
+  }
+});
+
+test('allergies, vegan diet and kitchen are respected in every meal', () => {
+  const p: Profile = { ...base, diet: 'vegan', allergies: ['gluten'], appliances: ['stove_gas'] };
+  const plan = planWeek(p, sofia, p.chains);
+  for (const m of plan.meals) {
+    if (!m.recipe) continue;
+    for (const i of plan.facts[m.recipe.id].ingredients) {
+      assert.equal(i.item.animal, undefined, `${m.recipe.id}: ${i.item.id}`);
+      assert.ok(!i.item.allergens.includes('gluten'), `${m.recipe.id}: ${i.item.id}`);
+    }
+    assert.ok(!m.recipe.needs || m.recipe.needs.includes('stove_gas'), m.recipe.id);
+  }
+  for (const l of plan.lines) assert.equal(l.item.animal, undefined);
+});
+
+test('a tight budget picks cheaper meals', () => {
+  const generous = planWeek({ ...base, budget: { period: 'week', amount: 200 } }, sofia, base.chains);
+  const tight = planWeek({ ...base, budget: { period: 'week', amount: 18 } }, sofia, base.chains);
+  const cost = (plan: typeof tight) =>
+    plan.lines.reduce((s, l) => s + Math.min(...base.chains.map((c) => priceAt(sofia, c, l.item, l.needed)?.cost ?? Infinity)), 0);
+  assert.ok(tight.cheaperMeals);
+  assert.ok(cost(tight) < cost(generous), `${cost(tight)} < ${cost(generous)}`);
+});
+
+test('household size scales the list', () => {
+  const one = planWeek(base, sofia, base.chains);
+  const three = planWeek({ ...base, household: 3, budget: { period: 'week', amount: 150 } }, sofia, base.chains);
+  const eggs = (p: typeof one) => p.lines.find((l) => l.item.id === 'eggs')?.needed ?? 0;
+  if (eggs(one)) assert.ok(eggs(three) > eggs(one));
+});
+
+test('only planned meal slots are filled', () => {
+  const plan = planWeek({ ...base, meals: ['dinner'] }, sofia, base.chains);
+  assert.equal(plan.meals.length, 7);
+  assert.ok(plan.meals.every((m) => m.slot === 'dinner' && !m.leftover));
+});
+
+test('swaps and skips are honoured and change the list', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  const alt = candidatesFor('dinner', plan, base).find((r) => r.id !== plan.meals.find((m) => m.day === 0 && m.slot === 'dinner')!.recipe!.id)!;
+  const swapped = planWeek({ ...base, mealOverrides: { '0:dinner': alt.id, '2:breakfast': 'skip' } }, sofia, base.chains);
+  assert.equal(swapped.meals.find((m) => m.day === 0 && m.slot === 'dinner')!.recipe!.id, alt.id);
+  assert.ok(swapped.meals.find((m) => m.day === 2 && m.slot === 'breakfast')!.skipped);
+  // an override that's no longer possible (e.g. new allergy) is ignored
+  const stale = planWeek({ ...base, allergies: ['egg'], mealOverrides: { '0:breakfast': 'scrambled_eggs' } }, sofia, base.chains);
+  assert.notEqual(stale.meals[0].recipe?.id, 'scrambled_eggs');
 });
 
 test('appliances: no cooking appliance means no raw chicken or rice', () => {
@@ -57,17 +128,13 @@ test('appliances: no cooking appliance means no raw chicken or rice', () => {
   assert.ok(exclusionReason(ITEM_BY_ID.chicken_breast, p));
   assert.ok(exclusionReason(ITEM_BY_ID.rice, p));
   assert.equal(exclusionReason(ITEM_BY_ID.yogurt, p), null);
+  const plan = planWeek(p, sofia, p.chains);
+  assert.ok(plan.meals.every((m) => !m.recipe || !m.recipe.needs || m.recipe.needs.includes('fridge')));
 });
 
-test('tiny budget trims list and flags if still over', () => {
-  const p: Profile = { ...base, budget: { period: 'week', amount: 10 } };
-  const r = generateList(p, sofia, p.chains);
-  assert.ok(r.dropped.length > 0);
-  assert.ok(r.lines.length >= 3);
-});
-
-test('daily budget converts to weekly', () => {
+test('daily budget converts to weekly; plan day index', () => {
   assert.equal(weeklyBudget({ budget: { period: 'day', amount: 20 } }), 140);
+  assert.equal(todayIndex('2026-12-01', new Date(2026, 11, 3, 15)), 2);
 });
 
 test('dislikes filter product offers by name', () => {
@@ -78,11 +145,21 @@ test('dislikes filter product offers by name', () => {
 });
 
 test('a far second store is not worth it by car', () => {
-  const r = generateList(base, sofia, ['lidl', 'kaufland']);
+  const plan = planWeek(base, sofia, ['lidl', 'kaufland']);
   const far = [
     { id: 'a', chain: 'lidl' as const, name: 'Lidl', lat: 0, lon: 0, distanceKm: 0.5 },
     { id: 'b', chain: 'kaufland' as const, name: 'Kaufland', lat: 0, lon: 0, distanceKm: 40 },
   ];
-  const rec = recommend(r.lines, sofia, ['lidl', 'kaufland'], { dislikes: [], stores: far, travel: 'car', extraStoreCost: 3 })!;
+  const rec = recommend(plan.lines, sofia, ['lidl', 'kaufland'], { dislikes: [], stores: far, travel: 'car', extraStoreCost: 3 })!;
   assert.equal(rec.best.chains.length, 1);
+});
+
+test('optional ingredients are not bought on their own', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  for (const l of plan.lines) {
+    const requiredSomewhere = plan.meals.some(
+      (m) => m.recipe && m.servings && plan.facts[m.recipe.id].ingredients.some((i) => i.item.id === l.item.id && !i.optional),
+    );
+    assert.ok(requiredSomewhere, l.item.id);
+  }
 });

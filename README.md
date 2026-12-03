@@ -13,12 +13,13 @@ Store locations come from OpenStreetMap (Overpass API).
 ## What works (MVP, P0 from the brief)
 
 - **Onboarding**: budget (daily or weekly), household size, location with city detection or manual pick, 2/5/10/20 km radius, chains, kitchen appliances, diet, foods to avoid, strict allergies, free-text dislikes, ranked priorities, how you travel.
-- **Shopping list**: picks food by group and priority; removes allergens, diet conflicts, things you avoid or dislike, and food your kitchen can't cook; trims quantities and then items to fit the budget; prices whole packs (or by weight).
+- **Meal planner**: plans every meal you eat at home for 7 days from 37 everyday recipes (Bulgarian staples like bob chorba, mish-mash and kyufteta, plus quick basics). It picks for your ranked priorities, variety, ingredient reuse and cost. Some dinners are cooked double so the next day's lunch is leftovers. Fresh meat and fish go early in the week unless you have a freezer. You can swap a meal or mark it "eating out", and the shopping list follows. Each recipe shows ingredients scaled to your household, which store to buy them at, cost per serving, approximate kcal and protein, and steps.
+- **Shopping list**: built from the meal plan. Allergens, diet conflicts, foods you avoid or dislike, and dishes your kitchen can't cook are excluded. Optional ingredients are bought only when the week needs that item anyway. If the week is over budget, it is re-planned with cheaper meals. Whole packs (or by weight) are priced, and each item says which meals it's for.
 - **Store optimizer**: compares the whole list at each chain and the best two-chain split. It recommends a second store only when the saving beats the cost of the extra trip (your own value of a trip plus distance × cost per km for your travel mode).
 - **Prices tab**: cheapest price per kg/l/piece at each chain for every food, plus the biggest promotions.
 - **Honest data labels**: report date, a warning when prices are old, promo badges, "pack size estimated" when a retailer leaves the size out of the name, and an allergen disclaimer.
 
-Not built yet (P1/P2 from the brief): meal planner and recipes, budget tracker with real spend, substitutions, price alerts, pantry, shared lists, route planning.
+Not built yet (P1/P2 from the brief): budget tracker with real spend, substitutions, price alerts, pantry, shared lists, route planning.
 
 ## Run it
 
@@ -54,11 +55,12 @@ npm run build:feed -- --out feed --bundle 68134,56784,10135,07079   # also refre
 
 ```
 scripts/build-price-feed.mjs   КЗП open data → compact JSON feed
-src/data/catalog.ts            foods ↔ КЗП categories, tags, allergens, priority fit, chains
-src/engine/                    pricing, list generation, store optimizer (+ tests)
+src/data/catalog.ts            foods ↔ КЗП categories, tags, allergens, nutrition, chains
+src/data/recipes.ts            recipes: ingredients per serving, appliances, steps
+src/engine/                    pricing, meal planner → shopping list, store optimizer (+ tests)
 src/services/                  feed loading/caching, OpenStreetMap stores, location/city matching
 src/state/                     saved profile, data provider
-src/screens/                   onboarding, home, list, prices, profile
+src/screens/                   onboarding, home, meals, recipe, list, prices, profile
 src/app/                       Expo Router routes (tabs + onboarding)
 ```
 
@@ -67,4 +69,5 @@ src/app/                       Expo Router routes (tabs + onboarding)
 - Prices are what the chains report to КЗП. Shelf prices can differ, and promo end dates aren't in the data.
 - Prices are per chain per town. Within a town, chains price almost identically in every store (checked on Sofia data), but small differences are possible.
 - Some retailers leave the pack size out of product names. Avanta then assumes the usual size for that category and labels it.
+- Nutrition values are typical figures per food, not from product labels.
 - The free public Overpass servers can be slow or rate-limited. A production app should cache store locations on its own server.

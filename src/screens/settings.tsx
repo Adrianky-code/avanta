@@ -7,6 +7,7 @@ import {
   FoodEditor,
   KitchenEditor,
   LocationEditor,
+  MealsEditor,
   PrioritiesEditor,
   TravelEditor,
 } from '@/components/preferences';
@@ -66,6 +67,7 @@ export function Settings() {
         summary={[profile.diet, ...profile.avoid.map((a) => `no ${a}`), ...profile.allergies.map((a) => `${a} allergy`)].join(' · ')}
         Editor={FoodEditor}
       />
+      <Section title="Meals at home" summary={profile.meals.join(', ')} Editor={MealsEditor} />
       <Section title="Priorities" summary={profile.priorities.join(' › ') || 'None'} Editor={PrioritiesEditor} />
       <Section title="Getting to the shops" summary={`${profile.travel} · extra store worth €${profile.extraStoreCost}`} Editor={TravelEditor} />
 

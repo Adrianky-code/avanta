@@ -24,6 +24,7 @@ function RootStack() {
     <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: Colors.cream } }}>
       <Stack.Protected guard={profile.onboarded}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="recipe/[id]" />
       </Stack.Protected>
       <Stack.Protected guard={!profile.onboarded}>
         <Stack.Screen name="onboarding" />

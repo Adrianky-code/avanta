@@ -1,0 +1,225 @@
+import { router } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { LoadingRow } from '@/components/preferences';
+import { Badge, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
+import { Colors, Radius, Spacing } from '@/constants/theme';
+import { SLOT_LABEL } from '@/data/recipes';
+import { candidatesFor, DAYS, dayLabel, dayNutrition, planDate, servingCost, todayIndex, type PlannedMeal, type WeekPlan } from '@/engine/planner';
+import { formatEuro } from '@/engine/pricing';
+import { useData } from '@/state/data';
+import { useProfile } from '@/state/profile';
+
+function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: WeekPlan; unitCost: Record<string, number>; people: number }) {
+  const { profile, update } = useProfile();
+  const [swapping, setSwapping] = useState(false);
+  const key = `${meal.day}:${meal.slot}`;
+  const setOverride = (value: string | null) => {
+    const next = { ...profile.mealOverrides };
+    if (value) next[key] = value;
+    else delete next[key];
+    update({ mealOverrides: next });
+    setSwapping(false);
+  };
+
+  if (meal.skipped || meal.empty) {
+    return (
+      <Card style={styles.mealCard}>
+        <Text style={styles.slot}>{SLOT_LABEL[meal.slot]}</Text>
+        <Heading style={{ color: Colors.textMuted }}>{meal.skipped ? 'Eating out' : 'No recipe fits your settings'}</Heading>
+        {meal.empty ? <Body muted style={{ fontSize: 14 }}>Try adding a kitchen appliance or relaxing a food restriction in Profile.</Body> : null}
+        {meal.skipped ? <Button label="Plan a meal instead" variant="secondary" onPress={() => setOverride(null)} /> : null}
+      </Card>
+    );
+  }
+
+  const recipe = meal.recipe!;
+  const facts = plan.facts[recipe.id];
+  const cost = servingCost(plan, recipe.id, unitCost);
+  const alternatives = swapping ? candidatesFor(meal.slot, plan, profile).filter((r) => r.id !== recipe.id).slice(0, 5) : [];
+  const portions = people * Math.max(1, meal.servings);
+
+  return (
+    <Card style={styles.mealCard}>
+      <Row style={{ justifyContent: 'space-between' }}>
+        <Text style={styles.slot}>{SLOT_LABEL[meal.slot]}</Text>
+        <Row style={{ gap: 6 }}>
+          {meal.leftover ? <Badge label="Leftovers" tone="sage" /> : null}
+          {meal.servings === 2 ? <Badge label="Cook double" tone="gold" /> : null}
+          {meal.chosen ? <Badge label="Your pick" tone="sage" /> : null}
+        </Row>
+      </Row>
+      <Pressable
+        onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id, portions: String(meal.leftover ? people : portions) } })}
+        accessibilityRole="button"
+        accessibilityHint="Opens the recipe">
+        <Text style={styles.recipeName}>{recipe.en}</Text>
+        <Body muted style={{ fontSize: 14 }}>{recipe.bg}</Body>
+        <Body muted style={{ fontSize: 13, marginTop: 4 }}>
+          {meal.leftover ? 'Cooked yesterday · reheat' : `${recipe.minutes} min`} · {formatEuro(cost)} per serving · {facts.protein} g protein
+        </Body>
+        {meal.servings === 2 ? <Body muted style={{ fontSize: 13 }}>Makes enough for tomorrow’s lunch too.</Body> : null}
+        <Text style={styles.link}>View recipe ›</Text>
+      </Pressable>
+      {!meal.leftover ? (
+        <Row style={{ gap: Spacing.lg }}>
+          <Pressable onPress={() => setSwapping(!swapping)} accessibilityRole="button" style={styles.action}>
+            <Text style={styles.actionText}>{swapping ? 'Cancel' : 'Swap'}</Text>
+          </Pressable>
+          <Pressable onPress={() => setOverride('skip')} accessibilityRole="button" style={styles.action}>
+            <Text style={styles.actionText}>Eating out</Text>
+          </Pressable>
+          {meal.chosen ? (
+            <Pressable onPress={() => setOverride(null)} accessibilityRole="button" style={styles.action}>
+              <Text style={styles.actionText}>Undo</Text>
+            </Pressable>
+          ) : null}
+        </Row>
+      ) : null}
+      {swapping ? (
+        <View style={styles.swapList}>
+          {alternatives.length === 0 ? <Body muted>No other recipes fit this meal.</Body> : null}
+          {alternatives.map((r) => (
+            <Pressable key={r.id} onPress={() => setOverride(r.id)} style={({ pressed }) => [styles.swapRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
+              <View style={{ flex: 1 }}>
+                <Text style={styles.swapName}>{r.en}</Text>
+                <Body muted style={{ fontSize: 13 }}>
+                  {r.minutes} min · {formatEuro(servingCost(plan, r.id, unitCost))} · {plan.facts[r.id].protein} g protein
+                </Body>
+              </View>
+              <Text style={styles.link}>Choose</Text>
+            </Pressable>
+          ))}
+          <Body muted style={{ fontSize: 12 }}>Your shopping list updates to match.</Body>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+export function Meals() {
+  const { profile } = useProfile();
+  const { plan, recommendation: rec, unitCost, loading, startNewWeek } = useData();
+  const today = todayIndex(profile.planStart);
+  const [day, setDay] = useState(Math.min(Math.max(today, 0), DAYS - 1));
+  const people = Math.max(1, profile.household);
+
+  const stats = useMemo(() => {
+    if (!plan) return null;
+    const eaten = plan.meals.filter((m) => m.recipe).length;
+    const cooked = plan.meals.filter((m) => m.recipe && !m.leftover).length;
+    const avgProtein = Math.round([...Array(DAYS).keys()].reduce((s, d) => s + dayNutrition(plan, d).protein, 0) / DAYS);
+    return { eaten, cooked, avgProtein };
+  }, [plan]);
+
+  if (!plan || !stats) {
+    return (
+      <Screen>
+        <Title>Meals</Title>
+        {loading ? <LoadingRow label="Planning your week…" /> : <Body muted>Set your city and stores in Profile to plan meals.</Body>}
+      </Screen>
+    );
+  }
+
+  const total = rec?.best.productTotal ?? 0;
+  const perMeal = stats.eaten ? total / (stats.eaten * people) : 0;
+  const nutrition = dayNutrition(plan, day);
+  const meals = plan.meals.filter((m) => m.day === day);
+
+  return (
+    <Screen>
+      <View style={{ gap: 4 }}>
+        <Title>Meals</Title>
+        <Body muted>
+          {dayLabel(profile.planStart, 0, 'long')} – {dayLabel(profile.planStart, DAYS - 1, 'long')}
+        </Body>
+      </View>
+
+      {today >= DAYS ? (
+        <Card tone="gold">
+          <Heading>This plan has ended</Heading>
+          <Body>Start a new week from today with fresh prices.</Body>
+          <Button label="Plan a new week" onPress={startNewWeek} />
+        </Card>
+      ) : null}
+
+      <Card tone="forest">
+        <Row style={{ justifyContent: 'space-between' }}>
+          {[
+            [String(stats.eaten), 'meals'],
+            [String(stats.cooked), 'to cook'],
+            [formatEuro(perMeal), 'per meal'],
+            [`${stats.avgProtein} g`, 'protein/day'],
+          ].map(([v, l]) => (
+            <View key={l} style={{ alignItems: 'center', flex: 1 }}>
+              <Text style={styles.statValue}>{v}</Text>
+              <Text style={styles.statLabel}>{l}</Text>
+            </View>
+          ))}
+        </Row>
+      </Card>
+
+      {plan.overBudget ? (
+        <Card tone="danger">
+          <Body>Even the cheapest meals cost more than your budget. Raise it in Profile, or mark some meals as eating out.</Body>
+        </Card>
+      ) : plan.cheaperMeals ? (
+        <Body muted style={{ fontSize: 14 }}>Cheaper meals were picked to keep the week within your budget.</Body>
+      ) : null}
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.sm }}>
+        {[...Array(DAYS).keys()].map((d) => (
+          <Pressable
+            key={d}
+            onPress={() => setDay(d)}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: d === day }}
+            style={[styles.day, d === day && styles.daySelected]}>
+            <Text style={[styles.dayName, d === day && { color: Colors.white }]}>{d === today ? 'Today' : dayLabel(profile.planStart, d)}</Text>
+            <Text style={[styles.dayNum, d === day && { color: Colors.white }]}>
+              {planDate(profile.planStart, d).getDate()}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+
+      <Body muted style={{ fontSize: 14 }}>
+        About {nutrition.kcal} kcal and {nutrition.protein} g protein per person from these meals
+      </Body>
+
+      {meals.map((m) => (
+        <MealCard key={`${m.day}:${m.slot}`} meal={m} plan={plan} unitCost={unitCost} people={people} />
+      ))}
+
+      <Button label="Start a new week from today" variant="ghost" onPress={startNewWeek} />
+      <Body muted style={{ fontSize: 12 }}>Nutrition values are estimates from typical food composition.</Body>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  mealCard: { gap: Spacing.xs },
+  slot: { fontSize: 13, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', letterSpacing: 0.8 },
+  recipeName: { fontSize: 18, fontWeight: '700', color: Colors.text },
+  link: { color: Colors.forest, fontWeight: '600', fontSize: 14, marginTop: 4 },
+  action: { paddingVertical: Spacing.sm, minHeight: 40, justifyContent: 'center' },
+  actionText: { color: Colors.forest, fontWeight: '600', fontSize: 15 },
+  swapList: { gap: Spacing.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: Colors.border, paddingTop: Spacing.sm },
+  swapRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm, minHeight: 48 },
+  swapName: { fontSize: 15, fontWeight: '600', color: Colors.text },
+  statValue: { fontSize: 20, fontWeight: '700', color: Colors.white },
+  statLabel: { fontSize: 12, color: '#C9D8CE', marginTop: 2 },
+  day: {
+    width: 58,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.md,
+    alignItems: 'center',
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  daySelected: { backgroundColor: Colors.forest, borderColor: Colors.forest },
+  dayName: { fontSize: 12, fontWeight: '600', color: Colors.textMuted },
+  dayNum: { fontSize: 18, fontWeight: '700', color: Colors.text },
+});

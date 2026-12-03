@@ -8,6 +8,7 @@ import { locate, matchCity } from '@/services/location';
 import { formatKm } from '@/services/stores';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
+import { SLOT_LABEL, SLOT_ORDER } from '@/data/recipes';
 import type { Diet, Priority, Travel } from '@/types';
 
 import { Badge, Body, Button, ChainDot, Chip, ChipRow, Field, Heading, Row } from './ui';
@@ -248,6 +249,32 @@ export function PrioritiesEditor() {
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+export function MealsEditor() {
+  const { profile, update } = useProfile();
+  return (
+    <View style={s.section}>
+      <ChipRow>
+        {SLOT_ORDER.map((slot) => (
+          <Chip
+            key={slot}
+            label={SLOT_LABEL[slot]}
+            selected={profile.meals.includes(slot)}
+            onPress={() => {
+              const next = toggle(profile.meals, slot);
+              if (next.length) update({ meals: SLOT_ORDER.filter((x) => next.includes(x)) });
+            }}
+          />
+        ))}
+      </ChipRow>
+      <Body muted>
+        {profile.meals.includes('lunch') && profile.meals.includes('dinner')
+          ? 'Some dinners are cooked double, so tomorrow’s lunch is ready.'
+          : 'Avanta plans these meals for every day of the week.'}
+      </Body>
     </View>
   );
 }

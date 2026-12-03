@@ -8,6 +8,7 @@ import {
   FoodEditor,
   KitchenEditor,
   LocationEditor,
+  MealsEditor,
   PrioritiesEditor,
   TravelEditor,
 } from '@/components/preferences';
@@ -48,6 +49,7 @@ const STEPS: Step[] = [
   { title: 'Your kitchen', subtitle: 'So we only suggest food you can actually cook.', Editor: KitchenEditor },
   { title: 'What you eat', subtitle: 'Preferences, allergies and ingredients to skip.', Editor: FoodEditor },
   { title: 'Your priorities', subtitle: 'What matters most in your food?', Editor: PrioritiesEditor, canContinue: (p) => p.priorities.length > 0 },
+  { title: 'Meals at home', subtitle: 'Which meals should Avanta plan for you?', Editor: MealsEditor, canContinue: (p) => p.meals.length > 0 },
   { title: 'Getting there', subtitle: 'Helps decide if a second store is worth the trip.', Editor: TravelEditor },
 ];
 
@@ -77,7 +79,7 @@ export function Onboarding() {
         <Row style={{ gap: Spacing.md }}>
           {step > 0 ? <Button label="Back" variant="secondary" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
           <Button
-            label={last ? 'Build my list' : step === 0 ? 'Get started' : 'Continue'}
+            label={last ? 'Plan my week' : step === 0 ? 'Get started' : 'Continue'}
             disabled={!ok}
             onPress={() => (last ? update({ onboarded: true }) : setStep(step + 1))}
             style={{ flex: 2 }}

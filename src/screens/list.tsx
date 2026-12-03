@@ -17,7 +17,7 @@ function quantityText(l: PlanLine) {
   return p.packs > 1 ? `${p.packs} × ${pack}` : pack;
 }
 
-function Line({ l, done, onToggle }: { l: PlanLine; done: boolean; onToggle: () => void }) {
+function Line({ l, done, onToggle, usedIn }: { l: PlanLine; done: boolean; onToggle: () => void; usedIn?: string[] }) {
   const p = l.priced;
   return (
     <Pressable
@@ -36,6 +36,12 @@ function Line({ l, done, onToggle }: { l: PlanLine; done: boolean; onToggle: () 
               {p.promo ? <Badge label={`Promo, was ${formatEuro(p.offer.p)}`} /> : null}
               {p.offer.e ? <Badge label="Pack size estimated" tone="sage" /> : null}
             </Row>
+            {usedIn?.length ? (
+              <Body muted style={{ fontSize: 12 }} >
+                For: {usedIn.slice(0, 3).join(', ')}
+                {usedIn.length > 3 ? ` +${usedIn.length - 3} more` : ''}
+              </Body>
+            ) : null}
           </>
         ) : (
           <Body muted style={{ fontSize: 13 }}>Not available at your stores</Body>
@@ -47,10 +53,10 @@ function Line({ l, done, onToggle }: { l: PlanLine; done: boolean; onToggle: () 
 }
 
 export function List() {
-  const { recommendation: rec, list, loading, checked, toggleChecked, clearChecked } = useData();
+  const { recommendation: rec, plan, loading, checked, toggleChecked, clearChecked } = useData();
   const [showExcluded, setShowExcluded] = useState(false);
 
-  if (!rec || !list) {
+  if (!rec || !plan) {
     return (
       <Screen>
         <Title>Shopping list</Title>
@@ -68,7 +74,7 @@ export function List() {
       <View style={{ gap: 4 }}>
         <Title>Shopping list</Title>
         <Body muted>
-          {done}/{rec.best.lines.length} in the basket · {formatEuro(remaining)} still to buy · total {formatEuro(rec.best.productTotal)}
+          Everything for {plan.meals.filter((m) => m.recipe).length} planned meals · {done}/{rec.best.lines.length} in the basket · {formatEuro(remaining)} still to buy · total {formatEuro(rec.best.productTotal)}
         </Body>
       </View>
 
@@ -87,7 +93,7 @@ export function List() {
             {lines.map((l, i) => (
               <View key={l.line.item.id}>
                 {i ? <Divider /> : null}
-                <Line l={l} done={!!checked[l.line.item.id]} onToggle={() => toggleChecked(l.line.item.id)} />
+                <Line l={l} done={!!checked[l.line.item.id]} onToggle={() => toggleChecked(l.line.item.id)} usedIn={plan.usage[l.line.item.id]} />
               </View>
             ))}
           </Card>
@@ -108,20 +114,14 @@ export function List() {
       </Pressable>
       {showExcluded ? (
         <Card>
-          {list.excluded.length === 0 && list.dropped.length === 0 ? <Body muted>Nothing was excluded.</Body> : null}
-          {list.excluded.map((e) => (
+          {plan.excluded.length === 0 ? <Body muted>Nothing was excluded.</Body> : null}
+          {plan.excluded.map((e) => (
             <Row key={e.item.id} style={{ justifyContent: 'space-between' }}>
               <Body>{e.item.en}</Body>
               <Body muted style={{ fontSize: 13, flexShrink: 1, textAlign: 'right' }}>{e.reason}</Body>
             </Row>
           ))}
-          {list.dropped.map((i) => (
-            <Row key={i.id} style={{ justifyContent: 'space-between' }}>
-              <Body>{i.en}</Body>
-              <Body muted style={{ fontSize: 13 }}>left out to fit budget</Body>
-            </Row>
-          ))}
-          <Body muted style={{ fontSize: 13 }}>Other foods were left out to keep the list short and focused on your priorities.</Body>
+          <Body muted style={{ fontSize: 13 }}>Other foods aren’t needed for this week’s meals. Swap meals on the Meals tab to change the list.</Body>
         </Card>
       ) : null}
 

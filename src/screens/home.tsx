@@ -5,6 +5,8 @@ import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
+import { SLOT_LABEL } from '@/data/recipes';
+import { DAYS, todayIndex } from '@/engine/planner';
 import { formatEuro } from '@/engine/pricing';
 import { freshnessLabel } from '@/services/feed';
 import { formatKm } from '@/services/stores';
@@ -13,11 +15,13 @@ import { useProfile } from '@/state/profile';
 
 export function Home() {
   const { profile } = useProfile();
-  const { city, citySource, loading, error, list, recommendation: rec, stores, checked } = useData();
+  const { city, citySource, loading, error, plan, recommendation: rec, stores, checked, startNewWeek } = useData();
 
   const fresh = city ? freshnessLabel(city.date) : null;
   const total = rec?.best.productTotal ?? 0;
-  const budget = list?.budget ?? 0;
+  const budget = plan?.budget ?? 0;
+  const today = todayIndex(profile.planStart);
+  const todaysMeals = plan?.meals.filter((m) => m.day === today) ?? [];
   const left = budget - total;
   const boughtCount = rec ? rec.best.lines.filter((l) => checked[l.line.item.id]).length : 0;
 
@@ -44,7 +48,7 @@ export function Home() {
         </Card>
       ) : null}
 
-      {rec && list ? (
+      {rec && plan ? (
         <>
           <Card tone="forest">
             <Text style={styles.onDarkMuted}>Weekly budget {formatEuro(budget)}</Text>
@@ -65,6 +69,26 @@ export function Home() {
               <Text style={styles.gold}>You save {formatEuro(rec.savingVsAverage)} compared with the average store</Text>
             ) : null}
           </Card>
+
+          {today >= DAYS ? (
+            <Card tone="gold">
+              <Heading>Your meal plan has ended</Heading>
+              <Button label="Plan a new week" onPress={startNewWeek} />
+            </Card>
+          ) : todaysMeals.length ? (
+            <Card>
+              <Heading>Today</Heading>
+              {todaysMeals.map((m) => (
+                <Row key={m.slot} style={{ alignItems: 'flex-start' }}>
+                  <Text style={styles.slot}>{SLOT_LABEL[m.slot]}</Text>
+                  <Body style={{ flex: 1 }}>
+                    {m.skipped ? 'Eating out' : m.recipe ? `${m.recipe.en}${m.leftover ? ' (leftovers)' : ''}` : 'Nothing planned'}
+                  </Body>
+                </Row>
+              ))}
+              <Button label="See the week’s meals" variant="secondary" onPress={() => router.navigate('/meals')} />
+            </Card>
+          ) : null}
 
           <Card>
             <Heading>{rec.best.chains.length > 1 ? 'Shop at two stores' : 'Best store this week'}</Heading>
@@ -106,12 +130,13 @@ export function Home() {
             ))}
           </Card>
 
-          {list.dropped.length || list.overBudget ? (
+          {plan.overBudget || plan.cheaperMeals ? (
             <Card tone="gold">
               <Heading>Budget is tight</Heading>
               <Body>
-                {list.dropped.length ? `Left out to stay in budget: ${list.dropped.map((i) => i.en.toLowerCase()).join(', ')}. ` : ''}
-                {list.overBudget ? 'Even the basics cost more than your budget. Consider raising it in Profile.' : ''}
+                {plan.overBudget
+                  ? 'Even the cheapest meals cost more than your budget. Raise it in Profile, or mark some meals as eating out.'
+                  : 'Cheaper meals were picked to keep the week within your budget.'}
               </Body>
             </Card>
           ) : null}
@@ -151,6 +176,7 @@ const styles = StyleSheet.create({
   gold: { color: '#E7CF97', fontSize: 14, fontWeight: '600' },
   bar: { height: 6, borderRadius: 3, backgroundColor: '#2F6650', overflow: 'hidden', marginVertical: Spacing.xs },
   barFill: { height: 6, borderRadius: 3, backgroundColor: Colors.gold },
+  slot: { width: 82, fontSize: 13, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', paddingTop: 2 },
   storeName: { fontSize: 16, fontWeight: '600', color: Colors.text },
   price: { fontSize: 16, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
 });
