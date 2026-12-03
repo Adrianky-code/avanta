@@ -11,7 +11,7 @@ import {
   PrioritiesEditor,
   TravelEditor,
 } from '@/components/preferences';
-import { Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
+import { BackButton, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { weeklyBudget } from '@/engine/list';
 import { useData } from '@/state/data';
@@ -52,11 +52,12 @@ export function Settings() {
   };
 
   return (
-    <Screen>
+    <Screen tabs={false}>
+      <BackButton />
       <Title>Profile</Title>
       <Section
         title="Budget & household"
-        summary={`€${profile.budget.amount} per ${profile.budget.period} (€${weeklyBudget(profile).toFixed(0)}/week) · ${profile.household} ${profile.household === 1 ? 'person' : 'people'}`}
+        summary={`€${profile.budget.amount} per ${profile.budget.period}${profile.budget.period === 'day' ? ` (€${weeklyBudget(profile).toFixed(0)}/week)` : ''} · ${profile.household} ${profile.household === 1 ? 'person' : 'people'}`}
         Editor={BudgetEditor}
       />
       <Section title="Location" summary={`${profile.city?.name ?? 'No city'} · ${profile.radiusKm} km radius`} Editor={LocationEditor} />

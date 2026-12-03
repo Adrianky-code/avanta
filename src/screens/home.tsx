@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
@@ -12,14 +12,18 @@ import { freshnessLabel } from '@/services/feed';
 import { formatKm } from '@/services/stores';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
+import { usePurchases } from '@/state/purchases';
+import { summarizeWeek, weekOf } from '@/engine/budget';
 
 export function Home() {
   const { profile } = useProfile();
   const { city, citySource, loading, error, plan, recommendation: rec, stores, checked, startNewWeek } = useData();
 
+  const { purchases } = usePurchases();
   const fresh = city ? freshnessLabel(city.date) : null;
   const total = rec?.best.productTotal ?? 0;
   const budget = plan?.budget ?? 0;
+  const spent = summarizeWeek(purchases, profile.planStart, weekOf(new Date(), profile.planStart), budget).spent;
   const today = todayIndex(profile.planStart);
   const todaysMeals = plan?.meals.filter((m) => m.day === today) ?? [];
   const left = budget - total;
@@ -28,7 +32,12 @@ export function Home() {
   return (
     <Screen>
       <View style={{ gap: 4 }}>
-        <Text style={styles.brand}>Avanta</Text>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <Text style={styles.brand}>Avanta</Text>
+          <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" style={styles.profile}>
+            <Text style={styles.profileText}>Profile</Text>
+          </Pressable>
+        </Row>
         <Title>Your week</Title>
         {fresh ? (
           <Row>
@@ -65,6 +74,11 @@ export function Home() {
             <View style={styles.bar}>
               <View style={[styles.barFill, { width: `${Math.min(100, (total / Math.max(budget, 1)) * 100)}%` }]} />
             </View>
+            {spent > 0 ? (
+              <Pressable onPress={() => router.navigate('/budget')} accessibilityRole="button">
+                <Text style={styles.onDarkMuted}>Spent so far this week: {formatEuro(spent)} ›</Text>
+              </Pressable>
+            ) : null}
             {rec.savingVsAverage > 0 ? (
               <Text style={styles.gold}>You save {formatEuro(rec.savingVsAverage)} compared with the average store</Text>
             ) : null}
@@ -176,6 +190,8 @@ const styles = StyleSheet.create({
   gold: { color: '#E7CF97', fontSize: 14, fontWeight: '600' },
   bar: { height: 6, borderRadius: 3, backgroundColor: '#2F6650', overflow: 'hidden', marginVertical: Spacing.xs },
   barFill: { height: 6, borderRadius: 3, backgroundColor: Colors.gold },
+  profile: { minHeight: 36, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Colors.sage, backgroundColor: Colors.white },
+  profileText: { color: Colors.forest, fontWeight: '600', fontSize: 14 },
   slot: { width: 82, fontSize: 13, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', paddingTop: 2 },
   storeName: { fontSize: 16, fontWeight: '600', color: Colors.text },
   price: { fontSize: 16, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },

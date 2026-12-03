@@ -1,13 +1,17 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LoadingRow } from '@/components/preferences';
-import { Badge, Body, Button, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
+import { Badge, Body, Button, Card, ChainDot, Divider, Field, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
-import type { PlanLine } from '@/engine/optimize';
+import { estimateShop } from '@/engine/budget';
+import type { PlanLine, Recommendation } from '@/engine/optimize';
 import { formatAmount, formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
+import { usePurchases } from '@/state/purchases';
+import type { ChainId } from '@/types';
 
 function quantityText(l: PlanLine) {
   const p = l.priced!;
@@ -49,6 +53,64 @@ function Line({ l, done, onToggle, usedIn }: { l: PlanLine; done: boolean; onTog
       </View>
       {p ? <Text style={[styles.price, done && styles.strike]}>{formatEuro(p.cost)}</Text> : null}
     </Pressable>
+  );
+}
+
+/**
+ * Record what a shop actually cost. Uses the ticked items at this store
+ * (or all of them if nothing is ticked) for the estimate and the saving.
+ */
+function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
+  const { add } = usePurchases();
+  const { checked, toggleChecked } = useData();
+  const [open, setOpen] = useState(false);
+  const [logged, setLogged] = useState<number | null>(null);
+  const lines = rec.best.lines.filter((l) => l.priced?.chain === chain);
+  const ticked = lines.filter((l) => checked[l.line.item.id]);
+  const items = (ticked.length ? ticked : lines).map((l) => l.line.item.id);
+  const est = estimateShop(rec, chain, items);
+  const [amount, setAmount] = useState('');
+  const value = parseFloat(amount.replace(',', '.'));
+
+  if (logged != null) {
+    return (
+      <Row style={{ justifyContent: 'space-between', marginTop: Spacing.sm }}>
+        <Body muted style={{ flex: 1 }}>Logged {formatEuro(logged)} to your budget.</Body>
+        <Text style={styles.link} onPress={() => router.navigate('/budget')}>See budget</Text>
+      </Row>
+    );
+  }
+  if (!open) {
+    return (
+      <Button
+        label="Log this shop"
+        variant="secondary"
+        onPress={() => { setAmount(est.estimated.toFixed(2)); setOpen(true); }}
+        style={{ marginTop: Spacing.md }}
+      />
+    );
+  }
+  return (
+    <View style={{ gap: Spacing.sm, marginTop: Spacing.md }}>
+      <Field label="Receipt total (€)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} selectTextOnFocus />
+      <Body muted style={{ fontSize: 13 }}>
+        {ticked.length ? `${ticked.length} ticked items` : `All ${lines.length} items`}, estimated {formatEuro(est.estimated)}.
+      </Body>
+      <Row style={{ gap: Spacing.md }}>
+        <Button label="Cancel" variant="secondary" onPress={() => setOpen(false)} style={{ flex: 1 }} />
+        <Button
+          label="Save"
+          disabled={!(value > 0)}
+          style={{ flex: 2 }}
+          onPress={() => {
+            const amt = Math.round(value * 100) / 100;
+            add({ date: new Date().toISOString(), chain, amount: amt, estimated: est.estimated, saved: est.saved, items });
+            for (const id of items) if (!checked[id]) toggleChecked(id);
+            setLogged(amt);
+          }}
+        />
+      </Row>
+    </View>
   );
 }
 
@@ -96,6 +158,7 @@ export function List() {
                 <Line l={l} done={!!checked[l.line.item.id]} onToggle={() => toggleChecked(l.line.item.id)} usedIn={plan.usage[l.line.item.id]} />
               </View>
             ))}
+            <LogShop chain={c} rec={rec} />
           </Card>
         );
       })}

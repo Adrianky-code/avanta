@@ -1,7 +1,7 @@
-import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
 
-import { Badge, Body, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
+import { BackButton, Badge, Body, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { APPLIANCES, CHAINS, ITEM_BY_ID } from '@/data/catalog';
 import { RECIPE_BY_ID, SLOT_LABEL } from '@/data/recipes';
@@ -9,18 +9,6 @@ import { servingCost } from '@/engine/planner';
 import { formatAmount, formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
-
-function BackButton() {
-  return (
-    <Pressable
-      onPress={() => (router.canGoBack() ? router.back() : router.replace('/meals'))}
-      accessibilityRole="button"
-      accessibilityLabel="Back"
-      style={styles.back}>
-      <Text style={styles.backText}>‹ Back</Text>
-    </Pressable>
-  );
-}
 
 export function RecipeScreen() {
   const { id, portions: portionsParam } = useLocalSearchParams<{ id: string; portions?: string }>();
@@ -116,8 +104,6 @@ export function RecipeScreen() {
 }
 
 const styles = StyleSheet.create({
-  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
-  backText: { fontSize: 17, fontWeight: '600', color: Colors.forest },
   slots: { fontSize: 13, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', letterSpacing: 0.8 },
   ingredient: { fontSize: 16, fontWeight: '600', color: Colors.text },
   optional: { fontSize: 13, fontWeight: '400', color: Colors.textMuted },

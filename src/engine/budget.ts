@@ -1,0 +1,110 @@
+import type { ChainId, Purchase } from '@/types';
+
+import type { Recommendation } from './optimize';
+import { round2 } from './pricing';
+
+const DAY = 86_400_000;
+
+const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+
+function anchor(planStart: string | undefined, now: Date) {
+  return planStart ? new Date(`${planStart}T00:00:00`) : startOfDay(now);
+}
+
+/**
+ * Budget weeks start on the weekday the user started planning, so the budget week
+ * and the meal-plan week line up. Week 0 is the first planned week; earlier weeks are negative.
+ */
+export function weekOf(date: Date, planStart: string | undefined, now = new Date()) {
+  const days = Math.round((startOfDay(date).getTime() - anchor(planStart, now).getTime()) / DAY);
+  return Math.floor(days / 7);
+}
+
+export function weekStartDate(week: number, planStart: string | undefined, now = new Date()) {
+  const a = anchor(planStart, now);
+  return new Date(a.getFullYear(), a.getMonth(), a.getDate() + week * 7);
+}
+
+/** Day 0–6 within its budget week. */
+export function dayOfWeek(date: Date, planStart: string | undefined, now = new Date()) {
+  const days = Math.round((startOfDay(date).getTime() - anchor(planStart, now).getTime()) / DAY);
+  return ((days % 7) + 7) % 7;
+}
+
+export type WeekSummary = {
+  week: number;
+  start: Date;
+  spent: number;
+  budget: number;
+  remaining: number;
+  byDay: number[];
+  byStore: { chain: ChainId | 'other'; amount: number }[];
+  saved: number;
+  purchases: Purchase[];
+};
+
+export function summarizeWeek(purchases: Purchase[], planStart: string | undefined, week: number, budget: number, now = new Date()): WeekSummary {
+  const inWeek = purchases
+    .filter((p) => weekOf(new Date(p.date), planStart, now) === week)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  const byDay = Array<number>(7).fill(0);
+  const stores = new Map<ChainId | 'other', number>();
+  let spent = 0, saved = 0;
+  for (const p of inWeek) {
+    spent += p.amount;
+    saved += p.saved ?? 0;
+    byDay[dayOfWeek(new Date(p.date), planStart, now)] += p.amount;
+    stores.set(p.chain, (stores.get(p.chain) ?? 0) + p.amount);
+  }
+  return {
+    week,
+    start: weekStartDate(week, planStart, now),
+    spent: round2(spent),
+    budget,
+    remaining: round2(budget - spent),
+    byDay: byDay.map(round2),
+    byStore: [...stores].map(([chain, amount]) => ({ chain, amount: round2(amount) })).sort((a, b) => b.amount - a.amount),
+    saved: round2(saved),
+    purchases: inWeek,
+  };
+}
+
+/** Spent per week, from the first week with a purchase up to `upTo`, at most `max` weeks. */
+export function weeklyHistory(purchases: Purchase[], planStart: string | undefined, budget: number, upTo: number, max = 8, now = new Date()) {
+  if (!purchases.length) return [];
+  const first = Math.min(...purchases.map((p) => weekOf(new Date(p.date), planStart, now)));
+  const from = Math.max(first, upTo - max + 1);
+  const out: { week: number; start: Date; spent: number; within: boolean }[] = [];
+  for (let w = from; w <= upTo; w++) {
+    const s = summarizeWeek(purchases, planStart, w, budget, now);
+    out.push({ week: w, start: s.start, spent: s.spent, within: s.spent <= budget });
+  }
+  return out;
+}
+
+export function totalSaved(purchases: Purchase[]) {
+  return round2(purchases.reduce((s, p) => s + (p.saved ?? 0), 0));
+}
+
+/**
+ * Estimate for a shop at one chain: what Avanta expects those items to cost there, and how much
+ * that is below buying the same items at the average of the user's stores.
+ */
+export function estimateShop(rec: Recommendation | null, chain: ChainId, itemIds: string[]) {
+  if (!rec) return { estimated: 0, saved: 0 };
+  let estimated = 0, average = 0;
+  for (const id of itemIds) {
+    const line = rec.best.lines.find((l) => l.line.item.id === id && l.priced?.chain === chain);
+    if (!line?.priced) continue;
+    estimated += line.priced.cost;
+    const costs = rec.singleStore
+      .map((p) => p.lines.find((l) => l.line.item.id === id)?.priced?.cost)
+      .filter((c): c is number => c != null);
+    average += costs.length ? costs.reduce((s, c) => s + c, 0) / costs.length : line.priced.cost;
+  }
+  return { estimated: round2(estimated), saved: round2(Math.max(0, average - estimated)) };
+}
+
+export function newId() {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}

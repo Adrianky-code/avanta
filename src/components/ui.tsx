@@ -12,6 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
+import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
@@ -30,6 +31,18 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
       keyboardShouldPersistTaps="handled">
       {inner}
     </ScrollView>
+  );
+}
+
+export function BackButton({ label = 'Back' }: { label?: string }) {
+  return (
+    <Pressable
+      onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={styles.back}>
+      <Text style={styles.backText}>‹ {label}</Text>
+    </Pressable>
   );
 }
 
@@ -139,6 +152,8 @@ const toneStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
+  backText: { fontSize: 17, fontWeight: '600', color: Colors.forest },
   screen: { flex: 1, backgroundColor: Colors.cream },
   screenInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.lg, gap: Spacing.lg },
   title: { fontSize: 30, fontWeight: '700', color: Colors.forest, letterSpacing: -0.5 },

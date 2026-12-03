@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Colors } from '@/constants/theme';
 import { DataProvider } from '@/state/data';
 import { ProfileProvider, useProfile } from '@/state/profile';
+import { PurchasesProvider } from '@/state/purchases';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -25,6 +26,7 @@ function RootStack() {
       <Stack.Protected guard={profile.onboarded}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="recipe/[id]" />
+        <Stack.Screen name="settings" />
       </Stack.Protected>
       <Stack.Protected guard={!profile.onboarded}>
         <Stack.Screen name="onboarding" />
@@ -39,7 +41,9 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <ProfileProvider>
         <DataProvider>
-          <RootStack />
+          <PurchasesProvider>
+            <RootStack />
+          </PurchasesProvider>
         </DataProvider>
       </ProfileProvider>
     </ThemeProvider>

@@ -83,3 +83,20 @@ export type Store = {
   distanceKm: number;
   address?: string;
 };
+
+/** Money actually spent, logged from the list or added by hand. */
+export type Purchase = {
+  id: string;
+  /** ISO date-time of the shop. */
+  date: string;
+  chain: ChainId | 'other';
+  /** What the receipt said, €. */
+  amount: number;
+  /** Avanta's estimate for the items bought, €. */
+  estimated?: number;
+  /** Estimated saving vs buying the same items at the average store, €. */
+  saved?: number;
+  /** Catalog item ids bought. */
+  items?: string[];
+  note?: string;
+};
