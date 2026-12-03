@@ -1,6 +1,8 @@
 import type { Appliance, MealSlot } from '@/types';
 
 import { BOIL, COOK, ROAST } from './catalog';
+import { getLang, t } from '@/i18n';
+import { STEPS_BG } from './recipe-steps-bg';
 
 export type { MealSlot };
 
@@ -234,5 +236,15 @@ export const RECIPES: Recipe[] = [
 
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 
-export const SLOT_LABEL: Record<MealSlot, string> = { breakfast: 'Breakfast', lunch: 'Lunch', snack: 'Snack', dinner: 'Dinner' };
+export const SLOT_LABEL: Record<MealSlot, string> = {
+  get breakfast() { return t('Breakfast'); },
+  get lunch() { return t('Lunch'); },
+  get snack() { return t('Snack'); },
+  get dinner() { return t('Dinner'); },
+};
 export const SLOT_ORDER: MealSlot[] = ['breakfast', 'lunch', 'snack', 'dinner'];
+
+/** Method steps in the interface language. */
+export function stepsOf(recipe: Recipe) {
+  return getLang() === 'bg' ? (STEPS_BG[recipe.id] ?? recipe.steps) : recipe.steps;
+}

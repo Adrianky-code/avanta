@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 
 import type { FeedIndex } from '@/types';
+import { msg } from '@/i18n';
 
 const CYR: Record<string, string> = {
   а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm',
@@ -39,7 +40,7 @@ export type Located = {
 /** Ask for permission and get the user's position and city name. Throws if permission is denied. */
 export async function locate(): Promise<Located> {
   const { status } = await Location.requestForegroundPermissionsAsync();
-  if (status !== 'granted') throw new Error('Location permission was not granted');
+  if (status !== 'granted') throw new Error(msg('Location permission was not granted'));
   const pos =
     (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 })) ??
     (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));

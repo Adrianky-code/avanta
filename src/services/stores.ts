@@ -1,5 +1,6 @@
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
 import type { ChainId, Store } from '@/types';
+import { getLang, msg } from '@/i18n';
 
 /** Public OpenStreetMap Overpass servers, tried in order. */
 const OVERPASS = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter'];
@@ -65,9 +66,10 @@ export async function findStores(at: { lat: number; lon: number }, radiusKm: num
       lastError = e;
     }
   }
-  throw lastError instanceof Error ? lastError : new Error('Could not reach the store map');
+  throw lastError instanceof Error ? lastError : new Error(msg('Could not reach the store map'));
 }
 
 export function formatKm(km: number) {
-  return km < 1 ? `${Math.round(km * 1000)} m` : `${km.toFixed(1)} km`;
+  const bg = getLang() === 'bg';
+  return km < 1 ? `${Math.round(km * 1000)} ${bg ? 'м' : 'm'}` : `${bg ? km.toFixed(1).replace('.', ',') : km.toFixed(1)} ${bg ? 'км' : 'km'}`;
 }

@@ -1,12 +1,13 @@
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { Fragment, useEffect, type ReactNode } from 'react';
 
 import { Colors } from '@/constants/theme';
 import { DataProvider } from '@/state/data';
 import { ProfileProvider, useProfile } from '@/state/profile';
 import { PurchasesProvider } from '@/state/purchases';
+import { deviceLang, setLang } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -35,16 +36,26 @@ function RootStack() {
   );
 }
 
+/** Remounts the app when the language changes, so every screen and cached text is redrawn in it. */
+function LanguageGate({ children }: { children: ReactNode }) {
+  const { profile } = useProfile();
+  const lang = profile.lang ?? deviceLang();
+  setLang(lang);
+  return <Fragment key={lang}>{children}</Fragment>;
+}
+
 export default function RootLayout() {
   return (
     <ThemeProvider value={theme}>
       <StatusBar style="dark" />
       <ProfileProvider>
-        <DataProvider>
-          <PurchasesProvider>
-            <RootStack />
-          </PurchasesProvider>
-        </DataProvider>
+        <LanguageGate>
+          <DataProvider>
+            <PurchasesProvider>
+              <RootStack />
+            </PurchasesProvider>
+          </DataProvider>
+        </LanguageGate>
       </ProfileProvider>
     </ThemeProvider>
   );

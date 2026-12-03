@@ -1,5 +1,6 @@
 import type { CatalogItem } from '@/data/catalog';
 import type { ChainId, CityPrices, Offer } from '@/types';
+import { getLang } from '@/i18n';
 
 export type PricedItem = {
   chain: ChainId;
@@ -70,12 +71,16 @@ export function priceAt(
 
 export const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function formatEuro(n: number) {
-  return `€${n.toFixed(2)}`;
+/** €24.95 in English, 24,95 € in Bulgarian. */
+export function formatEuro(n: number, digits = 2) {
+  return getLang() === 'bg' ? `${n.toFixed(digits).replace('.', ',')}\u00A0€` : `€${n.toFixed(digits)}`;
 }
 
+const num = (n: number) => (getLang() === 'bg' ? String(n).replace('.', ',') : String(n));
+
 export function formatAmount(amount: number, unit: string) {
-  if (unit === 'pc') return `${Math.round(amount)} pcs`;
-  if (unit === 'kg') return amount < 1 ? `${Math.round(amount * 1000)} g` : `${+amount.toFixed(2)} kg`;
-  return amount < 1 ? `${Math.round(amount * 1000)} ml` : `${+amount.toFixed(2)} l`;
+  const bg = getLang() === 'bg';
+  if (unit === 'pc') return `${Math.round(amount)} ${bg ? 'бр.' : 'pcs'}`;
+  if (unit === 'kg') return amount < 1 ? `${Math.round(amount * 1000)} ${bg ? 'г' : 'g'}` : `${num(+amount.toFixed(2))} ${bg ? 'кг' : 'kg'}`;
+  return amount < 1 ? `${Math.round(amount * 1000)} ${bg ? 'мл' : 'ml'}` : `${num(+amount.toFixed(2))} ${bg ? 'л' : 'l'}`;
 }

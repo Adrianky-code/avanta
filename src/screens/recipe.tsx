@@ -4,11 +4,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { BackButton, Badge, Body, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { APPLIANCES, CHAINS, ITEM_BY_ID } from '@/data/catalog';
-import { RECIPE_BY_ID, SLOT_LABEL } from '@/data/recipes';
+import { RECIPE_BY_ID, SLOT_LABEL, stepsOf } from '@/data/recipes';
 import { servingCost } from '@/engine/planner';
 import { formatAmount, formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
+import { getLang, nameOf, t, tn } from '@/i18n';
 
 export function RecipeScreen() {
   const { id, portions: portionsParam } = useLocalSearchParams<{ id: string; portions?: string }>();
@@ -22,7 +23,7 @@ export function RecipeScreen() {
     return (
       <Screen tabs={false}>
         <BackButton />
-        <Body muted>This recipe doesn’t fit your current settings.</Body>
+        <Body muted>{t('This recipe doesn’t fit your current settings.')}</Body>
       </Screen>
     );
   }
@@ -36,24 +37,24 @@ export function RecipeScreen() {
       <BackButton />
       <View style={{ gap: 4 }}>
         <Text style={styles.slots}>{recipe.slots.map((s) => SLOT_LABEL[s]).join(' · ')}</Text>
-        <Title>{recipe.en}</Title>
-        <Body muted>{recipe.bg}</Body>
+        <Title>{nameOf(recipe)}</Title>
+        {getLang() === 'en' ? <Body muted>{recipe.bg}</Body> : null}
       </View>
 
       <Row style={{ flexWrap: 'wrap', gap: Spacing.sm }}>
-        <Badge label={`${recipe.minutes} min`} tone="sage" />
-        <Badge label={`${formatEuro(servingCost(plan, recipe.id, unitCost))} per serving`} />
-        <Badge label={`${facts.kcal} kcal`} tone="sage" />
-        <Badge label={`${facts.protein} g protein`} tone="sage" />
+        <Badge label={t('{n} min', { n: recipe.minutes })} tone="sage" />
+        <Badge label={t('{amount} per serving', { amount: formatEuro(servingCost(plan, recipe.id, unitCost)) })} />
+        <Badge label={t('{n} kcal', { n: facts.kcal })} tone="sage" />
+        <Badge label={t('{n} g protein', { n: facts.protein })} tone="sage" />
       </Row>
       {usable.length ? (
         <Body muted style={{ fontSize: 14 }}>
-          With your {usable.map((a) => APPLIANCES.find((x) => x.id === a)?.label.toLowerCase()).join(' or ')}.
+          {t('With your {appliances}.', { appliances: usable.map((a) => APPLIANCES.find((x) => x.id === a)?.label.toLowerCase()).join(t(' or ')) })}
         </Body>
       ) : null}
 
       <Card>
-        <Heading>Ingredients for {portions} {portions === 1 ? 'serving' : 'servings'}</Heading>
+        <Heading>{tn(portions, 'Ingredients for {n} serving', 'Ingredients for {n} servings')}</Heading>
         {facts.ingredients.map((ing, i) => {
           const chain = storeOf(ing.item.id);
           return (
@@ -62,10 +63,10 @@ export function RecipeScreen() {
               <Row style={{ justifyContent: 'space-between' }}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.ingredient}>
-                    {ing.item.en}
-                    {ing.optional ? <Text style={styles.optional}>  optional</Text> : null}
+                    {nameOf(ing.item)}
+                    {ing.optional ? <Text style={styles.optional}>  {t('optional')}</Text> : null}
                   </Text>
-                  <Body muted style={{ fontSize: 13 }}>{ing.item.bg}</Body>
+                  {getLang() === 'en' ? <Body muted style={{ fontSize: 13 }}>{ing.item.bg}</Body> : null}
                 </View>
                 <View style={{ alignItems: 'flex-end' }}>
                   <Text style={styles.amount}>{formatAmount(ing.qty * portions, ing.item.unit)}</Text>
@@ -75,22 +76,22 @@ export function RecipeScreen() {
                       <Body muted style={{ fontSize: 12 }}>{CHAINS[chain].name}</Body>
                     </Row>
                   ) : ing.optional ? (
-                    <Body muted style={{ fontSize: 12 }}>if you have it</Body>
+                    <Body muted style={{ fontSize: 12 }}>{t('if you have it')}</Body>
                   ) : null}
                 </View>
               </Row>
             </View>
           );
         })}
-        <Body muted style={{ fontSize: 13 }}>Plus salt, pepper and spices.</Body>
+        <Body muted style={{ fontSize: 13 }}>{t('Plus salt, pepper and spices.')}</Body>
         {skippedOptional.length ? (
-          <Body muted style={{ fontSize: 13 }}>Left out for you: {skippedOptional.map((i) => ITEM_BY_ID[i.item].en.toLowerCase()).join(', ')}.</Body>
+          <Body muted style={{ fontSize: 13 }}>{t('Left out for you: {items}.', { items: skippedOptional.map((i) => nameOf(ITEM_BY_ID[i.item]).toLowerCase()).join(', ') })}</Body>
         ) : null}
       </Card>
 
       <Card>
-        <Heading>Method</Heading>
-        {recipe.steps.map((step, i) => (
+        <Heading>{t('Method')}</Heading>
+        {stepsOf(recipe).map((step, i) => (
           <Row key={i} style={{ alignItems: 'flex-start', gap: Spacing.md }}>
             <View style={styles.stepNum}>
               <Text style={styles.stepNumText}>{i + 1}</Text>

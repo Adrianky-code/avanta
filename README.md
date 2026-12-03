@@ -22,9 +22,10 @@ Store locations come from OpenStreetMap (Overpass API).
 - **Price drops**: Avanta keeps the prices of the last two report days. When something in your plan got at least 8% cheaper per kg, litre or piece at one of your chains, the Home screen says so.
 - **Shop route**: when the best plan uses two chains, the list orders them nearest first (Stop 1, Stop 2) and links each to directions in Google Maps for the way you travel.
 - **Prices tab**: cheapest price per kg/l/piece at each chain for every food, plus the biggest promotions.
+- **Bulgarian and English**: the whole interface, recipe methods, money (24,95 €), amounts and dates. It follows the phone's language until you pick one on the welcome screen or in Profile. `src/i18n/i18n.test.ts` fails if any interface text lacks a Bulgarian translation.
 - **Honest data labels**: report date, a warning when prices are old, promo badges, "pack size estimated" when a retailer leaves the size out of the name, and an allergen disclaimer.
 
-Not built yet: shared shopping lists and accounts (they need a server), push notifications for price drops (needs a background fetch and notification permission), a monthly savings report, leftover recipes, and Bulgarian translations of the interface (food and product names are already shown in Bulgarian).
+Not built yet: shared shopping lists and accounts (they need a server), push notifications for price drops (needs a background fetch and notification permission), a monthly savings report and leftover recipes.
 
 ## Run it
 
@@ -86,6 +87,7 @@ src/data/recipes.ts            recipes: ingredients per serving, appliances, ste
 src/engine/                    pricing, meal planner → shopping list, store optimizer, budget,
                                swaps / price drops / route (extras.ts), + tests
 src/services/                  feed loading/caching, OpenStreetMap stores, location/city matching
+src/i18n/                      t() / tn(), Bulgarian dictionary (bg.ts), formats
 src/state/                     saved profile, purchases, data provider
 src/screens/                   onboarding, home, meals, recipe, list, prices, budget, profile
 src/app/                       Expo Router routes (tabs + onboarding)

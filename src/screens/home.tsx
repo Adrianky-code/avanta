@@ -14,6 +14,7 @@ import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import { usePurchases } from '@/state/purchases';
 import { summarizeWeek, weekOf } from '@/engine/budget';
+import { nameOf, t, tn } from '@/i18n';
 
 export function Home() {
   const { profile } = useProfile();
@@ -35,22 +36,22 @@ export function Home() {
         <Row style={{ justifyContent: 'space-between' }}>
           <Text style={styles.brand}>Avanta</Text>
           <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" style={styles.profile}>
-            <Text style={styles.profileText}>Profile</Text>
+            <Text style={styles.profileText}>{t('Profile')}</Text>
           </Pressable>
         </Row>
-        <Title>Your week</Title>
+        <Title>{t('Your week')}</Title>
         {fresh ? (
           <Row>
-            <Badge label={fresh.stale ? 'May be outdated' : 'Official КЗП data'} tone={fresh.stale ? 'danger' : 'sage'} />
+            <Badge label={fresh.stale ? t('May be outdated') : t('Official КЗП data')} tone={fresh.stale ? 'danger' : 'sage'} />
             <Body muted style={{ flex: 1, fontSize: 13 }}>
               {fresh.text}
-              {citySource === 'bundled' ? ' · offline snapshot' : citySource === 'cache' ? ' · saved copy' : ''}
+              {citySource === 'bundled' ? t(' · offline snapshot') : citySource === 'cache' ? t(' · saved copy') : ''}
             </Body>
           </Row>
         ) : null}
       </View>
 
-      {loading && !city ? <LoadingRow label="Loading prices…" /> : null}
+      {loading && !city ? <LoadingRow label={t('Loading prices…')} /> : null}
       {error ? (
         <Card tone="danger">
           <Body>{error}</Body>
@@ -60,15 +61,15 @@ export function Home() {
       {rec && plan ? (
         <>
           <Card tone="forest">
-            <Text style={styles.onDarkMuted}>Weekly budget {formatEuro(budget)}</Text>
+            <Text style={styles.onDarkMuted}>{t('Weekly budget {amount}', { amount: formatEuro(budget) })}</Text>
             <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
               <View>
                 <Text style={styles.big}>{formatEuro(total)}</Text>
-                <Text style={styles.onDarkMuted}>estimated shop</Text>
+                <Text style={styles.onDarkMuted}>{t('estimated shop')}</Text>
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={[styles.bigSmall, left < 0 && { color: '#F3B8AE' }]}>{formatEuro(Math.abs(left))}</Text>
-                <Text style={styles.onDarkMuted}>{left >= 0 ? 'left over' : 'over budget'}</Text>
+                <Text style={styles.onDarkMuted}>{left >= 0 ? t('left over') : t('over budget')}</Text>
               </View>
             </Row>
             <View style={styles.bar}>
@@ -76,54 +77,54 @@ export function Home() {
             </View>
             {spent > 0 ? (
               <Pressable onPress={() => router.navigate('/budget')} accessibilityRole="button">
-                <Text style={styles.onDarkMuted}>Spent so far this week: {formatEuro(spent)} ›</Text>
+                <Text style={styles.onDarkMuted}>{t('Spent so far this week: {amount}', { amount: formatEuro(spent) })} ›</Text>
               </Pressable>
             ) : null}
             {rec.savingVsAverage > 0 ? (
-              <Text style={styles.gold}>You save {formatEuro(rec.savingVsAverage)} compared with the average store</Text>
+              <Text style={styles.gold}>{t('You save {amount} compared with the average store', { amount: formatEuro(rec.savingVsAverage) })}</Text>
             ) : null}
           </Card>
 
           {drops.length ? (
             <Card tone="sage">
-              <Heading>Cheaper since the last report</Heading>
+              <Heading>{t('Cheaper since the last report')}</Heading>
               {drops.slice(0, 4).map((d) => (
                 <Row key={`${d.chain}-${d.itemId}`} style={{ justifyContent: 'space-between' }}>
                   <Row style={{ flex: 1 }}>
                     <ChainDot color={CHAINS[d.chain].color} />
                     <Body style={{ flex: 1 }}>
-                      {ITEM_BY_ID[d.itemId].en} at {CHAINS[d.chain].name}
+                      {t('{item} at {store}', { item: nameOf(ITEM_BY_ID[d.itemId]), store: CHAINS[d.chain].name })}
                     </Body>
                   </Row>
                   <Body style={{ fontWeight: '700' }}>−{Math.round(d.pct * 100)}%</Body>
                 </Row>
               ))}
-              <Body muted style={{ fontSize: 13 }}>Items from your meal plan, per kg, litre or piece.</Body>
+              <Body muted style={{ fontSize: 13 }}>{t('Items from your meal plan, per kg, litre or piece.')}</Body>
             </Card>
           ) : null}
 
           {today >= DAYS ? (
             <Card tone="gold">
-              <Heading>Your meal plan has ended</Heading>
-              <Button label="Plan a new week" onPress={startNewWeek} />
+              <Heading>{t('Your meal plan has ended')}</Heading>
+              <Button label={t('Plan a new week')} onPress={startNewWeek} />
             </Card>
           ) : todaysMeals.length ? (
             <Card>
-              <Heading>Today</Heading>
+              <Heading>{t('Today')}</Heading>
               {todaysMeals.map((m) => (
                 <Row key={m.slot} style={{ alignItems: 'flex-start' }}>
                   <Text style={styles.slot}>{SLOT_LABEL[m.slot]}</Text>
                   <Body style={{ flex: 1 }}>
-                    {m.skipped ? 'Eating out' : m.recipe ? `${m.recipe.en}${m.leftover ? ' (leftovers)' : ''}` : 'Nothing planned'}
+                    {m.skipped ? t('Eating out') : m.recipe ? `${nameOf(m.recipe)}${m.leftover ? t(' (leftovers)') : ''}` : t('Nothing planned')}
                   </Body>
                 </Row>
               ))}
-              <Button label="See the week’s meals" variant="secondary" onPress={() => router.navigate('/meals')} />
+              <Button label={t('See the week’s meals')} variant="secondary" onPress={() => router.navigate('/meals')} />
             </Card>
           ) : null}
 
           <Card>
-            <Heading>{rec.best.chains.length > 1 ? 'Shop at two stores' : 'Best store this week'}</Heading>
+            <Heading>{rec.best.chains.length > 1 ? t('Shop at two stores') : t('Best store this week')}</Heading>
             {rec.best.chains.map((c) => {
               const lines = rec.best.lines.filter((l) => l.priced?.chain === c);
               const sub = lines.reduce((s, l) => s + (l.priced?.cost ?? 0), 0);
@@ -135,7 +136,7 @@ export function Home() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.storeName}>{CHAINS[c].name}</Text>
                       <Body muted style={{ fontSize: 13 }}>
-                        {lines.length} items{nearest ? ` · ${formatKm(nearest.distanceKm)} away` : ''}
+                        {tn(lines.length, '{n} item', '{n} items')}{nearest ? t(' · {distance} away', { distance: formatKm(nearest.distanceKm) }) : ''}
                       </Body>
                     </View>
                   </Row>
@@ -144,18 +145,18 @@ export function Home() {
               );
             })}
             <Body muted style={{ fontSize: 14 }}>{rec.reason}</Body>
-            {rec.best.missing ? <Body muted style={{ fontSize: 14 }}>{rec.best.missing} item(s) not available at these stores.</Body> : null}
-            <Button label={boughtCount ? `Continue list (${boughtCount}/${rec.best.lines.length})` : 'Open shopping list'} onPress={() => router.navigate('/list')} />
+            {rec.best.missing ? <Body muted style={{ fontSize: 14 }}>{tn(rec.best.missing, '{n} item not available at these stores.', '{n} items not available at these stores.')}</Body> : null}
+            <Button label={boughtCount ? t('Continue list ({done}/{total})', { done: boughtCount, total: rec.best.lines.length }) : t('Open shopping list')} onPress={() => router.navigate('/list')} />
           </Card>
 
           <Card>
-            <Heading>The same list at each store</Heading>
+            <Heading>{t('The same list at each store')}</Heading>
             {rec.singleStore.map((p) => (
               <Row key={p.chains[0]} style={{ justifyContent: 'space-between' }}>
                 <Row style={{ flex: 1 }}>
                   <ChainDot color={CHAINS[p.chains[0]].color} />
                   <Text style={styles.storeName}>{CHAINS[p.chains[0]].name}</Text>
-                  {p.missing ? <Badge label={`${p.missing} missing`} tone="danger" /> : null}
+                  {p.missing ? <Badge label={t('{n} missing', { n: p.missing })} tone="danger" /> : null}
                 </Row>
                 <Text style={[styles.price, p === rec.singleStore[0] && { color: Colors.forest }]}>{formatEuro(p.productTotal)}</Text>
               </Row>
@@ -164,11 +165,11 @@ export function Home() {
 
           {plan.overBudget || plan.cheaperMeals ? (
             <Card tone="gold">
-              <Heading>Budget is tight</Heading>
+              <Heading>{t('Budget is tight')}</Heading>
               <Body>
                 {plan.overBudget
-                  ? 'Even the cheapest meals cost more than your budget. Raise it in Profile, or mark some meals as eating out.'
-                  : 'Cheaper meals were picked to keep the week within your budget.'}
+                  ? t('Even the cheapest meals cost more than your budget. Raise it in Profile, or mark some meals as eating out.')
+                  : t('Cheaper meals were picked to keep the week within your budget.')}
               </Body>
             </Card>
           ) : null}
@@ -177,8 +178,8 @@ export function Home() {
 
       {profile.location ? (
         <Card>
-          <Heading>Nearby stores</Heading>
-          {stores.length === 0 ? <Body muted>No supported stores found within {profile.radiusKm} km.</Body> : null}
+          <Heading>{t('Nearby stores')}</Heading>
+          {stores.length === 0 ? <Body muted>{t('No supported stores found within {n} km.', { n: profile.radiusKm })}</Body> : null}
           {stores.slice(0, 5).map((s, i) => (
             <View key={s.id}>
               {i ? <Divider /> : null}

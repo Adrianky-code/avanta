@@ -1,4 +1,5 @@
-import { CATALOG, type CatalogItem } from '@/data/catalog';
+import { ALLERGENS, CATALOG, FOOD_TAGS, type CatalogItem } from '@/data/catalog';
+import { t } from '@/i18n';
 import type { ChainId, CityPrices, Priority, Profile } from '@/types';
 
 import { priceAt } from './pricing';
@@ -16,18 +17,18 @@ export function weeklyBudget(p: Pick<Profile, 'budget'>) {
 /** Why an item can't be suggested, or null if it's fine. Allergies are strict. */
 export function exclusionReason(item: CatalogItem, p: Profile): string | null {
   const allergen = item.allergens.find((a) => p.allergies.includes(a));
-  if (allergen) return `allergy: ${allergen}`;
-  if (p.diet === 'vegan' && item.animal) return 'vegan';
-  if (p.diet === 'vegetarian' && (item.animal === 'meat' || item.animal === 'fish')) return 'vegetarian';
-  if (p.diet === 'pescatarian' && item.animal === 'meat') return 'pescatarian';
-  const tag = item.tags.find((t) => p.avoid.includes(t));
-  if (tag) return `you avoid ${tag}`;
+  if (allergen) return t('allergy: {what}', { what: ALLERGENS.find((a) => a.id === allergen)!.label.toLowerCase() });
+  if (p.diet === 'vegan' && item.animal) return t('vegan');
+  if (p.diet === 'vegetarian' && (item.animal === 'meat' || item.animal === 'fish')) return t('vegetarian');
+  if (p.diet === 'pescatarian' && item.animal === 'meat') return t('pescatarian');
+  const tag = item.tags.find((x) => p.avoid.includes(x));
+  if (tag) return t('you avoid {what}', { what: FOOD_TAGS.find((x) => x.id === tag)!.label.toLowerCase() });
   const dislike = p.dislikes.find((d) => {
     const s = d.trim().toLowerCase();
     return s && (item.en.toLowerCase().includes(s) || item.bg.toLowerCase().includes(s));
   });
-  if (dislike) return `you don't eat ${dislike}`;
-  if (item.needs && !item.needs.some((a) => p.appliances.includes(a))) return 'needs a cooking appliance you don’t have';
+  if (dislike) return t('you don’t eat {what}', { what: dislike });
+  if (item.needs && !item.needs.some((a) => p.appliances.includes(a))) return t('needs a cooking appliance you don’t have');
   return null;
 }
 

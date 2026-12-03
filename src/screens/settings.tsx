@@ -6,16 +6,23 @@ import {
   ChainsEditor,
   FoodEditor,
   KitchenEditor,
+  LanguageEditor,
   LocationEditor,
   MealsEditor,
   PrioritiesEditor,
   TravelEditor,
+  dietLabel,
+  travelLabel,
 } from '@/components/preferences';
+import { ALLERGENS, FOOD_TAGS, PRIORITIES } from '@/data/catalog';
+import { SLOT_LABEL } from '@/data/recipes';
+import { formatEuro } from '@/engine/pricing';
 import { BackButton, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { weeklyBudget } from '@/engine/list';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
+import { formatDate, getLang, t, tn } from '@/i18n';
 
 function Section({ title, summary, Editor }: { title: string; summary: string; Editor: ComponentType }) {
   const [open, setOpen] = useState(false);
@@ -45,43 +52,53 @@ export function Settings() {
 
   const confirmReset = () => {
     if (Platform.OS === 'web') return reset();
-    Alert.alert('Start over?', 'This clears your preferences and list.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Start over', style: 'destructive', onPress: reset },
+    Alert.alert(t('Start over?'), t('This clears your preferences and list.'), [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Start over'), style: 'destructive', onPress: reset },
     ]);
   };
 
   return (
     <Screen tabs={false}>
       <BackButton />
-      <Title>Profile</Title>
+      <Title>{t('Profile')}</Title>
+      <Section title={t('Language')} summary={getLang() === 'bg' ? 'Български' : 'English'} Editor={LanguageEditor} />
       <Section
-        title="Budget & household"
-        summary={`€${profile.budget.amount} per ${profile.budget.period}${profile.budget.period === 'day' ? ` (€${weeklyBudget(profile).toFixed(0)}/week)` : ''} · ${profile.household} ${profile.household === 1 ? 'person' : 'people'}`}
+        title={t('Budget & household')}
+        summary={`${profile.budget.period === 'day' ? t('{amount} per day', { amount: formatEuro(profile.budget.amount) }) : t('{amount} per week', { amount: formatEuro(profile.budget.amount) })}${profile.budget.period === 'day' ? ` (${t('{amount} per week', { amount: formatEuro(weeklyBudget(profile), 0) })})` : ''} · ${tn(profile.household, '{n} person', '{n} people')}`}
         Editor={BudgetEditor}
       />
-      <Section title="Location" summary={`${profile.city?.name ?? 'No city'} · ${profile.radiusKm} km radius`} Editor={LocationEditor} />
-      <Section title="Stores" summary={`${profile.chains.length} chains selected`} Editor={ChainsEditor} />
-      <Section title="Kitchen" summary={`${profile.appliances.length} appliances`} Editor={KitchenEditor} />
+      <Section title={t('Location')} summary={`${profile.city?.name ?? t('No city')} · ${t('{n} km radius', { n: profile.radiusKm })}`} Editor={LocationEditor} />
+      <Section title={t('Stores')} summary={tn(profile.chains.length, '{n} chain selected', '{n} chains selected')} Editor={ChainsEditor} />
+      <Section title={t('Kitchen')} summary={tn(profile.appliances.length, '{n} appliance', '{n} appliances')} Editor={KitchenEditor} />
       <Section
-        title="Food"
-        summary={[profile.diet, ...profile.avoid.map((a) => `no ${a}`), ...profile.allergies.map((a) => `${a} allergy`)].join(' · ')}
+        title={t('Food')}
+        summary={[
+          dietLabel(profile.diet),
+          ...profile.avoid.map((a) => t('no {what}', { what: FOOD_TAGS.find((x) => x.id === a)!.label.toLowerCase() })),
+          ...profile.allergies.map((a) => t('{what} allergy', { what: ALLERGENS.find((x) => x.id === a)!.label })),
+        ].join(' · ')}
         Editor={FoodEditor}
       />
-      <Section title="Meals at home" summary={profile.meals.join(', ')} Editor={MealsEditor} />
-      <Section title="Priorities" summary={profile.priorities.join(' › ') || 'None'} Editor={PrioritiesEditor} />
-      <Section title="Getting to the shops" summary={`${profile.travel} · extra store worth €${profile.extraStoreCost}`} Editor={TravelEditor} />
+      <Section title={t('Meals at home')} summary={profile.meals.map((m) => SLOT_LABEL[m]).join(', ')} Editor={MealsEditor} />
+      <Section title={t('Priorities')} summary={profile.priorities.map((p) => PRIORITIES.find((x) => x.id === p)!.label).join(' › ') || t('None')} Editor={PrioritiesEditor} />
+      <Section
+        title={t('Getting to the shops')}
+        summary={`${travelLabel(profile.travel)} · ${t('extra store worth {amount}', { amount: formatEuro(profile.extraStoreCost, 0) })}`}
+        Editor={TravelEditor}
+      />
 
       <Card tone="sage">
-        <Heading>About the prices</Heading>
+        <Heading>{t('About the prices')}</Heading>
         <Body>
-          Supermarkets with large turnover must report their prices every day to the Consumer Protection Commission (КЗП). Avanta uses that open data from
-          kolkostruva.bg{index ? `, last report ${index.date}` : ''}. Prices can differ from the shelf, and promo dates aren’t included.
+          {t('Supermarkets with large turnover must report their prices every day to the Consumer Protection Commission (КЗП). Avanta uses that open data from kolkostruva.bg.')}{' '}
+          {index ? t('Last report: {date}.', { date: formatDate(new Date(`${index.date}T12:00:00`), { day: 'numeric', month: 'long', year: 'numeric' }) }) : ''}{' '}
+          {t('Prices can differ from the shelf, and promo dates aren’t included.')}
         </Body>
-        <Button label="Refresh prices & stores" variant="secondary" onPress={refresh} />
+        <Button label={t('Refresh prices & stores')} variant="secondary" onPress={refresh} />
       </Card>
 
-      <Button label="Start over" variant="ghost" onPress={confirmReset} />
+      <Button label={t('Start over')} variant="ghost" onPress={confirmReset} />
     </Screen>
   );
 }

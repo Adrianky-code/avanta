@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import bundled from '@/data/bundled-feed.json';
 import type { CityPrices, FeedIndex } from '@/types';
+import { formatDate, t } from '@/i18n';
 
 /**
  * Where the daily price feed lives (built by scripts/build-price-feed.mjs, published by the
@@ -63,8 +64,8 @@ export function ageInDays(date: string) {
 
 export function freshnessLabel(date: string) {
   const age = ageInDays(date);
-  const when = new Date(`${date}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-  if (age <= 1) return { text: `Official prices reported ${when}`, stale: false };
-  if (age <= 3) return { text: `Official prices from ${when} (${age} days old)`, stale: false };
-  return { text: `Prices from ${when}: ${age} days old, may be outdated`, stale: true };
+  const when = formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' });
+  if (age <= 1) return { text: t('Official prices reported {date}', { date: when }), stale: false };
+  if (age <= 3) return { text: t('Official prices from {date} ({n} days old)', { date: when, n: age }), stale: false };
+  return { text: t('Prices from {date}: {n} days old, may be outdated', { date: when, n: age }), stale: true };
 }

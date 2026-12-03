@@ -13,8 +13,21 @@ import { SLOT_LABEL, SLOT_ORDER } from '@/data/recipes';
 import type { Diet, Priority, Travel } from '@/types';
 
 import { Badge, Body, Button, ChainDot, Chip, ChipRow, Field, Heading, Row } from './ui';
+import { getLang, msg, t, tn } from '@/i18n';
+import { formatEuro } from '@/engine/pricing';
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
+
+export function LanguageEditor() {
+  const { profile, update } = useProfile();
+  const lang = profile.lang ?? getLang();
+  return (
+    <ChipRow>
+      <Chip label="Български" selected={lang === 'bg'} onPress={() => update({ lang: 'bg' })} />
+      <Chip label="English" selected={lang === 'en'} onPress={() => update({ lang: 'en' })} />
+    </ChipRow>
+  );
+}
 
 export function BudgetEditor() {
   const { profile, update } = useProfile();
@@ -22,21 +35,21 @@ export function BudgetEditor() {
   return (
     <View style={s.section}>
       <ChipRow>
-        <Chip label="Weekly" selected={profile.budget.period === 'week'} onPress={() => update({ budget: { ...profile.budget, period: 'week' } })} />
-        <Chip label="Daily" selected={profile.budget.period === 'day'} onPress={() => update({ budget: { ...profile.budget, period: 'day' } })} />
+        <Chip label={t('Weekly')} selected={profile.budget.period === 'week'} onPress={() => update({ budget: { ...profile.budget, period: 'week' } })} />
+        <Chip label={t('Daily')} selected={profile.budget.period === 'day'} onPress={() => update({ budget: { ...profile.budget, period: 'day' } })} />
       </ChipRow>
       <Field
-        label={`Budget per ${profile.budget.period === 'day' ? 'day' : 'week'} (€)`}
+        label={profile.budget.period === 'day' ? t('Budget per day (€)') : t('Budget per week (€)')}
         keyboardType="decimal-pad"
         value={text}
-        onChangeText={(t) => {
-          setText(t);
-          const n = parseFloat(t.replace(',', '.'));
+        onChangeText={(v) => {
+          setText(v);
+          const n = parseFloat(v.replace(',', '.'));
           if (n > 0) update({ budget: { ...profile.budget, amount: n } });
         }}
       />
-      {profile.budget.period === 'day' ? <Body muted>That is €{weeklyBudget(profile).toFixed(2)} a week. Avanta plans one weekly shop.</Body> : null}
-      <Heading style={{ marginTop: Spacing.sm }}>People in your household</Heading>
+      {profile.budget.period === 'day' ? <Body muted>{t('That is {amount} a week. Avanta plans one weekly shop.', { amount: formatEuro(weeklyBudget(profile)) })}</Body> : null}
+      <Heading style={{ marginTop: Spacing.sm }}>{t('People in your household')}</Heading>
       <ChipRow>
         {[1, 2, 3, 4, 5, 6].map((n) => (
           <Chip key={n} label={n === 6 ? '6+' : String(n)} selected={profile.household === n} onPress={() => update({ household: n })} />
@@ -63,11 +76,11 @@ export function LocationEditor() {
       const city = found && cityHasPrices(found.ekatte) ? found : null;
       update({ location: coords, ...(city && { city }) });
       if (!city) {
-        setMessage(cityName ? `No price data found for “${cityName}”. Pick the nearest city below.` : 'Pick your city below.');
+        setMessage(cityName ? t('No price data found for “{city}”. Pick the nearest city below.', { city: cityName }) : t('Pick your city below.'));
         setPicking(true);
       }
     } catch (e) {
-      setMessage(e instanceof Error ? e.message : 'Could not get your location');
+      setMessage(e instanceof Error ? t(e.message) : t('Could not get your location'));
       setPicking(true);
     } finally {
       setBusy(false);
@@ -87,22 +100,22 @@ export function LocationEditor() {
 
   return (
     <View style={s.section}>
-      <Button label={busy ? 'Locating…' : profile.location ? 'Update my location' : 'Use my location'} onPress={detect} disabled={busy} />
+      <Button label={busy ? t('Locating…') : profile.location ? t('Update my location') : t('Use my location')} onPress={detect} disabled={busy} />
       {profile.city ? (
         <Body>
-          Prices for <Text style={{ fontWeight: '700' }}>{profile.city.name}</Text>
-          {profile.location ? '' : ' (no GPS position: distances unknown)'}
+          {t('Prices for')} <Text style={{ fontWeight: '700' }}>{profile.city.name}</Text>
+          {profile.location ? '' : t(' (no GPS position: distances unknown)')}
         </Body>
       ) : null}
       {message ? <Body muted>{message}</Body> : null}
       {!picking && profile.city ? (
         <Pressable onPress={() => setPicking(true)}>
-          <Text style={s.link}>Choose another city</Text>
+          <Text style={s.link}>{t('Choose another city')}</Text>
         </Pressable>
       ) : null}
       {picking || !profile.city ? (
         <View style={{ gap: Spacing.sm }}>
-          <Field placeholder="Search city (e.g. Пловдив)" value={query} onChangeText={setQuery} autoCorrect={false} />
+          <Field placeholder={t('Search city (e.g. Пловдив)')} value={query} onChangeText={setQuery} autoCorrect={false} />
           <ChipRow>
             {cities.map((c) => (
               <Chip
@@ -120,16 +133,17 @@ export function LocationEditor() {
         </View>
       ) : null}
 
-      <Heading style={{ marginTop: Spacing.sm }}>Search radius</Heading>
+      <Heading style={{ marginTop: Spacing.sm }}>{t('Search radius')}</Heading>
       <ChipRow>
         {([2, 5, 10, 20] as const).map((r) => (
-          <Chip key={r} label={`${r} km`} selected={profile.radiusKm === r} onPress={() => update({ radiusKm: r })} />
+          <Chip key={r} label={t('{n} km', { n: r })} selected={profile.radiusKm === r} onPress={() => update({ radiusKm: r })} />
         ))}
       </ChipRow>
-      {profile.location && storesError ? <Body muted>{storesError}</Body> : null}
+      {profile.location && storesError ? <Body muted>{t(storesError)}</Body> : null}
       {profile.location && !storesError && stores.length ? (
         <Body muted>
-          {stores.length} supported store{stores.length === 1 ? '' : 's'} within {profile.radiusKm} km. Nearest: {stores[0].name}, {formatKm(stores[0].distanceKm)}.
+          {tn(stores.length, '{n} supported store within {km} km.', '{n} supported stores within {km} km.', { km: profile.radiusKm })}{' '}
+          {t('Nearest: {name}, {distance}.', { name: stores[0].name, distance: formatKm(stores[0].distanceKm) })}
         </Body>
       ) : null}
     </View>
@@ -159,12 +173,12 @@ export function ChainsEditor() {
                 <Text style={s.optionTitle}>{CHAINS[id].name}</Text>
                 <Text style={s.optionHint}>
                   {noPrices
-                    ? 'No prices reported in your city'
+                    ? t('No prices reported in your city')
                     : profile.location
                       ? near.length
-                        ? `${near.length} nearby · nearest ${formatKm(near[0].distanceKm)}`
-                        : `None within ${profile.radiusKm} km`
-                      : 'Prices available'}
+                        ? t('{n} nearby · nearest {distance}', { n: near.length, distance: formatKm(near[0].distanceKm) })
+                        : t('None within {n} km', { n: profile.radiusKm })
+                      : t('Prices available')}
                 </Text>
               </View>
             </Row>
@@ -190,11 +204,13 @@ export function KitchenEditor() {
 }
 
 const DIETS: { id: Diet; label: string }[] = [
-  { id: 'omnivore', label: 'I eat everything' },
-  { id: 'pescatarian', label: 'Pescatarian' },
-  { id: 'vegetarian', label: 'Vegetarian' },
-  { id: 'vegan', label: 'Vegan' },
+  { id: 'omnivore', label: msg('I eat everything') },
+  { id: 'pescatarian', label: msg('Pescatarian') },
+  { id: 'vegetarian', label: msg('Vegetarian') },
+  { id: 'vegan', label: msg('Vegan') },
 ];
+
+export const dietLabel = (d: Diet) => t(DIETS.find((x) => x.id === d)!.label);
 
 export function FoodEditor() {
   const { profile, update } = useProfile();
@@ -208,27 +224,27 @@ export function FoodEditor() {
     <View style={s.section}>
       <ChipRow>
         {DIETS.map((d) => (
-          <Chip key={d.id} label={d.label} selected={profile.diet === d.id} onPress={() => update({ diet: d.id })} />
+          <Chip key={d.id} label={t(d.label)} selected={profile.diet === d.id} onPress={() => update({ diet: d.id })} />
         ))}
       </ChipRow>
 
-      <Heading style={{ marginTop: Spacing.sm }}>I don’t eat</Heading>
+      <Heading style={{ marginTop: Spacing.sm }}>{t('I don’t eat')}</Heading>
       <ChipRow>
-        {FOOD_TAGS.map((t) => (
-          <Chip key={t.id} label={t.label} selected={profile.avoid.includes(t.id)} onPress={() => update({ avoid: toggle(profile.avoid, t.id) })} />
+        {FOOD_TAGS.map((tag) => (
+          <Chip key={tag.id} label={tag.label} selected={profile.avoid.includes(tag.id)} onPress={() => update({ avoid: toggle(profile.avoid, tag.id) })} />
         ))}
       </ChipRow>
 
-      <Heading style={{ marginTop: Spacing.sm }}>Allergies & intolerances</Heading>
-      <Body muted>Always excluded. Still check the label: shop data can’t guarantee a product is allergen-free.</Body>
+      <Heading style={{ marginTop: Spacing.sm }}>{t('Allergies & intolerances')}</Heading>
+      <Body muted>{t('Always excluded. Still check the label: shop data can’t guarantee a product is allergen-free.')}</Body>
       <ChipRow>
         {ALLERGENS.map((a) => (
           <Chip key={a.id} label={a.label} selected={profile.allergies.includes(a.id)} onPress={() => update({ allergies: toggle(profile.allergies, a.id) })} />
         ))}
       </ChipRow>
 
-      <Heading style={{ marginTop: Spacing.sm }}>Other ingredients to avoid</Heading>
-      <Field placeholder="e.g. маслини, olives" value={dislike} onChangeText={setDislike} onSubmitEditing={add} returnKeyType="done" />
+      <Heading style={{ marginTop: Spacing.sm }}>{t('Other ingredients to avoid')}</Heading>
+      <Field placeholder={t('e.g. маслини, olives')} value={dislike} onChangeText={setDislike} onSubmitEditing={add} returnKeyType="done" />
       <ChipRow>
         {profile.dislikes.map((d) => (
           <Chip key={d} label={`${d}  ✕`} selected onPress={() => update({ dislikes: profile.dislikes.filter((x) => x !== d) })} />
@@ -244,7 +260,7 @@ export function PrioritiesEditor() {
     update({ priorities: profile.priorities.includes(id) ? profile.priorities.filter((p) => p !== id) : [...profile.priorities, id] });
   return (
     <View style={s.section}>
-      <Body muted>Tap in order of importance. Tap again to remove.</Body>
+      <Body muted>{t('Tap in order of importance. Tap again to remove.')}</Body>
       {PRIORITIES.map((p) => {
         const rank = profile.priorities.indexOf(p.id);
         return (
@@ -280,32 +296,34 @@ export function MealsEditor() {
       </ChipRow>
       <Body muted>
         {profile.meals.includes('lunch') && profile.meals.includes('dinner')
-          ? 'Some dinners are cooked double, so tomorrow’s lunch is ready.'
-          : 'Avanta plans these meals for every day of the week.'}
+          ? t('Some dinners are cooked double, so tomorrow’s lunch is ready.')
+          : t('Avanta plans these meals for every day of the week.')}
       </Body>
     </View>
   );
 }
 
 const TRAVEL: { id: Travel; label: string }[] = [
-  { id: 'walk', label: 'Walk' },
-  { id: 'transit', label: 'Public transport' },
-  { id: 'car', label: 'Car' },
+  { id: 'walk', label: msg('Walk') },
+  { id: 'transit', label: msg('Public transport') },
+  { id: 'car', label: msg('Car') },
 ];
+
+export const travelLabel = (v: Travel) => t(TRAVEL.find((x) => x.id === v)!.label);
 
 export function TravelEditor() {
   const { profile, update } = useProfile();
   return (
     <View style={s.section}>
       <ChipRow>
-        {TRAVEL.map((t) => (
-          <Chip key={t.id} label={t.label} selected={profile.travel === t.id} onPress={() => update({ travel: t.id })} />
+        {TRAVEL.map((tr) => (
+          <Chip key={tr.id} label={t(tr.label)} selected={profile.travel === tr.id} onPress={() => update({ travel: tr.id })} />
         ))}
       </ChipRow>
-      <Heading style={{ marginTop: Spacing.sm }}>An extra shop is worth it if it saves at least</Heading>
+      <Heading style={{ marginTop: Spacing.sm }}>{t('An extra shop is worth it if it saves at least')}</Heading>
       <ChipRow>
         {[1, 2, 3, 5, 8].map((v) => (
-          <Chip key={v} label={`€${v}`} selected={profile.extraStoreCost === v} onPress={() => update({ extraStoreCost: v })} />
+          <Chip key={v} label={formatEuro(v, 0)} selected={profile.extraStoreCost === v} onPress={() => update({ extraStoreCost: v })} />
         ))}
       </ChipRow>
     </View>

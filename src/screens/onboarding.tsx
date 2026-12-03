@@ -7,6 +7,7 @@ import {
   ChainsEditor,
   FoodEditor,
   KitchenEditor,
+  LanguageEditor,
   LocationEditor,
   MealsEditor,
   PrioritiesEditor,
@@ -16,6 +17,7 @@ import { Body, Button, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useProfile } from '@/state/profile';
 import type { Profile } from '@/types';
+import { msg, t } from '@/i18n';
 
 type Step = {
   title: string;
@@ -27,10 +29,11 @@ type Step = {
 function Welcome() {
   return (
     <View style={{ gap: Spacing.lg }}>
+      <LanguageEditor />
       {[
-        ['Real prices', 'Daily prices that Lidl, Kaufland, BILLA, T MARKET and Fantastico report to the Consumer Protection Commission (КЗП).'],
-        ['Your budget', 'A weekly list that fits what you want to spend.'],
-        ['Fewer trips', 'A second store only when the savings are worth the trip.'],
+        [t('Real prices'), t('Daily prices that Lidl, Kaufland, BILLA, T MARKET and Fantastico report to the Consumer Protection Commission (КЗП).')],
+        [t('Your budget'), t('A weekly list that fits what you want to spend.')],
+        [t('Fewer trips'), t('A second store only when the savings are worth the trip.')],
       ].map(([h, b]) => (
         <View key={h} style={styles.point}>
           <Text style={styles.pointTitle}>{h}</Text>
@@ -42,15 +45,15 @@ function Welcome() {
 }
 
 const STEPS: Step[] = [
-  { title: 'Spend smarter.\nLive better.', subtitle: 'Avanta builds your grocery list from real prices at shops near you.', Editor: Welcome },
-  { title: 'Your budget', subtitle: 'How much do you want to spend on groceries?', Editor: BudgetEditor, canContinue: (p) => p.budget.amount > 0 },
-  { title: 'Where you shop', subtitle: 'We use your location to find supermarkets and prices in your city.', Editor: LocationEditor, canContinue: (p) => !!p.city },
-  { title: 'Your stores', subtitle: 'Pick the chains you’re happy to shop at.', Editor: ChainsEditor, canContinue: (p) => p.chains.length > 0 },
-  { title: 'Your kitchen', subtitle: 'So we only suggest food you can actually cook.', Editor: KitchenEditor },
-  { title: 'What you eat', subtitle: 'Preferences, allergies and ingredients to skip.', Editor: FoodEditor },
-  { title: 'Your priorities', subtitle: 'What matters most in your food?', Editor: PrioritiesEditor, canContinue: (p) => p.priorities.length > 0 },
-  { title: 'Meals at home', subtitle: 'Which meals should Avanta plan for you?', Editor: MealsEditor, canContinue: (p) => p.meals.length > 0 },
-  { title: 'Getting there', subtitle: 'Helps decide if a second store is worth the trip.', Editor: TravelEditor },
+  { title: msg('Spend smarter.\nLive better.'), subtitle: msg('Avanta builds your grocery list from real prices at shops near you.'), Editor: Welcome },
+  { title: msg('Your budget'), subtitle: msg('How much do you want to spend on groceries?'), Editor: BudgetEditor, canContinue: (p) => p.budget.amount > 0 },
+  { title: msg('Where you shop'), subtitle: msg('We use your location to find supermarkets and prices in your city.'), Editor: LocationEditor, canContinue: (p) => !!p.city },
+  { title: msg('Your stores'), subtitle: msg('Pick the chains you’re happy to shop at.'), Editor: ChainsEditor, canContinue: (p) => p.chains.length > 0 },
+  { title: msg('Your kitchen'), subtitle: msg('So we only suggest food you can actually cook.'), Editor: KitchenEditor },
+  { title: msg('What you eat'), subtitle: msg('Preferences, allergies and ingredients to skip.'), Editor: FoodEditor },
+  { title: msg('Your priorities'), subtitle: msg('What matters most in your food?'), Editor: PrioritiesEditor, canContinue: (p) => p.priorities.length > 0 },
+  { title: msg('Meals at home'), subtitle: msg('Which meals should Avanta plan for you?'), Editor: MealsEditor, canContinue: (p) => p.meals.length > 0 },
+  { title: msg('Getting there'), subtitle: msg('Helps decide if a second store is worth the trip.'), Editor: TravelEditor },
 ];
 
 export function Onboarding() {
@@ -71,15 +74,15 @@ export function Onboarding() {
           ))}
         </View>
         {step === 0 ? <Text style={styles.brand}>Avanta</Text> : null}
-        <Title>{current.title}</Title>
-        <Body muted>{current.subtitle}</Body>
+        <Title>{t(current.title)}</Title>
+        <Body muted>{t(current.subtitle)}</Body>
         {Editor ? <Editor /> : null}
       </Screen>
       <View style={[styles.footer, { paddingBottom: insets.bottom + Spacing.md }]}>
         <Row style={{ gap: Spacing.md }}>
-          {step > 0 ? <Button label="Back" variant="secondary" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
+          {step > 0 ? <Button label={t('Back')} variant="secondary" onPress={() => setStep(step - 1)} style={{ flex: 1 }} /> : null}
           <Button
-            label={last ? 'Plan my week' : step === 0 ? 'Get started' : 'Continue'}
+            label={last ? t('Plan my week') : step === 0 ? t('Get started') : t('Continue')}
             disabled={!ok}
             onPress={() => (last ? update({ onboarded: true }) : setStep(step + 1))}
             style={{ flex: 2 }}

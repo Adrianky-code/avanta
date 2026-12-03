@@ -1,7 +1,8 @@
 import type { ChainId, CityPrices, Store, Travel } from '@/types';
 
 import type { ListLine } from './list';
-import { priceAt, round2, type PricedItem } from './pricing';
+import { formatEuro, priceAt, round2, type PricedItem } from './pricing';
+import { t } from '@/i18n';
 
 export type PlanLine = { line: ListLine; priced: PricedItem | null };
 
@@ -102,14 +103,14 @@ export function recommend(
   let reason: string;
   if (useSplit && bestSplit) {
     const saved = round2(bestSingle.productTotal - bestSplit.productTotal);
-    reason = `Splitting saves €${saved.toFixed(2)} on products, more than the €${bestSplit.tripCost.toFixed(2)} an extra trip costs you.`;
+    reason = t('Splitting saves {saved} on products, more than the {trip} an extra trip costs you.', { saved: formatEuro(saved), trip: formatEuro(bestSplit.tripCost) });
   } else if (bestSplit) {
     const saved = round2(bestSingle.productTotal - bestSplit.productTotal);
     reason = saved > 0
-      ? `A second store would save only €${saved.toFixed(2)}, less than the €${bestSplit.tripCost.toFixed(2)} extra trip. One store is the better deal.`
-      : 'One store already has the best prices for your list.';
+      ? t('A second store would save only {saved}, less than the {trip} extra trip. One store is the better deal.', { saved: formatEuro(saved), trip: formatEuro(bestSplit.tripCost) })
+      : t('One store already has the best prices for your list.');
   } else {
-    reason = 'Only one of your stores sells this list.';
+    reason = t('Only one of your stores sells this list.');
   }
 
   return { best, singleStore, bestSplit, savingVsAverage, reason };

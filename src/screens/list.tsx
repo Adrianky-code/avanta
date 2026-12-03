@@ -15,11 +15,12 @@ import { useProfile } from '@/state/profile';
 import { formatKm } from '@/services/stores';
 import { usePurchases } from '@/state/purchases';
 import type { ChainId } from '@/types';
+import { nameOf, t, tn } from '@/i18n';
 
 function quantityText(l: PlanLine) {
   const p = l.priced!;
   const unit = l.line.item.unit;
-  if (p.offer.w) return `${formatAmount(p.amount, unit)} by weight`;
+  if (p.offer.w) return t('{amount} by weight', { amount: formatAmount(p.amount, unit) });
   const pack = formatAmount(p.offer.q!, unit);
   return p.packs > 1 ? `${p.packs} × ${pack}` : pack;
 }
@@ -34,27 +35,27 @@ function Line({ l, done, onToggle, usedIn, onHave }: { l: PlanLine; done: boolea
       style={({ pressed }) => [styles.line, pressed && { opacity: 0.7 }]}>
       <View style={[styles.box, done && styles.boxDone]}>{done ? <Text style={styles.tick}>✓</Text> : null}</View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text style={[styles.itemName, done && styles.strike]}>{l.line.item.en}</Text>
+        <Text style={[styles.itemName, done && styles.strike]}>{nameOf(l.line.item)}</Text>
         {p ? (
           <>
             <Text style={styles.product} numberOfLines={2}>{p.offer.n}</Text>
             <Row style={{ gap: 6, flexWrap: 'wrap' }}>
               <Body muted style={{ fontSize: 13 }}>{quantityText(l)}</Body>
-              {p.promo ? <Badge label={`Promo, was ${formatEuro(p.offer.p)}`} /> : null}
-              {p.offer.e ? <Badge label="Pack size estimated" tone="sage" /> : null}
+              {p.promo ? <Badge label={t('Promo, was {amount}', { amount: formatEuro(p.offer.p) })} /> : null}
+              {p.offer.e ? <Badge label={t('Pack size estimated')} tone="sage" /> : null}
             </Row>
             {usedIn?.length ? (
               <Body muted style={{ fontSize: 12 }} >
-                For: {usedIn.slice(0, 3).join(', ')}
-                {usedIn.length > 3 ? ` +${usedIn.length - 3} more` : ''}
+                {t('For: {meals}', { meals: usedIn.slice(0, 3).join(', ') })}
+                {usedIn.length > 3 ? t(' +{n} more', { n: usedIn.length - 3 }) : ''}
               </Body>
             ) : null}
-            <Pressable onPress={onHave} accessibilityRole="button" accessibilityLabel={`I already have ${l.line.item.en}`} hitSlop={6} style={{ alignSelf: 'flex-start', paddingTop: 2 }}>
-              <Text style={styles.have}>I have this</Text>
+            <Pressable onPress={onHave} accessibilityRole="button" accessibilityLabel={t('I already have {item}', { item: nameOf(l.line.item) })} hitSlop={6} style={{ alignSelf: 'flex-start', paddingTop: 2 }}>
+              <Text style={styles.have}>{t('I have this')}</Text>
             </Pressable>
           </>
         ) : (
-          <Body muted style={{ fontSize: 13 }}>Not available at your stores</Body>
+          <Body muted style={{ fontSize: 13 }}>{t('Not available at your stores')}</Body>
         )}
       </View>
       {p ? <Text style={[styles.price, done && styles.strike]}>{formatEuro(p.cost)}</Text> : null}
@@ -81,15 +82,15 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
   if (logged != null) {
     return (
       <Row style={{ justifyContent: 'space-between', marginTop: Spacing.sm }}>
-        <Body muted style={{ flex: 1 }}>Logged {formatEuro(logged)} to your budget.</Body>
-        <Text style={styles.link} onPress={() => router.navigate('/budget')}>See budget</Text>
+        <Body muted style={{ flex: 1 }}>{t('Logged {amount} to your budget.', { amount: formatEuro(logged) })}</Body>
+        <Text style={styles.link} onPress={() => router.navigate('/budget')}>{t('See budget')}</Text>
       </Row>
     );
   }
   if (!open) {
     return (
       <Button
-        label="Log this shop"
+        label={t('Log this shop')}
         variant="secondary"
         onPress={() => { setAmount(est.estimated.toFixed(2)); setOpen(true); }}
         style={{ marginTop: Spacing.md }}
@@ -98,14 +99,14 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
   }
   return (
     <View style={{ gap: Spacing.sm, marginTop: Spacing.md }}>
-      <Field label="Receipt total (€)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} selectTextOnFocus />
+      <Field label={t('Receipt total (€)')} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} selectTextOnFocus />
       <Body muted style={{ fontSize: 13 }}>
-        {ticked.length ? `${ticked.length} ticked items` : `All ${lines.length} items`}, estimated {formatEuro(est.estimated)}.
+        {ticked.length ? tn(ticked.length, '{n} ticked item', '{n} ticked items') : tn(lines.length, 'The {n} item', 'All {n} items')}, {t('estimated {amount}.', { amount: formatEuro(est.estimated) })}
       </Body>
       <Row style={{ gap: Spacing.md }}>
-        <Button label="Cancel" variant="secondary" onPress={() => setOpen(false)} style={{ flex: 1 }} />
+        <Button label={t('Cancel')} variant="secondary" onPress={() => setOpen(false)} style={{ flex: 1 }} />
         <Button
-          label="Save"
+          label={t('Save')}
           disabled={!(value > 0)}
           style={{ flex: 2 }}
           onPress={() => {
@@ -130,8 +131,8 @@ export function List() {
   if (!rec || !plan) {
     return (
       <Screen>
-        <Title>Shopping list</Title>
-        {loading ? <LoadingRow label="Building your list…" /> : <Body muted>Set your city and stores in Profile to build a list.</Body>}
+        <Title>{t('Shopping list')}</Title>
+        {loading ? <LoadingRow label={t('Building your list…')} /> : <Body muted>{t('Set your city and stores in Profile to build a list.')}</Body>}
       </Screen>
     );
   }
@@ -143,9 +144,9 @@ export function List() {
   return (
     <Screen>
       <View style={{ gap: 4 }}>
-        <Title>Shopping list</Title>
+        <Title>{t('Shopping list')}</Title>
         <Body muted>
-          Everything for {plan.meals.filter((m) => m.recipe).length} planned meals · {done}/{rec.best.lines.length} in the basket · {formatEuro(remaining)} still to buy · total {formatEuro(rec.best.productTotal)}
+          {t('Everything for {meals} planned meals · {done}/{count} in the basket · {remaining} still to buy · total {total}', { meals: plan.meals.filter((m) => m.recipe).length, done, count: rec.best.lines.length, remaining: formatEuro(remaining), total: formatEuro(rec.best.productTotal) })}
         </Body>
       </View>
 
@@ -159,11 +160,11 @@ export function List() {
               <Row>
                 <ChainDot color={CHAINS[c].color} />
                 <View>
-                  {order.length > 1 ? <Text style={styles.stop}>Stop {stop + 1}</Text> : null}
+                  {order.length > 1 ? <Text style={styles.stop}>{t('Stop {n}', { n: stop + 1 })}</Text> : null}
                   <Heading>{CHAINS[c].name}</Heading>
                   {nearest ? (
                     <Text style={styles.link} onPress={() => Linking.openURL(directionsUrl(nearest, profile.travel))} accessibilityRole="link">
-                      {nearest.address ?? nearest.name} · {formatKm(nearest.distanceKm)} · Directions
+                      {nearest.address ?? nearest.name} · {formatKm(nearest.distanceKm)} · {t('Directions')}
                     </Text>
                   ) : null}
                 </View>
@@ -183,15 +184,15 @@ export function List() {
 
       {plan.fromPantry.length ? (
         <Card tone="sage">
-          <Heading>Already at home</Heading>
-          <Body muted style={{ fontSize: 13 }}>Used in your meals but not on the list.</Body>
+          <Heading>{t('Already at home')}</Heading>
+          <Body muted style={{ fontSize: 13 }}>{t('Used in your meals but not on the list.')}</Body>
           {plan.fromPantry.map((l) => (
             <Row key={l.item.id} style={{ justifyContent: 'space-between' }}>
               <Body style={{ flex: 1 }}>
-                {l.item.en} <Text style={{ color: Colors.textMuted }}>· {formatAmount(l.needed, l.item.unit)} needed</Text>
+                {nameOf(l.item)} <Text style={{ color: Colors.textMuted }}>· {t('{amount} needed', { amount: formatAmount(l.needed, l.item.unit) })}</Text>
               </Body>
               <Pressable onPress={() => setPantry(l.item.id, false)} accessibilityRole="button" hitSlop={6}>
-                <Text style={styles.link}>Need to buy</Text>
+                <Text style={styles.link}>{t('Need to buy')}</Text>
               </Pressable>
             </Row>
           ))}
@@ -200,31 +201,31 @@ export function List() {
 
       {unavailable.length ? (
         <Card tone="gold">
-          <Heading>Not found at your stores</Heading>
-          <Body>{unavailable.map((l) => l.line.item.en).join(', ')}</Body>
+          <Heading>{t('Not found at your stores')}</Heading>
+          <Body>{unavailable.map((l) => nameOf(l.line.item)).join(', ')}</Body>
         </Card>
       ) : null}
 
-      {done ? <Button label="Start a new shop (clear ticks)" variant="secondary" onPress={clearChecked} /> : null}
+      {done ? <Button label={t('Start a new shop (clear ticks)')} variant="secondary" onPress={clearChecked} /> : null}
 
       <Pressable onPress={() => setShowExcluded(!showExcluded)}>
-        <Text style={styles.link}>{showExcluded ? 'Hide' : 'Why aren’t some foods on my list?'} </Text>
+        <Text style={styles.link}>{showExcluded ? t('Hide') : t('Why aren’t some foods on my list?')} </Text>
       </Pressable>
       {showExcluded ? (
         <Card>
-          {plan.excluded.length === 0 ? <Body muted>Nothing was excluded.</Body> : null}
+          {plan.excluded.length === 0 ? <Body muted>{t('Nothing was excluded.')}</Body> : null}
           {plan.excluded.map((e) => (
             <Row key={e.item.id} style={{ justifyContent: 'space-between' }}>
-              <Body>{e.item.en}</Body>
+              <Body>{nameOf(e.item)}</Body>
               <Body muted style={{ fontSize: 13, flexShrink: 1, textAlign: 'right' }}>{e.reason}</Body>
             </Row>
           ))}
-          <Body muted style={{ fontSize: 13 }}>Other foods aren’t needed for this week’s meals. Swap meals on the Meals tab to change the list.</Body>
+          <Body muted style={{ fontSize: 13 }}>{t('Other foods aren’t needed for this week’s meals. Swap meals on the Meals tab to change the list.')}</Body>
         </Card>
       ) : null}
 
       <Body muted style={{ fontSize: 12 }}>
-        Prices are the official daily reports from each chain to КЗП (kolkostruva.bg). Shelf prices can differ. Always check labels for allergens.
+        {t('Prices are the official daily reports from each chain to КЗП (kolkostruva.bg). Shelf prices can differ. Always check labels for allergens.')}
       </Body>
     </Screen>
   );

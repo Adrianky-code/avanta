@@ -13,10 +13,11 @@ import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import { usePurchases } from '@/state/purchases';
 import type { ChainId, Purchase } from '@/types';
+import { formatDate, t, tn } from '@/i18n';
 
-const storeName = (c: ChainId | 'other') => (c === 'other' ? 'Other' : CHAINS[c].name);
-const shortDate = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-const dayName = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short' });
+const storeName = (c: ChainId | 'other') => (c === 'other' ? t('Other') : CHAINS[c].name);
+const shortDate = (d: Date) => formatDate(d, { day: 'numeric', month: 'short' });
+const dayName = (d: Date) => formatDate(d, { weekday: 'short' });
 
 function AddExpense({ onDone }: { onDone: () => void }) {
   const { profile } = useProfile();
@@ -34,22 +35,22 @@ function AddExpense({ onDone }: { onDone: () => void }) {
   };
   return (
     <Card>
-      <Heading>Add an expense</Heading>
-      <Field label="Amount paid (€)" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} placeholder="0.00" autoFocus />
+      <Heading>{t('Add an expense')}</Heading>
+      <Field label={t('Amount paid (€)')} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} placeholder="0.00" autoFocus />
       <ChipRow>
         {[...CHAIN_IDS, 'other' as const].map((c) => (
           <Chip key={c} label={storeName(c)} selected={chain === c} onPress={() => setChain(c)} />
         ))}
       </ChipRow>
       <ChipRow>
-        {['Today', 'Yesterday', '2 days ago'].map((l, i) => (
-          <Chip key={l} label={l} selected={daysAgo === i} onPress={() => setDaysAgo(i)} />
+        {[t('Today'), t('Yesterday'), t('2 days ago')].map((l, i) => (
+          <Chip key={i} label={l} selected={daysAgo === i} onPress={() => setDaysAgo(i)} />
         ))}
       </ChipRow>
-      <Field placeholder="Note (optional)" value={note} onChangeText={setNote} />
+      <Field placeholder={t('Note (optional)')} value={note} onChangeText={setNote} />
       <Row style={{ gap: Spacing.md }}>
-        <Button label="Cancel" variant="secondary" onPress={onDone} style={{ flex: 1 }} />
-        <Button label="Save" onPress={save} disabled={!(value > 0)} style={{ flex: 2 }} />
+        <Button label={t('Cancel')} variant="secondary" onPress={onDone} style={{ flex: 1 }} />
+        <Button label={t('Save')} onPress={save} disabled={!(value > 0)} style={{ flex: 2 }} />
       </Row>
     </Card>
   );
@@ -61,9 +62,9 @@ function PurchaseRow({ p }: { p: Purchase }) {
   const diff = p.estimated != null ? Math.round((p.amount - p.estimated) * 100) / 100 : null;
   const confirmRemove = () => {
     if (Platform.OS === 'web') return remove(p.id);
-    Alert.alert('Remove this expense?', `${storeName(p.chain)} · ${formatEuro(p.amount)}`, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Remove', style: 'destructive', onPress: () => remove(p.id) },
+    Alert.alert(t('Remove this expense?'), `${storeName(p.chain)} · ${formatEuro(p.amount)}`, [
+      { text: t('Cancel'), style: 'cancel' },
+      { text: t('Remove'), style: 'destructive', onPress: () => remove(p.id) },
     ]);
   };
   return (
@@ -72,19 +73,19 @@ function PurchaseRow({ p }: { p: Purchase }) {
         <Text style={styles.rowTitle}>{storeName(p.chain)}</Text>
         <Body muted style={{ fontSize: 13 }}>
           {dayName(d)} {shortDate(d)}
-          {p.items?.length ? ` · ${p.items.length} items from your list` : ''}
+          {p.items?.length ? ` · ${tn(p.items.length, '{n} item from your list', '{n} items from your list')}` : ''}
           {p.note ? ` · ${p.note}` : ''}
         </Body>
         {diff != null && Math.abs(diff) >= 0.5 ? (
           <Body muted style={{ fontSize: 12 }}>
-            {formatEuro(Math.abs(diff))} {diff > 0 ? 'more' : 'less'} than the estimate of {formatEuro(p.estimated!)}
+            {diff > 0 ? t('{diff} more than the estimate of {estimate}', { diff: formatEuro(Math.abs(diff)), estimate: formatEuro(p.estimated!) }) : t('{diff} less than the estimate of {estimate}', { diff: formatEuro(Math.abs(diff)), estimate: formatEuro(p.estimated!) })}
           </Body>
         ) : null}
       </View>
       <View style={{ alignItems: 'flex-end', gap: 2 }}>
         <Text style={styles.amount}>{formatEuro(p.amount)}</Text>
-        <Pressable onPress={confirmRemove} accessibilityRole="button" accessibilityLabel={`Remove ${storeName(p.chain)} ${formatEuro(p.amount)}`} hitSlop={8}>
-          <Text style={styles.remove}>Remove</Text>
+        <Pressable onPress={confirmRemove} accessibilityRole="button" accessibilityLabel={`${t('Remove')} ${storeName(p.chain)} ${formatEuro(p.amount)}`} hitSlop={8}>
+          <Text style={styles.remove}>{t('Remove')}</Text>
         </Pressable>
       </View>
     </Row>
@@ -116,25 +117,25 @@ export function Budget() {
 
   const dayBars = summary.byDay.map((value, i) => {
     const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-    return { label: isCurrent && i === todayIdx ? 'Today' : dayName(d), value, detail: `${dayName(d)} ${shortDate(d)}` };
+    return { label: isCurrent && i === todayIdx ? t('Today') : dayName(d), value, detail: `${dayName(d)} ${shortDate(d)}` };
   });
 
   return (
     <Screen>
       <View style={{ gap: 4 }}>
-        <Title>Budget</Title>
+        <Title>{t('Budget')}</Title>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Pressable onPress={() => setWeek(week - 1)} accessibilityRole="button" accessibilityLabel="Previous week" hitSlop={10}>
+          <Pressable onPress={() => setWeek(week - 1)} accessibilityRole="button" accessibilityLabel={t('Previous week')} hitSlop={10}>
             <Text style={styles.nav}>‹</Text>
           </Pressable>
           <Body style={{ fontWeight: '600' }}>
-            {isCurrent ? 'This week' : week === current - 1 ? 'Last week' : 'Week'} · {shortDate(start)} – {shortDate(end)}
+            {isCurrent ? t('This week') : week === current - 1 ? t('Last week') : t('Week')} · {shortDate(start)} – {shortDate(end)}
           </Body>
           <Pressable
             onPress={() => setWeek(Math.min(current, week + 1))}
             disabled={isCurrent}
             accessibilityRole="button"
-            accessibilityLabel="Next week"
+            accessibilityLabel={t('Next week')}
             hitSlop={10}>
             <Text style={[styles.nav, isCurrent && { opacity: 0.25 }]}>›</Text>
           </Pressable>
@@ -142,37 +143,37 @@ export function Budget() {
       </View>
 
       <Card tone="forest">
-        <Text style={styles.onDarkMuted}>Spent of {formatEuro(budget)}</Text>
+        <Text style={styles.onDarkMuted}>{t('Spent of {amount}', { amount: formatEuro(budget) })}</Text>
         <Row style={{ alignItems: 'flex-end', justifyContent: 'space-between' }}>
           <Text style={styles.big}>{formatEuro(summary.spent)}</Text>
           <View style={{ alignItems: 'flex-end' }}>
             <Text style={[styles.bigSmall, over && { color: '#F3B8AE' }]}>{formatEuro(Math.abs(summary.remaining))}</Text>
-            <Text style={styles.onDarkMuted}>{over ? 'over budget' : 'left'}</Text>
+            <Text style={styles.onDarkMuted}>{over ? t('over budget') : t('left')}</Text>
           </View>
         </Row>
         <View style={styles.track}>
           <View style={[styles.fill, { width: `${Math.min(100, (summary.spent / Math.max(budget, 1)) * 100)}%` }, over && { backgroundColor: '#F3B8AE' }]} />
         </View>
         {isCurrent && profile.budget.period === 'day' ? (
-          <Text style={styles.onDarkMuted}>Today {formatEuro(spentToday)} of {formatEuro(daily)}</Text>
+          <Text style={styles.onDarkMuted}>{t('Today {spent} of {daily}', { spent: formatEuro(spentToday), daily: formatEuro(daily) })}</Text>
         ) : null}
-        {isCurrent && rec ? <Text style={styles.onDarkMuted}>This week’s shopping plan: {formatEuro(rec.best.productTotal)} estimated</Text> : null}
+        {isCurrent && rec ? <Text style={styles.onDarkMuted}>{t('This week’s shopping plan: {amount} estimated', { amount: formatEuro(rec.best.productTotal) })}</Text> : null}
       </Card>
 
       {summary.saved > 0 || savedAll > 0 ? (
         <Card tone="gold">
-          <Heading>Saved by shopping smart</Heading>
+          <Heading>{t('Saved by shopping smart')}</Heading>
           <Row style={{ justifyContent: 'space-between' }}>
             <View>
               <Text style={styles.saved}>{formatEuro(summary.saved)}</Text>
-              <Body muted style={{ fontSize: 13 }}>{isCurrent ? 'this week' : 'that week'}</Body>
+              <Body muted style={{ fontSize: 13 }}>{isCurrent ? t('this week') : t('that week')}</Body>
             </View>
             <View style={{ alignItems: 'flex-end' }}>
               <Text style={styles.saved}>{formatEuro(savedAll)}</Text>
-              <Body muted style={{ fontSize: 13 }}>since you started</Body>
+              <Body muted style={{ fontSize: 13 }}>{t('since you started')}</Body>
             </View>
           </Row>
-          <Body muted style={{ fontSize: 12 }}>Estimate: what the items you logged cost on average across your stores, minus their price at the store Avanta picked.</Body>
+          <Body muted style={{ fontSize: 12 }}>{t('Estimate: what the items you logged cost on average across your stores, minus their price at the store Avanta picked.')}</Body>
         </Card>
       ) : null}
 
@@ -180,47 +181,47 @@ export function Budget() {
         <AddExpense onDone={() => setAdding(false)} />
       ) : (
         <Row style={{ gap: Spacing.md }}>
-          <Button label="Add expense" variant="secondary" onPress={() => { setWeek(current); setAdding(true); }} style={{ flex: 1 }} />
-          <Button label="Log from list" variant="secondary" onPress={() => router.navigate('/list')} style={{ flex: 1 }} />
+          <Button label={t('Add expense')} variant="secondary" onPress={() => { setWeek(current); setAdding(true); }} style={{ flex: 1 }} />
+          <Button label={t('Log from list')} variant="secondary" onPress={() => router.navigate('/list')} style={{ flex: 1 }} />
         </Row>
       )}
 
       {summary.purchases.length ? (
         <>
           <Card>
-            <Heading>Spending by day</Heading>
+            <Heading>{t('Spending by day')}</Heading>
             <BarChart
               key={`days-${week}`}
               bars={dayBars}
               reference={profile.budget.period === 'day' ? daily : undefined}
-              referenceLabel={`daily budget ${formatEuro(daily)}`}
+              referenceLabel={t('daily budget {amount}', { amount: formatEuro(daily) })}
             />
           </Card>
 
           <Card>
-            <Heading>By store</Heading>
+            <Heading>{t('By store')}</Heading>
             <HBars rows={summary.byStore.map((s) => ({ label: storeName(s.chain), value: s.amount, dot: s.chain === 'other' ? Colors.sage : CHAINS[s.chain].color }))} />
           </Card>
         </>
       ) : (
         <Card>
           <Body muted>
-            No spending logged {isCurrent ? 'this week yet' : 'that week'}. After you shop, tap “Log this shop” on your list, or add an expense here.
+            {isCurrent ? t('No spending logged this week yet.') : t('No spending logged that week.')} {t('After you shop, tap “Log this shop” on your list, or add an expense here.')}
           </Body>
         </Card>
       )}
 
       {history.length >= 2 ? (
         <Card>
-          <Heading>Budget performance</Heading>
+          <Heading>{t('Budget performance')}</Heading>
           <Body muted style={{ fontSize: 14 }}>
-            Within budget {within} of {history.length} weeks
+            {t('Within budget {n} of {total} weeks', { n: within, total: history.length })}
           </Body>
           <BarChart
             key={`weeks-${history.length}`}
-            bars={history.map((h) => ({ label: shortDate(h.start).replace(' ', '\n'), value: h.spent, detail: `Week of ${shortDate(h.start)}`, over: !h.within }))}
+            bars={history.map((h) => ({ label: shortDate(h.start).replace(' ', '\n'), value: h.spent, detail: t('Week of {date}', { date: shortDate(h.start) }), over: !h.within }))}
             reference={budget}
-            referenceLabel={`budget ${formatEuro(budget)}`}
+            referenceLabel={t('budget {amount}', { amount: formatEuro(budget) })}
             initial={history.length - 1}
           />
         </Card>
@@ -229,7 +230,7 @@ export function Budget() {
       {summary.purchases.length ? (
         <Card>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Heading>Expenses</Heading>
+            <Heading>{t('Expenses')}</Heading>
             <Badge label={`${summary.purchases.length}`} tone="sage" />
           </Row>
           {summary.purchases.map((p, i) => (

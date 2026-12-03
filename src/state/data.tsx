@@ -9,6 +9,7 @@ import { findStores } from '@/services/stores';
 import type { CityPrices, FeedIndex, Store } from '@/types';
 
 import { useProfile } from './profile';
+import { t } from '@/i18n';
 
 type Ctx = {
   index: FeedIndex | null;
@@ -52,7 +53,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, []);
 
   useEffect(() => {
-    loadIndex().then((r) => setIndex(r.data)).catch(() => setError('Could not load the price list'));
+    loadIndex().then((r) => setIndex(r.data)).catch(() => setError(t('Could not load the price list')));
   }, [nonce]);
 
   const ekatte = profile.city?.ekatte;
@@ -63,12 +64,12 @@ export function DataProvider({ children }: { children: ReactNode }) {
     loadCity(ekatte)
       .then((r) => {
         if (!live) return;
-        if (!r) { setError('No price data for your city yet'); setCity(null); return; }
+        if (!r) { setError(t('No price data for your city yet')); setCity(null); return; }
         setError(null);
         setCity(r.data);
         setCitySource(r.source);
       })
-      .catch(() => live && setError('Could not load prices'))
+      .catch(() => live && setError(t('Could not load prices')))
       .finally(() => live && setLoading(false));
     return () => { live = false; };
   }, [ekatte, nonce]);
@@ -80,7 +81,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let live = true;
     findStores({ lat, lon }, profile.radiusKm)
       .then((s) => { if (live) { setStores(s); setStoresError(null); } })
-      .catch(() => live && setStoresError('Could not load nearby stores. Check your connection.'));
+      .catch(() => live && setStoresError(t('Could not load nearby stores. Check your connection.')));
     return () => { live = false; };
   }, [lat, lon, profile.radiusKm, nonce]);
 

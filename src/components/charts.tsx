@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Colors, Spacing } from '@/constants/theme';
 import { formatEuro } from '@/engine/pricing';
+import { t } from '@/i18n';
 
 const PLOT_HEIGHT = 120;
 
@@ -21,7 +22,7 @@ export function BarChart({ bars, reference, referenceLabel, initial }: { bars: B
   return (
     <View style={{ gap: Spacing.sm }}>
       <Text style={styles.readout} accessibilityLiveRegion="polite">
-        {shown != null ? `${bars[shown].detail}: ${formatEuro(bars[shown].value)}` : 'Tap a bar to see the amount'}
+        {shown != null ? `${bars[shown].detail}: ${formatEuro(bars[shown].value)}` : t('Tap a bar to see the amount')}
       </Text>
       <View style={[styles.plot, { height: PLOT_HEIGHT }]}>
         {reference ? (
@@ -36,7 +37,7 @@ export function BarChart({ bars, reference, referenceLabel, initial }: { bars: B
               key={i}
               onPress={() => setSelected(i === selected ? null : i)}
               accessibilityRole="button"
-              accessibilityLabel={`${b.detail}: ${formatEuro(b.value)}${b.over ? ', over budget' : ''}`}
+              accessibilityLabel={`${b.detail}: ${formatEuro(b.value)}${b.over ? t(', over budget') : ''}`}
               style={styles.slot}>
               {b.over && h ? <Text style={styles.over}>over</Text> : null}
               <View

@@ -11,6 +11,7 @@ import { candidatesFor, DAYS, dayLabel, dayNutrition, planDate, servingCost, tod
 import { formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
+import { getLang, nameOf, t } from '@/i18n';
 
 function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: WeekPlan; unitCost: Record<string, number>; people: number }) {
   const { profile, update } = useProfile();
@@ -28,9 +29,9 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
     return (
       <Card style={styles.mealCard}>
         <Text style={styles.slot}>{SLOT_LABEL[meal.slot]}</Text>
-        <Heading style={{ color: Colors.textMuted }}>{meal.skipped ? 'Eating out' : 'No recipe fits your settings'}</Heading>
-        {meal.empty ? <Body muted style={{ fontSize: 14 }}>Try adding a kitchen appliance or relaxing a food restriction in Profile.</Body> : null}
-        {meal.skipped ? <Button label="Plan a meal instead" variant="secondary" onPress={() => setOverride(null)} /> : null}
+        <Heading style={{ color: Colors.textMuted }}>{meal.skipped ? t('Eating out') : t('No recipe fits your settings')}</Heading>
+        {meal.empty ? <Body muted style={{ fontSize: 14 }}>{t('Try adding a kitchen appliance or relaxing a food restriction in Profile.')}</Body> : null}
+        {meal.skipped ? <Button label={t('Plan a meal instead')} variant="secondary" onPress={() => setOverride(null)} /> : null}
       </Card>
     );
   }
@@ -46,53 +47,53 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={styles.slot}>{SLOT_LABEL[meal.slot]}</Text>
         <Row style={{ gap: 6 }}>
-          {meal.leftover ? <Badge label="Leftovers" tone="sage" /> : null}
-          {meal.servings === 2 ? <Badge label="Cook double" tone="gold" /> : null}
-          {meal.chosen ? <Badge label="Your pick" tone="sage" /> : null}
+          {meal.leftover ? <Badge label={t('Leftovers')} tone="sage" /> : null}
+          {meal.servings === 2 ? <Badge label={t('Cook double')} tone="gold" /> : null}
+          {meal.chosen ? <Badge label={t('Your pick')} tone="sage" /> : null}
         </Row>
       </Row>
       <Pressable
         onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id, portions: String(meal.leftover ? people : portions) } })}
         accessibilityRole="button"
-        accessibilityHint="Opens the recipe">
-        <Text style={styles.recipeName}>{recipe.en}</Text>
-        <Body muted style={{ fontSize: 14 }}>{recipe.bg}</Body>
+        accessibilityHint={t('Opens the recipe')}>
+        <Text style={styles.recipeName}>{nameOf(recipe)}</Text>
+        {getLang() === 'en' ? <Body muted style={{ fontSize: 14 }}>{recipe.bg}</Body> : null}
         <Body muted style={{ fontSize: 13, marginTop: 4 }}>
-          {meal.leftover ? 'Cooked yesterday · reheat' : `${recipe.minutes} min`} · {formatEuro(cost)} per serving · {facts.protein} g protein
+          {meal.leftover ? t('Cooked yesterday · reheat') : t('{n} min', { n: recipe.minutes })} · {t('{amount} per serving', { amount: formatEuro(cost) })} · {t('{n} g protein', { n: facts.protein })}
         </Body>
-        {meal.servings === 2 ? <Body muted style={{ fontSize: 13 }}>Makes enough for tomorrow’s lunch too.</Body> : null}
-        <Text style={styles.link}>View recipe ›</Text>
+        {meal.servings === 2 ? <Body muted style={{ fontSize: 13 }}>{t('Makes enough for tomorrow’s lunch too.')}</Body> : null}
+        <Text style={styles.link}>{t('View recipe')} ›</Text>
       </Pressable>
       {!meal.leftover ? (
         <Row style={{ gap: Spacing.lg }}>
           <Pressable onPress={() => setSwapping(!swapping)} accessibilityRole="button" style={styles.action}>
-            <Text style={styles.actionText}>{swapping ? 'Cancel' : 'Swap'}</Text>
+            <Text style={styles.actionText}>{swapping ? t('Cancel') : t('Swap')}</Text>
           </Pressable>
           <Pressable onPress={() => setOverride('skip')} accessibilityRole="button" style={styles.action}>
-            <Text style={styles.actionText}>Eating out</Text>
+            <Text style={styles.actionText}>{t('Eating out')}</Text>
           </Pressable>
           {meal.chosen ? (
             <Pressable onPress={() => setOverride(null)} accessibilityRole="button" style={styles.action}>
-              <Text style={styles.actionText}>Undo</Text>
+              <Text style={styles.actionText}>{t('Undo')}</Text>
             </Pressable>
           ) : null}
         </Row>
       ) : null}
       {swapping ? (
         <View style={styles.swapList}>
-          {alternatives.length === 0 ? <Body muted>No other recipes fit this meal.</Body> : null}
+          {alternatives.length === 0 ? <Body muted>{t('No other recipes fit this meal.')}</Body> : null}
           {alternatives.map((r) => (
             <Pressable key={r.id} onPress={() => setOverride(r.id)} style={({ pressed }) => [styles.swapRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               <View style={{ flex: 1 }}>
-                <Text style={styles.swapName}>{r.en}</Text>
+                <Text style={styles.swapName}>{nameOf(r)}</Text>
                 <Body muted style={{ fontSize: 13 }}>
-                  {r.minutes} min · {formatEuro(servingCost(plan, r.id, unitCost))} · {plan.facts[r.id].protein} g protein
+                  {t('{n} min', { n: r.minutes })} · {formatEuro(servingCost(plan, r.id, unitCost))} · {t('{n} g protein', { n: plan.facts[r.id].protein })}
                 </Body>
               </View>
-              <Text style={styles.link}>Choose</Text>
+              <Text style={styles.link}>{t('Choose')}</Text>
             </Pressable>
           ))}
-          <Body muted style={{ fontSize: 12 }}>Your shopping list updates to match.</Body>
+          <Body muted style={{ fontSize: 12 }}>{t('Your shopping list updates to match.')}</Body>
         </View>
       ) : null}
     </Card>
@@ -106,22 +107,22 @@ function CheaperSwaps({ plan, unitCost }: { plan: WeekPlan; unitCost: Record<str
   const total = swaps.reduce((s, x) => s + x.saving, 0);
   return (
     <Card tone="gold">
-      <Heading>Cheaper swaps · save up to {formatEuro(total)}</Heading>
-      <Body muted style={{ fontSize: 13 }}>Similar meals for your priorities, mostly with food already on your list.</Body>
+      <Heading>{t('Cheaper swaps · save up to {amount}', { amount: formatEuro(total) })}</Heading>
+      <Body muted style={{ fontSize: 13 }}>{t('Similar meals for your priorities, mostly with food already on your list.')}</Body>
       {swaps.map((s) => (
         <Row key={`${s.meal.day}:${s.meal.slot}`} style={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
           <View style={{ flex: 1 }}>
             <Body style={{ fontSize: 14 }}>
-              {dayLabel(profile.planStart, s.meal.day)} {SLOT_LABEL[s.meal.slot].toLowerCase()}: {s.meal.recipe!.en} → <Text style={{ fontWeight: '700' }}>{s.to.en}</Text>
+              {dayLabel(profile.planStart, s.meal.day)} {SLOT_LABEL[s.meal.slot].toLowerCase()}: {nameOf(s.meal.recipe!)} → <Text style={{ fontWeight: '700' }}>{nameOf(s.to)}</Text>
             </Body>
-            <Body muted style={{ fontSize: 13 }}>saves {formatEuro(s.saving)}</Body>
+            <Body muted style={{ fontSize: 13 }}>{t('saves {amount}', { amount: formatEuro(s.saving) })}</Body>
           </View>
           <Pressable
             onPress={() => update({ mealOverrides: { ...profile.mealOverrides, [`${s.meal.day}:${s.meal.slot}`]: s.to.id } })}
             accessibilityRole="button"
-            accessibilityLabel={`Swap to ${s.to.en}`}
+            accessibilityLabel={t('Swap to {name}', { name: nameOf(s.to) })}
             style={styles.action}>
-            <Text style={styles.actionText}>Swap</Text>
+            <Text style={styles.actionText}>{t('Swap')}</Text>
           </Pressable>
         </Row>
       ))}
@@ -147,8 +148,8 @@ export function Meals() {
   if (!plan || !stats) {
     return (
       <Screen>
-        <Title>Meals</Title>
-        {loading ? <LoadingRow label="Planning your week…" /> : <Body muted>Set your city and stores in Profile to plan meals.</Body>}
+        <Title>{t('Meals')}</Title>
+        {loading ? <LoadingRow label={t('Planning your week…')} /> : <Body muted>{t('Set your city and stores in Profile to plan meals.')}</Body>}
       </Screen>
     );
   }
@@ -161,7 +162,7 @@ export function Meals() {
   return (
     <Screen>
       <View style={{ gap: 4 }}>
-        <Title>Meals</Title>
+        <Title>{t('Meals')}</Title>
         <Body muted>
           {dayLabel(profile.planStart, 0, 'long')} – {dayLabel(profile.planStart, DAYS - 1, 'long')}
         </Body>
@@ -169,19 +170,19 @@ export function Meals() {
 
       {today >= DAYS ? (
         <Card tone="gold">
-          <Heading>This plan has ended</Heading>
-          <Body>Start a new week from today with fresh prices.</Body>
-          <Button label="Plan a new week" onPress={startNewWeek} />
+          <Heading>{t('This plan has ended')}</Heading>
+          <Body>{t('Start a new week from today with fresh prices.')}</Body>
+          <Button label={t('Plan a new week')} onPress={startNewWeek} />
         </Card>
       ) : null}
 
       <Card tone="forest">
         <Row style={{ justifyContent: 'space-between' }}>
           {[
-            [String(stats.eaten), 'meals'],
-            [String(stats.cooked), 'to cook'],
-            [formatEuro(perMeal), 'per meal'],
-            [`${stats.avgProtein} g`, 'protein/day'],
+            [String(stats.eaten), t('meals')],
+            [String(stats.cooked), t('to cook')],
+            [formatEuro(perMeal), t('per meal')],
+            [t('{n} g', { n: stats.avgProtein }), t('protein/day')],
           ].map(([v, l]) => (
             <View key={l} style={{ alignItems: 'center', flex: 1 }}>
               <Text style={styles.statValue}>{v}</Text>
@@ -193,10 +194,10 @@ export function Meals() {
 
       {plan.overBudget ? (
         <Card tone="danger">
-          <Body>Even the cheapest meals cost more than your budget. Raise it in Profile, or mark some meals as eating out.</Body>
+          <Body>{t('Even the cheapest meals cost more than your budget. Raise it in Profile, or mark some meals as eating out.')}</Body>
         </Card>
       ) : plan.cheaperMeals ? (
-        <Body muted style={{ fontSize: 14 }}>Cheaper meals were picked to keep the week within your budget.</Body>
+        <Body muted style={{ fontSize: 14 }}>{t('Cheaper meals were picked to keep the week within your budget.')}</Body>
       ) : null}
 
       <CheaperSwaps plan={plan} unitCost={unitCost} />
@@ -209,7 +210,7 @@ export function Meals() {
             accessibilityRole="tab"
             accessibilityState={{ selected: d === day }}
             style={[styles.day, d === day && styles.daySelected]}>
-            <Text style={[styles.dayName, d === day && { color: Colors.white }]}>{d === today ? 'Today' : dayLabel(profile.planStart, d)}</Text>
+            <Text style={[styles.dayName, d === day && { color: Colors.white }]}>{d === today ? t('Today') : dayLabel(profile.planStart, d)}</Text>
             <Text style={[styles.dayNum, d === day && { color: Colors.white }]}>
               {planDate(profile.planStart, d).getDate()}
             </Text>
@@ -218,15 +219,15 @@ export function Meals() {
       </ScrollView>
 
       <Body muted style={{ fontSize: 14 }}>
-        About {nutrition.kcal} kcal and {nutrition.protein} g protein per person from these meals
+        {t('About {kcal} kcal and {protein} g protein per person from these meals', { kcal: nutrition.kcal, protein: nutrition.protein })}
       </Body>
 
       {meals.map((m) => (
         <MealCard key={`${m.day}:${m.slot}`} meal={m} plan={plan} unitCost={unitCost} people={people} />
       ))}
 
-      <Button label="Start a new week from today" variant="ghost" onPress={startNewWeek} />
-      <Body muted style={{ fontSize: 12 }}>Nutrition values are estimates from typical food composition.</Body>
+      <Button label={t('Start a new week from today')} variant="ghost" onPress={startNewWeek} />
+      <Body muted style={{ fontSize: 12 }}>{t('Nutrition values are estimates from typical food composition.')}</Body>
     </Screen>
   );
 }

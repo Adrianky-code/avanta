@@ -1,4 +1,5 @@
 import type { Allergen, Appliance, ChainId, FoodTag, Priority, Unit } from '@/types';
+import { t } from '@/i18n';
 
 export const CHAINS: Record<ChainId, { name: string; color: string; match: RegExp }> = {
   lidl: { name: 'Lidl', color: '#0050AA', match: /lidl|лидл/i },
@@ -96,41 +97,41 @@ export const CATALOG: CatalogItem[] = [
 export const ITEM_BY_ID = Object.fromEntries(CATALOG.map((i) => [i.id, i]));
 
 export const APPLIANCES: { id: Appliance; label: string }[] = [
-  { id: 'stove_electric', label: 'Electric / induction stove' },
-  { id: 'stove_gas', label: 'Gas stove' },
-  { id: 'oven', label: 'Oven' },
-  { id: 'airfryer', label: 'Air fryer' },
-  { id: 'microwave', label: 'Microwave' },
-  { id: 'multicooker', label: 'Multicooker' },
-  { id: 'grill', label: 'Grill' },
-  { id: 'toaster', label: 'Toaster' },
-  { id: 'fridge', label: 'Refrigerator' },
-  { id: 'freezer', label: 'Freezer' },
+  { id: 'stove_electric', get label() { return t('Electric / induction stove'); } },
+  { id: 'stove_gas', get label() { return t('Gas stove'); } },
+  { id: 'oven', get label() { return t('Oven'); } },
+  { id: 'airfryer', get label() { return t('Air fryer'); } },
+  { id: 'microwave', get label() { return t('Microwave'); } },
+  { id: 'multicooker', get label() { return t('Multicooker'); } },
+  { id: 'grill', get label() { return t('Grill'); } },
+  { id: 'toaster', get label() { return t('Toaster'); } },
+  { id: 'fridge', get label() { return t('Refrigerator'); } },
+  { id: 'freezer', get label() { return t('Freezer'); } },
 ];
 
 export const FOOD_TAGS: { id: FoodTag; label: string }[] = [
-  { id: 'meat', label: 'Meat' },
-  { id: 'poultry', label: 'Poultry' },
-  { id: 'pork', label: 'Pork' },
-  { id: 'beef', label: 'Beef' },
-  { id: 'fish', label: 'Fish' },
-  { id: 'dairy', label: 'Dairy' },
-  { id: 'eggs', label: 'Eggs' },
-  { id: 'legumes', label: 'Legumes' },
-  { id: 'grains', label: 'Grains' },
-  { id: 'mushrooms', label: 'Mushrooms' },
+  { id: 'meat', get label() { return t('Meat'); } },
+  { id: 'poultry', get label() { return t('Poultry'); } },
+  { id: 'pork', get label() { return t('Pork'); } },
+  { id: 'beef', get label() { return t('Beef'); } },
+  { id: 'fish', get label() { return t('Fish'); } },
+  { id: 'dairy', get label() { return t('Dairy'); } },
+  { id: 'eggs', get label() { return t('Eggs'); } },
+  { id: 'legumes', get label() { return t('Legumes'); } },
+  { id: 'grains', get label() { return t('Grains'); } },
+  { id: 'mushrooms', get label() { return t('Mushrooms'); } },
 ];
 
 export const ALLERGENS: { id: Allergen; label: string }[] = [
-  { id: 'gluten', label: 'Gluten' },
-  { id: 'lactose', label: 'Lactose / milk' },
-  { id: 'egg', label: 'Egg' },
-  { id: 'fish', label: 'Fish' },
+  { id: 'gluten', get label() { return t('Gluten'); } },
+  { id: 'lactose', get label() { return t('Lactose / milk'); } },
+  { id: 'egg', get label() { return t('Egg'); } },
+  { id: 'fish', get label() { return t('Fish'); } },
 ];
 
 export const PRIORITIES: { id: Priority; label: string; hint: string }[] = [
-  { id: 'quick', label: 'Quick', hint: 'Little prep, simple meals' },
-  { id: 'healthy', label: 'Healthy', hint: 'Fresh, minimally processed' },
-  { id: 'protein', label: 'High protein', hint: 'Protein-rich basics' },
-  { id: 'balanced', label: 'Balanced', hint: 'Variety across food groups' },
+  { id: 'quick', get label() { return t('Quick'); }, get hint() { return t('Little prep, simple meals'); } },
+  { id: 'healthy', get label() { return t('Healthy'); }, get hint() { return t('Fresh, minimally processed'); } },
+  { id: 'protein', get label() { return t('High protein'); }, get hint() { return t('Protein-rich basics'); } },
+  { id: 'balanced', get label() { return t('Balanced'); }, get hint() { return t('Variety across food groups'); } },
 ];

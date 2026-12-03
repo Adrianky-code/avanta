@@ -10,8 +10,9 @@ import { freshnessLabel } from '@/services/feed';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import type { ChainId, CityPrices, Offer } from '@/types';
+import { getLang, nameOf, t } from '@/i18n';
 
-const UNIT_LABEL = { kg: 'kg', l: 'l', pc: 'pc' } as const;
+const unitLabel = (u: 'kg' | 'l' | 'pc') => (getLang() === 'bg' ? { kg: 'кг', l: 'л', pc: 'бр.' } : { kg: 'kg', l: 'l', pc: 'pc' })[u];
 
 type ChainBest = { chain: ChainId; offer: Offer; unitPrice: number };
 
@@ -40,12 +41,12 @@ function CompareRow({ item, rows }: { item: CatalogItem; rows: ChainBest[] }) {
     <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} style={{ gap: Spacing.sm }}>
       <Row style={{ justifyContent: 'space-between' }}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.itemName}>{item.en}</Text>
-          <Body muted style={{ fontSize: 13 }}>{item.bg}</Body>
+          <Text style={styles.itemName}>{nameOf(item)}</Text>
+          {getLang() === 'en' ? <Body muted style={{ fontSize: 13 }}>{item.bg}</Body> : null}
         </View>
         <View style={{ alignItems: 'flex-end' }}>
           <Text style={styles.price}>
-            {formatEuro(best.unitPrice)}/{UNIT_LABEL[item.unit]}
+            {formatEuro(best.unitPrice)}/{unitLabel(item.unit)}
           </Text>
           <Row style={{ gap: 4 }}>
             <ChainDot color={CHAINS[best.chain].color} />
@@ -53,7 +54,7 @@ function CompareRow({ item, rows }: { item: CatalogItem; rows: ChainBest[] }) {
           </Row>
         </View>
       </Row>
-      {spread >= 15 && !open ? <Badge label={`Up to ${spread}% cheaper than other stores`} tone="sage" /> : null}
+      {spread >= 15 && !open ? <Badge label={t('Up to {n}% cheaper than other stores', { n: spread })} tone="sage" /> : null}
       {open
         ? rows.map((r) => (
             <Row key={r.chain} style={styles.detail}>
@@ -61,12 +62,12 @@ function CompareRow({ item, rows }: { item: CatalogItem; rows: ChainBest[] }) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.detailName}>{CHAINS[r.chain].name}</Text>
                 <Body muted style={{ fontSize: 13 }} >{r.offer.n}</Body>
-                {r.offer.pp != null ? <Badge label={`Promo ${formatEuro(r.offer.pp)} (was ${formatEuro(r.offer.p)})`} /> : null}
+                {r.offer.pp != null ? <Badge label={t('Promo {price} (was {was})', { price: formatEuro(r.offer.pp), was: formatEuro(r.offer.p) })} /> : null}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={styles.detailPrice}>{formatEuro(effectivePrice(r.offer))}</Text>
                 <Body muted style={{ fontSize: 12 }}>
-                  {formatEuro(r.unitPrice)}/{UNIT_LABEL[item.unit]}
+                  {formatEuro(r.unitPrice)}/{unitLabel(item.unit)}
                   {r.offer.e ? '*' : ''}
                 </Body>
               </View>
@@ -97,7 +98,7 @@ export function Deals() {
   const promos = useMemo(() => {
     if (!city) return [];
     const labels = new Map<string, string>();
-    for (const i of CATALOG) for (const c of i.cats) labels.set(String(c), i.en);
+    for (const i of CATALOG) for (const c of i.cats) labels.set(String(c), nameOf(i));
     const out: Promo[] = [];
     const q = query.trim().toLowerCase();
     for (const chain of chains) {
@@ -115,31 +116,31 @@ export function Deals() {
   return (
     <Screen>
       <View style={{ gap: 4 }}>
-        <Title>Prices</Title>
+        <Title>{t('Prices')}</Title>
         {city ? <Body muted>{freshnessLabel(city.date).text} · {profile.city?.name}</Body> : null}
       </View>
       <ChipRow>
-        <Chip label="Compare" selected={mode === 'compare'} onPress={() => setMode('compare')} />
-        <Chip label="Promotions" selected={mode === 'promos'} onPress={() => setMode('promos')} />
+        <Chip label={t('Compare')} selected={mode === 'compare'} onPress={() => setMode('compare')} />
+        <Chip label={t('Promotions')} selected={mode === 'promos'} onPress={() => setMode('promos')} />
       </ChipRow>
-      <Field placeholder={mode === 'compare' ? 'Search food (e.g. eggs, ориз)' : 'Search promotions'} value={query} onChangeText={setQuery} autoCorrect={false} />
+      <Field placeholder={mode === 'compare' ? t('Search food (e.g. eggs, ориз)') : t('Search promotions')} value={query} onChangeText={setQuery} autoCorrect={false} />
 
-      {loading && !city ? <LoadingRow label="Loading prices…" /> : null}
+      {loading && !city ? <LoadingRow label={t('Loading prices…')} /> : null}
 
       {mode === 'compare' ? (
         <Card>
-          {compare.length === 0 ? <Body muted>No matches.</Body> : null}
+          {compare.length === 0 ? <Body muted>{t('No matches.')}</Body> : null}
           {compare.map((r, i) => (
             <View key={r.item.id}>
               {i ? <Divider /> : null}
               <CompareRow item={r.item} rows={r.rows} />
             </View>
           ))}
-          <Body muted style={{ fontSize: 12 }}>Tap a row to see each store. * pack size estimated.</Body>
+          <Body muted style={{ fontSize: 12 }}>{t('Tap a row to see each store. * pack size estimated.')}</Body>
         </Card>
       ) : (
         <Card>
-          {promos.length === 0 ? <Body muted>No promotions reported at your stores.</Body> : null}
+          {promos.length === 0 ? <Body muted>{t('No promotions reported at your stores.')}</Body> : null}
           {promos.map((p, i) => (
             <View key={`${p.chain}-${p.offer.n}-${i}`}>
               {i ? <Divider /> : null}

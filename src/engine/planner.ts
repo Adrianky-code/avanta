@@ -3,6 +3,7 @@ import { RECIPES, RECIPE_BY_ID, SLOT_ORDER, type Recipe } from '@/data/recipes';
 import type { ChainId, CityPrices, MealSlot, Priority, Profile } from '@/types';
 
 import { allowedItems, cheapestTotal, itemScore, RANK_WEIGHTS, weeklyBudget, type ExclusionReason, type ListLine } from './list';
+import { formatDate, nameOf } from '@/i18n';
 
 export const DAYS = 7;
 
@@ -209,7 +210,7 @@ function toLines(meals: PlannedMeal[], ctx: Ctx) {
       if (optional && !required.has(item.id)) continue;
       needs.set(item.id, (needs.get(item.id) ?? 0) + qty * m.servings * people);
       const names = (usage[item.id] ??= []);
-      if (!names.includes(m.recipe.en)) names.push(m.recipe.en);
+      if (!names.includes(nameOf(m.recipe))) names.push(nameOf(m.recipe));
     }
   }
   const all: ListLine[] = [...needs].map(([id, needed]) => ({
@@ -281,7 +282,7 @@ export function planDate(planStart: string | undefined, day: number) {
 
 export function dayLabel(planStart: string | undefined, day: number, style: 'short' | 'long' = 'short') {
   const d = planDate(planStart, day);
-  return d.toLocaleDateString('en-GB', style === 'short' ? { weekday: 'short' } : { weekday: 'long', day: 'numeric', month: 'short' });
+  return formatDate(d, style === 'short' ? { weekday: 'short' } : { weekday: 'long', day: 'numeric', month: 'short' });
 }
 
 /** Cost of one serving, using the prices at the recommended stores when known. */

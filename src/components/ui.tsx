@@ -16,6 +16,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { t } from '@/i18n';
 
 /** On web, native tabs render as a floating bar at the top. */
 const WEB_TAB_BAR = Platform.OS === 'web' ? 64 : 0;
@@ -34,7 +35,7 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
   );
 }
 
-export function BackButton({ label = 'Back' }: { label?: string }) {
+export function BackButton({ label = t('Back') }: { label?: string }) {
   return (
     <Pressable
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}

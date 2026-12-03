@@ -49,6 +49,8 @@ export type Profile = {
   planStart?: string;
   /** Catalog items the user already has at home: planned for, but not bought. */
   pantry: string[];
+  /** Interface language; follows the phone until chosen. */
+  lang?: 'bg' | 'en';
 };
 
 /** One product offer from the price feed (compact keys keep the feed small). */
