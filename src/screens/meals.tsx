@@ -3,10 +3,12 @@ import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { LoadingRow } from '@/components/preferences';
-import { Badge, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
+import { Badge, Body, Button, Card, Chip, ChipRow, Field, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
+import { CATALOG, ITEM_BY_ID } from '@/data/catalog';
 import { SLOT_LABEL } from '@/data/recipes';
-import { cheaperSwaps } from '@/engine/extras';
+import { cheaperSwaps, cookWithWhatYouHave } from '@/engine/extras';
+import { exclusionReason } from '@/engine/list';
 import { candidatesFor, DAYS, dayLabel, dayNutrition, planDate, servingCost, todayIndex, type PlannedMeal, type WeekPlan } from '@/engine/planner';
 import { formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
@@ -94,6 +96,69 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
             </Pressable>
           ))}
           <Body muted style={{ fontSize: 12 }}>{t('Your shopping list updates to match.')}</Body>
+        </View>
+      ) : null}
+    </Card>
+  );
+}
+
+/** Dishes that use up food already at home: pantry items plus whatever is ticked on the list. */
+function CookFromHome({ plan, people }: { plan: WeekPlan; people: number }) {
+  const { profile, update } = useProfile();
+  const { checked } = useData();
+  const [editing, setEditing] = useState(false);
+  const [query, setQuery] = useState('');
+  const have = useMemo(() => [...new Set([...profile.pantry, ...Object.keys(checked).filter((id) => checked[id])])], [profile.pantry, checked]);
+  const ideas = useMemo(() => cookWithWhatYouHave(plan, have), [plan, have]);
+  const foods = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return CATALOG.filter((i) => !exclusionReason(i, profile))
+      .filter((i) => !q || i.en.toLowerCase().includes(q) || i.bg.toLowerCase().includes(q))
+      .sort((a, b) => nameOf(a).localeCompare(nameOf(b), getLang()));
+  }, [profile, query]);
+  const togglePantry = (id: string) =>
+    update({ pantry: profile.pantry.includes(id) ? profile.pantry.filter((x) => x !== id) : [...profile.pantry, id] });
+
+  return (
+    <Card>
+      <Heading>{t('Cook with what you have')}</Heading>
+      {have.length === 0 ? (
+        <Body muted style={{ fontSize: 14 }}>{t('Tell Avanta what’s in your kitchen and it suggests dishes that use it up.')}</Body>
+      ) : ideas.length === 0 ? (
+        <Body muted style={{ fontSize: 14 }}>{t('Nothing fits yet. Add a few more foods you have at home.')}</Body>
+      ) : (
+        <Body muted style={{ fontSize: 13 }}>{t('From food you have at home and items ticked on your list.')}</Body>
+      )}
+      {ideas.map((c) => (
+        <Pressable
+          key={c.recipe.id}
+          onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: c.recipe.id, portions: String(people) } })}
+          accessibilityRole="button"
+          style={({ pressed }) => [styles.swapRow, pressed && { opacity: 0.7 }]}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.swapName}>{nameOf(c.recipe)}</Text>
+            <Body muted style={{ fontSize: 13 }}>
+              {t('{n} min', { n: c.recipe.minutes })} ·{' '}
+              {c.missing.length ? t('missing: {items}', { items: c.missing.map((id) => nameOf(ITEM_BY_ID[id]).toLowerCase()).join(', ') }) : t('you have everything')}
+            </Body>
+          </View>
+          <Text style={styles.link}>›</Text>
+        </Pressable>
+      ))}
+      <Pressable onPress={() => setEditing(!editing)} accessibilityRole="button" style={styles.action}>
+        <Text style={styles.actionText}>
+          {editing ? t('Done') : profile.pantry.length ? t('What I have at home ({n})', { n: profile.pantry.length }) : t('Add what I have at home')}
+        </Text>
+      </Pressable>
+      {editing ? (
+        <View style={{ gap: Spacing.sm }}>
+          <Field placeholder={t('Search food (e.g. eggs, ориз)')} value={query} onChangeText={setQuery} autoCorrect={false} />
+          <ChipRow>
+            {foods.map((i) => (
+              <Chip key={i.id} label={nameOf(i)} selected={profile.pantry.includes(i.id)} onPress={() => togglePantry(i.id)} />
+            ))}
+          </ChipRow>
+          <Body muted style={{ fontSize: 12 }}>{t('Food you have is used in your meals and left off the shopping list.')}</Body>
         </View>
       ) : null}
     </Card>
@@ -225,6 +290,8 @@ export function Meals() {
       {meals.map((m) => (
         <MealCard key={`${m.day}:${m.slot}`} meal={m} plan={plan} unitCost={unitCost} people={people} />
       ))}
+
+      <CookFromHome plan={plan} people={people} />
 
       <Button label={t('Start a new week from today')} variant="ghost" onPress={startNewWeek} />
       <Body muted style={{ fontSize: 12 }}>{t('Nutrition values are estimates from typical food composition.')}</Body>

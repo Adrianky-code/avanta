@@ -52,6 +52,29 @@ export function cheaperSwaps(plan: WeekPlan, profile: Profile, unitCost: Record<
   return out;
 }
 
+// ---------- cook with what you have ----------
+
+export type Cookable = { recipe: Recipe; have: number; needed: number; missing: string[] };
+
+/**
+ * Recipes that use up food already at home: everything required is there, or one item is
+ * missing. Single-ingredient snacks are left out. `have` holds catalog item ids.
+ */
+export function cookWithWhatYouHave(plan: WeekPlan, have: Iterable<string>, max = 4): Cookable[] {
+  const at = new Set(have);
+  const out: Cookable[] = [];
+  for (const r of RECIPES) {
+    const f = plan.facts[r.id];
+    if (!f) continue;
+    const required = f.ingredients.filter((i) => !i.optional).map((i) => i.item.id);
+    const missing = required.filter((id) => !at.has(id));
+    const got = required.length - missing.length;
+    if (got < 2 || missing.length > 1) continue;
+    out.push({ recipe: r, have: got, needed: required.length, missing });
+  }
+  return out.sort((a, b) => a.missing.length - b.missing.length || b.have - a.have || a.recipe.minutes - b.recipe.minutes).slice(0, max);
+}
+
 // ---------- price drops ----------
 
 /** Cheapest price per unit of every catalog item at every chain, for comparing day to day. */

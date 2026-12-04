@@ -19,13 +19,14 @@ Store locations come from OpenStreetMap (Overpass API).
 - **Budget tracker**: log a shop from the list (receipt total, prefilled with Avanta's estimate for the ticked items) or add any expense by hand. Shows spent vs. budget for the week, spending by day and by store, estimated savings from Avanta's store choice, history week by week with weeks over budget marked, a monthly report (spent against the month's share of your budget, savings, shops, top store, comparison with last month, and the month-end total at your current pace once a week has passed) you can share, and a list of expenses you can remove. Budget weeks start on the day you started planning, so they line up with the meal plan.
 - **Cheaper swaps**: on the Meals tab, up to three meals that have a cheaper recipe for the same slot that fits your priorities about as well and mostly uses food already on your list. One tap swaps it, and the list and budget update.
 - **Pantry**: tap "I have this" on any list item. The meals still use it, it moves to "Already at home", and the budget frees up. "Need to buy" puts it back.
+- **Cook with what you have**: on the Meals tab, up to four dishes that use food you have at home (pick it from a list, or tap "I have this" on the shopping list) plus items you've ticked, with at most one thing missing.
 - **Price drops**: Avanta keeps the prices of the last two report days. When something in your plan got at least 8% cheaper per kg, litre or piece at one of your chains, the Home screen says so.
 - **Shop route**: when the best plan uses two chains, the list orders them nearest first (Stop 1, Stop 2) and links each to directions in Google Maps for the way you travel.
 - **Prices tab**: cheapest price per kg/l/piece at each chain for every food, plus the biggest promotions.
 - **Bulgarian and English**: the whole interface, recipe methods, money (24,95 €), amounts and dates. It follows the phone's language until you pick one on the welcome screen or in Profile. `src/i18n/i18n.test.ts` fails if any interface text lacks a Bulgarian translation.
 - **Honest data labels**: report date, a warning when prices are old, promo badges, "pack size estimated" when a retailer leaves the size out of the name, and an allergen disclaimer.
 
-Not built yet: shared shopping lists and accounts (they need a server), push notifications for price drops (needs a background fetch and notification permission), and leftover recipes.
+Not built yet: shared shopping lists and accounts (they need a server), push notifications for price drops (needs a background fetch and notification permission).
 
 ## Run it
 

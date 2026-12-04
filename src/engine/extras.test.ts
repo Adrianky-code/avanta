@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import feed from '@/data/bundled-feed.json';
 import type { CityPrices, Profile } from '@/types';
 
-import { cheaperSwaps, directionsUrl, priceDrops, snapshot, storeOrder } from './extras';
+import { cheaperSwaps, cookWithWhatYouHave, directionsUrl, priceDrops, snapshot, storeOrder } from './extras';
 import { recommend } from './optimize';
 import { planWeek, servingCost } from './planner';
 
@@ -69,4 +69,20 @@ test('route visits the nearest store first; directions use the travel mode', () 
   ];
   assert.deepEqual(storeOrder(['kaufland', 'lidl', 'billa'], stores), ['lidl', 'kaufland', 'billa']);
   assert.match(directionsUrl(stores[1], 'car'), /destination=3,4&travelmode=driving/);
+});
+
+test('cook with what you have: full matches first, at most one missing item', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  const have = ['eggs', 'tomatoes', 'onions', 'white_cheese', 'bread', 'oil'];
+  const found = cookWithWhatYouHave(plan, have, 10);
+  assert.ok(found.length > 0);
+  for (const c of found) {
+    assert.ok(c.missing.length <= 1, c.recipe.id);
+    assert.ok(c.have >= 2);
+    assert.ok(c.missing.every((id) => !have.includes(id)));
+  }
+  assert.ok(found.some((c) => c.recipe.id === 'mish_mash' && c.missing.length === 0), found.map((c) => c.recipe.id).join());
+  const missingCounts = found.map((c) => c.missing.length);
+  assert.deepEqual(missingCounts, [...missingCounts].sort((a, b) => a - b));
+  assert.deepEqual(cookWithWhatYouHave(plan, []), []);
 });
