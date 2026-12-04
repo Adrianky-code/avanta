@@ -15,6 +15,7 @@ import type { Diet, Priority, Travel } from '@/types';
 import { Badge, Body, Button, ChainDot, Chip, ChipRow, Field, Heading, Row } from './ui';
 import { getLang, msg, t, tn } from '@/i18n';
 import { formatEuro } from '@/engine/pricing';
+import { ApplianceIcon } from '@/components/appliance-icon';
 
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
@@ -194,11 +195,23 @@ export function KitchenEditor() {
   const { profile, update } = useProfile();
   return (
     <View style={s.section}>
-      <ChipRow>
-        {APPLIANCES.map((a) => (
-          <Chip key={a.id} label={a.label} selected={profile.appliances.includes(a.id)} onPress={() => update({ appliances: toggle(profile.appliances, a.id) })} />
-        ))}
-      </ChipRow>
+      <View style={s.tiles}>
+        {APPLIANCES.map((a) => {
+          const on = profile.appliances.includes(a.id);
+          return (
+            <Pressable
+              key={a.id}
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: on }}
+              accessibilityLabel={a.label.replace(/\u00ad/g, '')}
+              onPress={() => update({ appliances: toggle(profile.appliances, a.id) })}
+              style={({ pressed }) => [s.tile, on && s.tileOn, pressed && { opacity: 0.8 }]}>
+              <ApplianceIcon id={a.id} color={on ? Colors.white : Colors.forest} />
+              <Text style={[s.tileText, on && s.tileTextOn]} numberOfLines={2}>{a.short ?? a.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -341,6 +354,23 @@ export function LoadingRow({ label }: { label: string }) {
 
 const s = StyleSheet.create({
   section: { gap: Spacing.md },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.sm },
+  tile: {
+    width: '31.5%',
+    minHeight: 92,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 3,
+    borderRadius: Radius.md,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    backgroundColor: Colors.white,
+  },
+  tileOn: { backgroundColor: Colors.forest, borderColor: Colors.forest },
+  tileText: { fontSize: 12.5, lineHeight: 16, textAlign: 'center', color: Colors.text },
+  tileTextOn: { color: Colors.white },
   link: { color: Colors.forest, fontWeight: '600', fontSize: 15 },
   option: {
     flexDirection: 'row',

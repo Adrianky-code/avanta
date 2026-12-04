@@ -96,8 +96,9 @@ export const CATALOG: CatalogItem[] = [
 
 export const ITEM_BY_ID = Object.fromEntries(CATALOG.map((i) => [i.id, i]));
 
-export const APPLIANCES: { id: Appliance; label: string }[] = [
-  { id: 'stove_electric', get label() { return t('Electric / induction stove'); } },
+/** `short` fits under an icon on a small tile. */
+export const APPLIANCES: { id: Appliance; label: string; short?: string }[] = [
+  { id: 'stove_electric', get label() { return t('Electric / induction stove'); }, get short() { return t('Electric stove'); } },
   { id: 'stove_gas', get label() { return t('Gas stove'); } },
   { id: 'oven', get label() { return t('Oven'); } },
   { id: 'airfryer', get label() { return t('Air fryer'); } },
