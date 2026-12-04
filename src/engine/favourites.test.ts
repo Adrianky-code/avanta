@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import feed from '@/data/bundled-feed.json';
 import type { ChainId, CityPrices, ProductRow } from '@/types';
 
-import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry } from './favourites';
+import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, typesOf } from './favourites';
 
 const gabrovo = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['14218']) as CityPrices;
 const chains: ChainId[] = ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico', 'burlex', 'kam'];
@@ -18,6 +18,12 @@ const rows: ProductRow[] = [
   ['kaufland', 7, 'ВЕРЕЯ КИСЕЛО МЛЯКО 2% 400Г', 0.79, null, null],
   ['lidl', 16, 'ПИЛЕШКО ФИЛЕ ОХЛАДЕНО', 6.5, null, null],
   ['burlex', 72, 'ЧАЙ БАЛКАНСКИ БИЛКИ 40ГР', 1.53, null, null],
+  ['billa', 64, 'БЕБЕЛАН ПЮРЕ ЗЕЛЕНЧ.СУПА С ПИЛЕ И ОРИЗ', 1.48, null, null],
+  ['kam', 17, 'ПРЕСЕН ПИЛЕШКИ БУТ С ЧАСТ ОТ ГЪРБА ЗА КГ', 2.96, null, null],
+  ['kaufland', 46, 'KLC Боб в доматен сос 410 г', 0.69, null, null],
+  ['burlex', 48, 'ДОМАТИ ЦЕЛИ БЕЛЕНИ НОВА 400ГР', 0.69, null, null],
+  ['billa', 54, 'ДОМАТИ ЧЕРВЕНИ', 2.49, 1.79, '2026-12-09'],
+  ['billa', 72, 'ШОКОЛАД LACMI 90Г', 1.69, null, null],
 ];
 const names = (r: ProductRow[]) => r.map((x) => x[2]);
 
@@ -33,7 +39,7 @@ test('an entry matches a product when every word starts a word of its name, eith
   assert.ok(m.includes('КИСЕЛО МЛЯКО БАЛКАН 3.6% 400Г'));
   assert.ok(!m.includes('ВЕРЕЯ КИСЕЛО МЛЯКО 2% 400Г'));
   assert.ok(!m.some((n) => n.startsWith('ЧАЙ')));
-  assert.deepEqual(names(matchProducts('пиле', rows, chains)), ['ПИЛЕШКО ФИЛЕ ОХЛАДЕНО']);
+  assert.ok(names(matchProducts('пиле', rows, chains)).includes('ПИЛЕШКО ФИЛЕ ОХЛАДЕНО'));
   assert.deepEqual(matchProducts('500 г', rows, chains), []);
 });
 
@@ -41,6 +47,24 @@ test('matches are limited to the chosen chains, cheapest first (promo price coun
   assert.deepEqual(names(matchProducts('кисело мляко балкан', rows, ['billa'])), ['КИСЕЛО МЛЯКО БАЛКАН 3.6% 400Г']);
   const prices = matchProducts('кисело мляко', rows, chains).map((r) => r[4] ?? r[3]);
   assert.deepEqual(prices, [...prices].sort((a, b) => a - b));
+});
+
+test('a food named in the entry keeps other products out: no baby food for "пиле", no beans for "домати"', () => {
+  const only = (entry: string) => {
+    const p = priceEntry(entry, rows, gabrovo, chains);
+    return p.kind === 'products' ? names(p.all) : [];
+  };
+  assert.deepEqual(only('пиле'), ['ПРЕСЕН ПИЛЕШКИ БУТ С ЧАСТ ОТ ГЪРБА ЗА КГ', 'ПИЛЕШКО ФИЛЕ ОХЛАДЕНО']);
+  assert.deepEqual(only('домати'), ['ДОМАТИ ЧЕРВЕНИ']);
+  assert.deepEqual(only('Шоколад Lacmi'), ['ШОКОЛАД LACMI 90Г']);
+  const coffee: ProductRow[] = [
+    ['billa', 66, '185Г ОБИК. Б-ТИ МАСЛО&ВАН. К КАФЕ ROSHEN', 0.73, null, null],
+    ...Array.from({ length: 20 }, (_, i): ProductRow => ['kaufland', 70, `Кафе мляно ${i}`, 3 + i, null, null]),
+  ];
+  const p = priceEntry('кафе', coffee, gabrovo, chains);
+  assert.ok(p.kind === 'products' && p.all.every((r) => r[1] === 70));
+  assert.deepEqual(typesOf('пиле').map((i) => i.id), ['chicken_breast', 'chicken_legs', 'whole_chicken']);
+  assert.deepEqual(typesOf('домати').map((i) => i.id), ['tomatoes']);
 });
 
 test('food type from the catalog name, else from the matched products, else unknown', () => {
@@ -64,7 +88,6 @@ test('prices: exact products per chain, else cheapest of the food type, else non
     assert.equal(type.item.id, 'yogurt');
     assert.ok(type.best.length > 0);
   }
-  assert.equal(priceEntry('Шоколад Lacmi', rows, gabrovo, chains).kind, 'none');
   assert.equal(priceEntry('Шоколад Lacmi', null, gabrovo, chains).kind, 'none');
   assert.equal(priceEntry('пиле', null, null, chains).kind, 'none');
 });
@@ -79,5 +102,6 @@ test('liked foods for the menu: favourites weigh more than most bought', () => {
   const liked = likedItems({ favourites: ['пиле'], oftenBought: ['пиле', 'банани', 'Шоколад Lacmi'] });
   assert.equal(liked.get('chicken_breast'), FAVOURITE_BONUS);
   assert.equal(liked.get('bananas'), OFTEN_BOUGHT_BONUS);
-  assert.equal(liked.size, 2);
+  assert.equal(liked.get('chicken_legs'), FAVOURITE_BONUS);
+  assert.equal(liked.size, 4); // three chicken foods and bananas; chocolate isn't a catalog food
 });

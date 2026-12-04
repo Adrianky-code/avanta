@@ -12,6 +12,7 @@ import { useProfile } from '@/state/profile';
 import type { ChainId, Offer } from '@/types';
 import { getLang, nameOf, t } from '@/i18n';
 import { PromoEnd } from '@/components/promo-end';
+import { Favourites } from '@/screens/favourites';
 
 const unitLabel = (u: 'kg' | 'l' | 'pc') => (getLang() === 'bg' ? { kg: 'кг', l: 'л', pc: 'бр.' } : { kg: 'kg', l: 'l', pc: 'pc' })[u];
 
@@ -71,7 +72,7 @@ type Promo = { chain: ChainId; offer: Offer; off: number; label: string };
 export function Deals() {
   const { profile } = useProfile();
   const { city, loading } = useData();
-  const [mode, setMode] = useState<'compare' | 'promos'>('compare');
+  const [mode, setMode] = useState<'compare' | 'promos' | 'favs'>('compare');
   const [query, setQuery] = useState('');
   const chains = profile.chains.filter((c) => city?.prices[c]);
 
@@ -110,12 +111,15 @@ export function Deals() {
       <ChipRow>
         <Chip label={t('Compare')} selected={mode === 'compare'} onPress={() => setMode('compare')} />
         <Chip label={t('Promotions')} selected={mode === 'promos'} onPress={() => setMode('promos')} />
+        <Chip label={t('Favourites')} selected={mode === 'favs'} onPress={() => setMode('favs')} />
       </ChipRow>
-      <Field placeholder={mode === 'compare' ? t('Search food (e.g. eggs, ориз)') : t('Search promotions')} value={query} onChangeText={setQuery} autoCorrect={false} />
+      {mode !== 'favs' ? <Field placeholder={mode === 'compare' ? t('Search food (e.g. eggs, ориз)') : t('Search promotions')} value={query} onChangeText={setQuery} autoCorrect={false} /> : null}
 
       {loading && !city ? <LoadingRow label={t('Loading prices…')} /> : null}
 
-      {mode === 'compare' ? (
+      {mode === 'favs' ? (
+        <Favourites city={city} chains={chains} />
+      ) : mode === 'compare' ? (
         <Card>
           {compare.length === 0 ? <Body muted>{t('No matches.')}</Body> : null}
           {compare.map((r, i) => (

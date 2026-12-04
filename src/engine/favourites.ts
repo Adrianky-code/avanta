@@ -21,26 +21,41 @@ const covers = (words: string[], name: string[]) => words.length > 0 && words.ev
 export const effective = (r: ProductRow) => r[4] ?? r[3];
 
 /** Products whose name contains every word of the entry, at the chosen chains, cheapest first. */
-export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId[]): ProductRow[] {
+export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId[], cats?: Set<number>): ProductRow[] {
   const words = entryWords(entry);
   if (!words.length) return [];
-  return rows.filter((r) => chains.includes(r[0]) && covers(words, entryWords(r[2]))).sort((a, b) => effective(a) - effective(b));
+  return rows
+    .filter((r) => chains.includes(r[0]) && (!cats || cats.has(r[1])) && covers(words, entryWords(r[2])))
+    .sort((a, b) => effective(a) - effective(b));
+}
+
+/**
+ * Catalog foods an entry names. A food whose whole name is in the entry wins ("домати" is tomatoes,
+ * not canned tomatoes; "кисело мляко Балкан" is yogurt); else every food the entry's words point to
+ * ("пиле": fillet, legs, whole chicken).
+ */
+export function typesOf(entry: string): CatalogItem[] {
+  const words = entryWords(entry);
+  const names = (item: CatalogItem) => [item.bg, item.en].map(entryWords);
+  const exact = CATALOG.filter((item) => names(item).some((n) => covers(n, words)));
+  return exact.length ? exact : CATALOG.filter((item) => names(item).some((n) => covers(words, n)));
 }
 
 /** The catalog food an entry is about: by name, else the most common category of its matches. */
 export function foodTypeOf(entry: string, matches: ProductRow[]): CatalogItem | null {
-  const words = entryWords(entry);
-  const byName = CATALOG.find((item) =>
-    [item.bg, item.en].some((n) => {
-      const name = entryWords(n);
-      return covers(words, name) || covers(name, words);
-    }),
-  );
-  if (byName) return byName;
+  const named = typesOf(entry)[0];
+  if (named) return named;
   const counts = new Map<number, number>();
   for (const r of matches) counts.set(r[1], (counts.get(r[1]) ?? 0) + 1);
   const cat = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0];
   return cat == null ? null : (CATALOG.find((i) => i.cats.includes(cat)) ?? null);
+}
+
+/** Without a named food, drop categories with under 5% of the matches ("кафе" isn't biscuits with coffee). */
+function dropStrays(matches: ProductRow[]): ProductRow[] {
+  const counts = new Map<number, number>();
+  for (const r of matches) counts.set(r[1], (counts.get(r[1]) ?? 0) + 1);
+  return matches.filter((r) => counts.get(r[1])! >= matches.length * 0.05);
 }
 
 export type EntryPrices =
@@ -51,7 +66,11 @@ export type EntryPrices =
   | { kind: 'none' };
 
 export function priceEntry(entry: string, rows: ProductRow[] | null, city: CityPrices | null, chains: ChainId[]): EntryPrices {
-  const matches = rows ? matchProducts(entry, rows, chains) : [];
+  // when the entry names a food, only that food's categories: "пиле" isn't baby food with chicken
+  const types = typesOf(entry);
+  const cats = types.length ? new Set(types.flatMap((i) => i.cats)) : undefined;
+  let matches = rows ? matchProducts(entry, rows, chains, cats) : [];
+  if (!cats) matches = dropStrays(matches);
   if (matches.length) {
     const seen = new Set<ChainId>();
     const best = matches.filter((r) => !seen.has(r[0]) && seen.add(r[0]));
@@ -77,8 +96,7 @@ export function likedItems(p: Pick<Profile, 'favourites' | 'oftenBought'>): Map<
   const liked = new Map<string, number>();
   for (const [list, bonus] of [[p.oftenBought, OFTEN_BOUGHT_BONUS], [p.favourites, FAVOURITE_BONUS]] as const) {
     for (const e of list ?? []) {
-      const item = foodTypeOf(e, []);
-      if (item) liked.set(item.id, Math.max(liked.get(item.id) ?? 0, bonus));
+      for (const item of typesOf(e)) liked.set(item.id, Math.max(liked.get(item.id) ?? 0, bonus));
     }
   }
   return liked;

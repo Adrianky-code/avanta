@@ -23,6 +23,7 @@ Store locations come from OpenStreetMap (Overpass API).
 - **Price drops**: Avanta keeps the prices of the last two report days. When something in your plan got at least 8% cheaper per kg, litre or piece at one of your chains, the Home screen says so.
 - **Shop route**: when the best plan uses two chains, the list orders them nearest first (Stop 1, Stop 2) and links each to directions in Google Maps for the way you travel.
 - **Prices tab**: cheapest price per kg/l/piece at each chain for every food, plus the biggest promotions.
+- **Favourites (Prices → Любими)**: type the groceries you love and the ones you buy most, brands too ("кисело мляко Балкан"). Each shows the cheapest matching product at each chain. With the online feed these are exact products; without it, the cheapest product of the same food type, labelled as such. Favourites (+3) and most-bought foods (+1.5) are preferred when the weekly menu is planned; excluded foods stay excluded.
 - **Bulgarian and English**: the whole interface, recipe methods, money (24,95 €), amounts and dates. It follows the phone's language until you pick one on the welcome screen or in Profile. `src/i18n/i18n.test.ts` fails if any interface text lacks a Bulgarian translation.
 - **Honest data labels**: report date, a warning when prices are old, promo badges, "pack size estimated" when a retailer leaves the size out of the name, and an allergen disclaimer.
 
@@ -79,6 +80,7 @@ Both stores ask for a privacy policy URL. Use [PRIVACY.md](PRIVACY.md) (Bulgaria
 
 - `index.json`: report date, source, list of cities and the chains in each
 - `cities/<ekatte>.json`: per chain and category, the 3 cheapest offers per unit (name, price, promo price, pack size)
+- `products/<ekatte>.json`: every food product in the town, cheapest per product (`[chain, category, name, price, promo, promoEnd]`). Used by Favourites, downloaded only when that view opens. Not built into the app (Gabrovo: 3,500 products, 290 KB, about 53 KB compressed).
 
 ```bash
 npm run build:feed -- --out feed                       # latest day
@@ -130,6 +132,7 @@ src/app/                       Expo Router routes (tabs + onboarding)
 - Prices are what the chains report to КЗП. Shelf prices can differ. Promo end dates exist only where a chain publishes them (Kaufland, Lidl, BILLA brochure), and a name match can occasionally pick the wrong product.
 - Prices are per chain per town. Within a town, chains price almost identically in every store (checked on Sofia data), but small differences are possible.
 - Some retailers leave the pack size out of product names. Avanta then assumes the usual size for that category and labels it.
+- Favourites need the online feed for exact brands; without it they show food-type prices. Matching is by words, so a general word ("шоколад") can also find e.g. a chocolate croissant; the product name is always shown. КЗП doesn't cover most sweets, snacks and drinks, and checkout-only discounts (BILLA Card, "2nd free") aren't in the data.
 - Spending is stored only on the phone. There are no accounts or sync yet, so it's lost if the app is deleted.
 - Nutrition values are typical figures per food, not from product labels.
 - The free public Overpass servers can be slow or rate-limited. A production app should cache store locations on its own server.

@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import bundled from '@/data/bundled-feed.json';
-import type { CityPrices, FeedIndex } from '@/types';
+import type { CityPrices, FeedIndex, ProductList } from '@/types';
 import { formatDate, t } from '@/i18n';
 
 /**
@@ -48,6 +48,20 @@ export async function loadCity(ekatte: string): Promise<{ data: CityPrices; sour
   }
   const b = BUNDLED.bundled[ekatte];
   return b ? { data: JSON.parse(b) as CityPrices, source: 'bundled' } : null;
+}
+
+/** Fetched once per app session per town; the cached copy is used offline. */
+const productLists = new Map<string, Promise<ProductList | null>>();
+
+/** A town's full food product list (for Favourites). Only with the online feed: it isn't bundled. */
+export function loadProducts(ekatte: string): Promise<ProductList | null> {
+  if (!FEED_URL) return Promise.resolve(null);
+  let p = productLists.get(ekatte);
+  if (!p) {
+    p = cached(`feed:products:${ekatte}`, () => getJson<ProductList>(`${FEED_URL}/products/${ekatte}.json`)).then((r) => r?.data ?? null);
+    productLists.set(ekatte, p);
+  }
+  return p;
 }
 
 export const bundledCityIds = () => Object.keys(BUNDLED.bundled);
