@@ -37,7 +37,7 @@ npm test                # engine tests on real Sofia price data
 npx tsc --noEmit        # typecheck
 ```
 
-The app works offline from a bundled snapshot (Sofia, Plovdiv, Varna, Burgas, 2 Dec 2026). For live prices in every city, publish the daily feed (below) and set:
+The app works offline from a bundled snapshot (Sofia, Plovdiv, Varna, Burgas, 3 Dec 2026). For live prices in every city, publish the daily feed (below) and set:
 
 ```bash
 EXPO_PUBLIC_PRICE_FEED_URL=https://raw.githubusercontent.com/<owner>/<repo>/price-feed
