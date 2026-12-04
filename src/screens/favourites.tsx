@@ -62,7 +62,7 @@ function Prices({ prices }: { prices: EntryPrices }) {
   }
   const more = prices.count > prices.best.length;
   const moreLabel = prices.count > prices.all.length
-    ? t('Show the {n} cheapest of {total}', { n: prices.all.length, total: prices.count })
+    ? t('Show {n} of {total}', { n: prices.all.length, total: prices.count })
     : t('Show all {n} matches', { n: prices.count });
   return (
     <View style={{ gap: Spacing.xs }}>

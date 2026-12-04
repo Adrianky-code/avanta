@@ -43,7 +43,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [index, setIndex] = useState<FeedIndex | null>(null);
   const [city, setCity] = useState<CityPrices | null>(null);
   const [citySource, setCitySource] = useState<FeedSource | null>(null);
-  const [stores, setStores] = useState<Store[]>([]);
+  const [foundStores, setStores] = useState<Store[]>([]);
   const [storesError, setStoresError] = useState<string | null>(null);
   /** Which city load (city + refresh count) has finished; loading until it matches. */
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
@@ -85,9 +85,18 @@ export function DataProvider({ children }: { children: ReactNode }) {
     let live = true;
     findStores({ lat, lon }, profile.radiusKm)
       .then((s) => { if (live) { setStores(s); setStoresError(null); } })
-      .catch(() => live && setStoresError(t('Could not load nearby stores. Check your connection.')));
+      .catch(() => {
+        if (!live) return;
+        // stores from another radius or place would be wrong: show none rather than stale ones
+        setStores([]);
+        setStoresError(t('Could not load nearby stores. Check your connection.'));
+      });
     return () => { live = false; };
   }, [lat, lon, profile.radiusKm, nonce]);
+
+  // stores near the user only matter while the user's own town is the one selected
+  const locatedIn = profile.location?.ekatte;
+  const stores = useMemo(() => (locatedIn && locatedIn === ekatte ? foundStores : []), [foundStores, locatedIn, ekatte]);
 
   /** Chains the user picked that actually have prices in their city. */
   const chains = useMemo(

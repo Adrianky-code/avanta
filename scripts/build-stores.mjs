@@ -14,8 +14,17 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
-/** Loose superset of the chains in src/data/catalog.ts (the app applies the exact rules). */
-const CHAIN_HINT = /lidl|лидл|kaufland|кауфланд|billa|билла|market|маркет|fantastico|фантастико|бурлекс|burle[kx]|(^|[^a-zа-я])(kam|кам)([^a-zа-я]|$)/i;
+/** Same patterns as CHAINS in src/data/catalog.ts (the app applies those again when it loads the list). */
+const CHAIN_KEYS = {
+  lidl: /lidl|лидл/i,
+  kaufland: /kaufland|кауфланд/i,
+  billa: /billa|билла/i,
+  tmarket: /t[\s-]?market|т[\s-]?маркет/i, // not every "Минимаркет"
+  fantastico: /fantastico|фантастико/i,
+  burlex: /бурлекс|burle[kx]s?/i,
+  kam: /(^|[^a-zа-я])(kam|кам)([^a-zа-я]|$)/i,
+};
+const chainKey = (label) => Object.keys(CHAIN_KEYS).find((k) => CHAIN_KEYS[k].test(label)) ?? null;
 
 function centre(geometry) {
   const avg = (pts) => {
@@ -45,13 +54,15 @@ export function storesFromGeojsonSeq(text) {
     const f = JSON.parse(json);
     const p = f.properties ?? {};
     const label = [p.brand, p['brand:en'], p.name, p['name:en'], p.operator].filter(Boolean).join(' ');
-    if (!CHAIN_HINT.test(label)) continue;
+    const chain = chainKey(label);
+    if (!chain) continue;
     const c = centre(f.geometry);
     if (!c) continue;
     const address = [p['addr:street'], p['addr:housenumber']].filter(Boolean).join(' ');
     const row = [String(f.id ?? ''), r5(c[1]), r5(c[0]), label, address, p.name ?? ''];
-    // the same shop is often mapped twice, as a point and as its building: keep the first
-    const dup = out.find((o) => o[3].toLowerCase() === label.toLowerCase() && nearM(o, row) < 60);
+    // the same shop is often mapped twice, as a point and as its building, with different tags:
+    // the same chain within 60 m is one shop
+    const dup = out.find((o) => chainKey(o[3]) === chain && nearM(o, row) < 60);
     if (dup) { if (!dup[4] && address) dup[4] = address; continue; }
     out.push(row);
   }

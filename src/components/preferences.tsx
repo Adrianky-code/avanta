@@ -75,7 +75,7 @@ export function LocationEditor() {
       const { coords, cityName } = await locate();
       const found = index ? matchCity(cityName, index) : null;
       const city = found && cityHasPrices(found.ekatte) ? found : null;
-      update({ location: coords, ...(city && { city }) });
+      update({ location: { ...coords, ekatte: city?.ekatte }, ...(city && { city }) });
       if (!city) {
         setMessage(cityName ? t('No price data found for “{city}”. Pick the nearest city below.', { city: cityName }) : t('Pick your city below.'));
         setPicking(true);
@@ -124,7 +124,9 @@ export function LocationEditor() {
                 label={c.name!}
                 selected={profile.city?.ekatte === c.ekatte}
                 onPress={() => {
-                  update({ city: { ekatte: c.ekatte, name: c.name! } });
+                  // right after locating, the town picked is the one the user is in
+                  const loc = profile.location && !profile.location.ekatte ? { location: { ...profile.location, ekatte: c.ekatte } } : {};
+                  update({ city: { ekatte: c.ekatte, name: c.name! }, ...loc });
                   setPicking(false);
                   setMessage(null);
                 }}

@@ -26,7 +26,8 @@ export type Profile = {
   onboarded: boolean;
   budget: { period: 'day' | 'week'; amount: number };
   household: number;
-  location?: { lat: number; lon: number };
+  /** Where the user is, and the price town it was taken in (stores near it only count for that town). */
+  location?: { lat: number; lon: number; ekatte?: string };
   city?: { ekatte: string; name: string };
   radiusKm: 2 | 5 | 10 | 20;
   chains: ChainId[];

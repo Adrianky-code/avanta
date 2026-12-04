@@ -1,7 +1,7 @@
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
 import { REPO_URL } from '@/constants/links';
 import { loadStoreList } from '@/services/feed';
-import { fetchWithTimeout } from '@/services/http';
+import { fetchJson } from '@/services/http';
 import type { ChainId, Store, StoreRow } from '@/types';
 import { getLang, msg } from '@/i18n';
 
@@ -64,14 +64,12 @@ async function overpassStores(at: { lat: number; lon: number }, radiusKm: number
   let lastError: unknown;
   for (const url of OVERPASS) {
     try {
-      const res = await fetchWithTimeout(url, {
+      const json = await fetchJson<{ elements: OverpassElement[] }>(url, {
         method: 'POST',
         // Overpass refuses generic clients (HTTP 406); say who we are, as its usage policy asks
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': `Avanta/1.0 (+${REPO_URL})` },
         body: `data=${encodeURIComponent(query)}`,
       }, 30_000); // the query allows the server 25 s
-      if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
-      const json = (await res.json()) as { elements: OverpassElement[] };
       const stores: Store[] = [];
       for (const el of json.elements) {
         const tags = el.tags ?? {};

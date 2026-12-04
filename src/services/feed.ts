@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import bundled from '@/data/bundled-feed.json';
 import { DEFAULT_FEED_URL } from '@/constants/links';
-import { fetchWithTimeout } from '@/services/http';
+import { fetchJson } from '@/services/http';
 import type { CityPrices, FeedIndex, ProductList, StoreList } from '@/types';
 import { formatDate, t } from '@/i18n';
 
@@ -19,11 +19,7 @@ const BUNDLED = bundled as unknown as Bundled;
 
 export type FeedSource = 'live' | 'cache' | 'bundled';
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetchWithTimeout(url, { headers: { 'Cache-Control': 'no-cache' } });
-  if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
-  return res.json() as Promise<T>;
-}
+const getJson = <T>(url: string) => fetchJson<T>(url, { headers: { 'Cache-Control': 'no-cache' } });
 
 /**
  * Downloads `load`, keeping a copy for offline use. A storage error (full disk, oversized row)
@@ -61,7 +57,8 @@ function remember<T>(memo: Map<string, Promise<T | null>>, key: string, load: ()
 export async function loadIndex(): Promise<{ data: FeedIndex; source: FeedSource }> {
   if (FEED_URL) {
     const r = await cached('feed:index', () => getJson<FeedIndex>(`${FEED_URL}/index.json`));
-    if (r) return r;
+    // if the daily feed stopped, prices built into a newer app version win
+    if (r && r.data.date >= BUNDLED.date) return r;
   }
   return { data: BUNDLED, source: 'bundled' };
 }
@@ -69,7 +66,7 @@ export async function loadIndex(): Promise<{ data: FeedIndex; source: FeedSource
 export async function loadCity(ekatte: string): Promise<{ data: CityPrices; source: FeedSource } | null> {
   if (FEED_URL) {
     const r = await cached(`feed:city:${ekatte}`, () => getJson<CityPrices>(`${FEED_URL}/cities/${ekatte}.json`));
-    if (r) return r;
+    if (r && (r.data.date >= BUNDLED.date || !BUNDLED.bundled[ekatte])) return r;
   }
   const b = BUNDLED.bundled[ekatte];
   return b ? { data: JSON.parse(b) as CityPrices, source: 'bundled' } : null;

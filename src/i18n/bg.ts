@@ -176,7 +176,7 @@ export const BG: Record<string, string> = {
   "No promotions reported at your stores.": "Няма подадени промоции във вашите магазини.",
   "No official price reported for this product": "Няма официална цена за този продукт",
   "Cheapest {food}": "Най-ниска цена за {food}",
-  "Show the {n} cheapest of {total}": "Покажи най-евтините {n} от {total}",
+  "Show {n} of {total}": "Покажи {n} от {total}",
   "Show all {n} matches": "Покажи всички {n} продукта",
   "Show the cheapest per store": "Покажи най-евтиното във всеки магазин",
   "Add a product…": "Добави продукт…",

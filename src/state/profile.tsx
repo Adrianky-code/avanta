@@ -41,6 +41,8 @@ const ADDED_CHAINS: ChainId[] = ['burlex', 'kam'];
 export function migrateProfile(saved: Partial<Profile>): Profile {
   const p = { ...DEFAULT_PROFILE, ...saved };
   if (ORIGINAL_CHAINS.every((c) => p.chains.includes(c))) p.chains = [...new Set([...p.chains, ...ADDED_CHAINS])];
+  // locations saved before they recorded their town were taken with the town chosen at the same time
+  if (p.location && !p.location.ekatte && p.city) p.location = { ...p.location, ekatte: p.city.ekatte };
   return p;
 }
 
