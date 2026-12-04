@@ -4,10 +4,11 @@
  * the (overloaded) public Overpass servers and never sends its location anywhere.
  *
  *   osmium tags-filter bulgaria-latest.osm.pbf nwr/shop=supermarket,convenience -o shops.osm.pbf
- *   osmium export shops.osm.pbf -f geojsonseq --add-unique-id=type_id -o shops.geojsonseq
+ *   osmium export shops.osm.pbf -f geojsonseq --geometry-types=point,polygon --add-unique-id=type_id -o shops.geojsonseq
+ *   (polygons only: otherwise a shop drawn as an outline comes out twice, as a line and as an area)
  *   node scripts/build-stores.mjs shops.geojsonseq feed/stores.json
  *
- * Output: { generatedAt, source, stores: [id, lat, lon, text, address][] }
+ * Output: { generatedAt, source, stores: [id, lat, lon, text, address, name][] }
  * `text` is the shop's brand / name / operator; the app decides the chain with the same
  * matchers it uses everywhere (src/data/catalog.ts). The filter here is only a loose pre-cut.
  */
@@ -32,6 +33,9 @@ function centre(geometry) {
 
 const r5 = (x) => Math.round(x * 1e5) / 1e5;
 
+/** Rough distance in metres between two rows' positions (fine at shop scale). */
+const nearM = (a, b) => Math.hypot((a[1] - b[1]) * 111_320, (a[2] - b[2]) * 111_320 * Math.cos((a[1] * Math.PI) / 180));
+
 /** Supported-chain shops from osmium's GeoJSON text sequence (one feature per line, RS-prefixed). */
 export function storesFromGeojsonSeq(text) {
   const out = [];
@@ -45,7 +49,11 @@ export function storesFromGeojsonSeq(text) {
     const c = centre(f.geometry);
     if (!c) continue;
     const address = [p['addr:street'], p['addr:housenumber']].filter(Boolean).join(' ');
-    out.push([String(f.id ?? ''), r5(c[1]), r5(c[0]), label, address]);
+    const row = [String(f.id ?? ''), r5(c[1]), r5(c[0]), label, address, p.name ?? ''];
+    // the same shop is often mapped twice, as a point and as its building: keep the first
+    const dup = out.find((o) => o[3].toLowerCase() === label.toLowerCase() && nearM(o, row) < 60);
+    if (dup) { if (!dup[4] && address) dup[4] = address; continue; }
+    out.push(row);
   }
   return out;
 }

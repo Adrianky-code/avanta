@@ -1,6 +1,7 @@
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
 import { REPO_URL } from '@/constants/links';
 import { loadStoreList } from '@/services/feed';
+import { fetchWithTimeout } from '@/services/http';
 import type { ChainId, Store, StoreRow } from '@/types';
 import { getLang, msg } from '@/i18n';
 
@@ -34,11 +35,11 @@ type OverpassElement = {
 /** Shops of the supported chains from the store list within `radiusKm`, nearest first. Runs on the phone. */
 export function storesNear(rows: StoreRow[], at: { lat: number; lon: number }, radiusKm: number): Store[] {
   const out: Store[] = [];
-  for (const [id, lat, lon, text, address] of rows) {
+  for (const [id, lat, lon, text, address, name] of rows) {
     const chain = chainOf({ name: text });
     if (!chain) continue;
     const d = distanceKm(at, { lat, lon });
-    if (d <= radiusKm) out.push({ id, chain, name: CHAINS[chain].name, lat, lon, distanceKm: d, address: address || undefined });
+    if (d <= radiusKm) out.push({ id, chain, name: name || CHAINS[chain].name, lat, lon, distanceKm: d, address: address || undefined });
   }
   return out.sort((a, b) => a.distanceKm - b.distanceKm);
 }
@@ -63,12 +64,12 @@ async function overpassStores(at: { lat: number; lon: number }, radiusKm: number
   let lastError: unknown;
   for (const url of OVERPASS) {
     try {
-      const res = await fetch(url, {
+      const res = await fetchWithTimeout(url, {
         method: 'POST',
         // Overpass refuses generic clients (HTTP 406); say who we are, as its usage policy asks
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': `Avanta/1.0 (+${REPO_URL})` },
         body: `data=${encodeURIComponent(query)}`,
-      });
+      }, 30_000); // the query allows the server 25 s
       if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);
       const json = (await res.json()) as { elements: OverpassElement[] };
       const stores: Store[] = [];

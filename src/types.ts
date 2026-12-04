@@ -70,13 +70,16 @@ export type Offer = {
   pb?: 1; // pe is the weekly brochure's end date, not this product's
 };
 
-/** One product of a town's full list: [chain, KZP category, name, price €, promo price €, promo end YYYY-MM-DD]. */
-export type ProductRow = [chain: ChainId, cat: number, name: string, price: number, promo: number | null, promoEnd: string | null];
+/**
+ * One product of a town's full list: [chain, KZP category, name, price €, promo price €, promo end YYYY-MM-DD,
+ * 1 when that end date is the weekly brochure's rather than the product's own].
+ */
+export type ProductRow = [chain: ChainId, cat: number, name: string, price: number, promo: number | null, promoEnd: string | null, brochure?: 1];
 
 export type ProductList = { date: string; ekatte: string; rows: ProductRow[] };
 
-/** One shop from OpenStreetMap: [osm id, lat, lon, brand/name text, address]. */
-export type StoreRow = [id: string, lat: number, lon: number, text: string, address: string];
+/** One shop from OpenStreetMap: [osm id, lat, lon, brand/name text for the chain match, address, shop name]. */
+export type StoreRow = [id: string, lat: number, lon: number, text: string, address: string, name?: string];
 
 export type StoreList = { generatedAt: string; source: string; stores: StoreRow[] };
 

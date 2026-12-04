@@ -9,7 +9,7 @@
  * Output (default ./feed):
  *   feed/index.json            { date, source, generatedAt, chains, cities: [{ ekatte, name, chains }] }
  *   feed/cities/<ekatte>.json  { date, ekatte, prices: { <chain>: { <category>: Offer[] } } }
- *   feed/products/<ekatte>.json { date, ekatte, rows: [chain, category, name, price, promoPrice|null, promoEnd|null][] }
+ *   feed/products/<ekatte>.json { date, ekatte, rows: [chain, category, name, price, promoPrice|null, promoEnd|null, brochure?][] }
  *                              every food product in the town (for Favourites); not bundled into the app
  *
  * Usage:
@@ -226,7 +226,7 @@ export function productRows(cityPrices, promoEnd) {
       const list = [...cats[cat].values()].sort((a, b) => (a.promo ?? a.price) - (b.promo ?? b.price));
       for (const o of list) {
         const end = o.promo != null ? promoEnd(chain, { n: o.name, p: o.price, pp: o.promo }) : null;
-        rows.push([chain, cat, o.name, o.price, o.promo, end?.pe ?? null]);
+        rows.push(end?.pb ? [chain, cat, o.name, o.price, o.promo, end.pe, 1] : [chain, cat, o.name, o.price, o.promo, end?.pe ?? null]);
       }
     }
   }

@@ -118,7 +118,7 @@ export function Deals() {
       {loading && !city ? <LoadingRow label={t('Loading prices…')} /> : null}
 
       {mode === 'favs' ? (
-        <Favourites city={city} chains={chains} />
+        <Favourites city={city} />
       ) : mode === 'compare' ? (
         <Card>
           {compare.length === 0 ? <Body muted>{t('No matches.')}</Body> : null}

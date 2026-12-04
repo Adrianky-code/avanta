@@ -92,6 +92,20 @@ test('prices: exact products per chain, else cheapest of the food type, else non
   assert.equal(priceEntry('пиле', null, null, chains).kind, 'none');
 });
 
+test('"show all" keeps every store\'s best offer and reports the real number of matches', () => {
+  const many: ProductRow[] = [
+    ...Array.from({ length: 30 }, (_, i): ProductRow => ['kaufland', 70, `Кафе мляно ${i}`, 2 + i / 100, null, null]),
+    ['billa', 70, 'КАФЕ ЕКСТРА', 9.99, null, null],
+  ];
+  const p = priceEntry('кафе', many, gabrovo, chains);
+  assert.ok(p.kind === 'products');
+  if (p.kind !== 'products') return;
+  assert.deepEqual(p.best.map((r) => r[0]), ['kaufland', 'billa']);
+  assert.equal(p.count, 31);
+  assert.ok(p.all.some((r) => r[0] === 'billa'));
+  assert.ok(p.all.length <= 21);
+});
+
 test('adding an entry trims it and skips blanks and duplicates', () => {
   assert.deepEqual(addEntry(['Пиле'], '  пиле '), ['Пиле']);
   assert.deepEqual(addEntry([], '   '), []);

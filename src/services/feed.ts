@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import bundled from '@/data/bundled-feed.json';
 import { DEFAULT_FEED_URL } from '@/constants/links';
+import { fetchWithTimeout } from '@/services/http';
 import type { CityPrices, FeedIndex, ProductList, StoreList } from '@/types';
 import { formatDate, t } from '@/i18n';
 
@@ -19,20 +20,42 @@ const BUNDLED = bundled as unknown as Bundled;
 export type FeedSource = 'live' | 'cache' | 'bundled';
 
 async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: { 'Cache-Control': 'no-cache' } });
+  const res = await fetchWithTimeout(url, { headers: { 'Cache-Control': 'no-cache' } });
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res.json() as Promise<T>;
 }
 
-async function cached<T>(key: string, load: () => Promise<T>): Promise<{ data: T; source: FeedSource } | null> {
+/**
+ * Downloads `load`, keeping a copy for offline use. A storage error (full disk, oversized row)
+ * never throws away fresh data and never fails the call: it just means no offline copy.
+ * `fits` rejects a cached copy that is for something else (e.g. another town).
+ */
+async function cached<T>(key: string, load: () => Promise<T>, fits: (d: T) => boolean = () => true): Promise<{ data: T; source: FeedSource } | null> {
+  let data: T;
   try {
-    const data = await load();
-    await AsyncStorage.setItem(key, JSON.stringify(data));
-    return { data, source: 'live' };
+    data = await load();
   } catch {
-    const raw = await AsyncStorage.getItem(key);
-    return raw ? { data: JSON.parse(raw) as T, source: 'cache' } : null;
+    try {
+      const raw = await AsyncStorage.getItem(key);
+      const old = raw ? (JSON.parse(raw) as T) : null;
+      return old != null && fits(old) ? { data: old, source: 'cache' } : null;
+    } catch {
+      return null;
+    }
   }
+  AsyncStorage.setItem(key, JSON.stringify(data)).catch(() => {});
+  return { data, source: 'live' };
+}
+
+/** Session memo for a download: failures and empty results aren't kept, so the next call retries. */
+function remember<T>(memo: Map<string, Promise<T | null>>, key: string, load: () => Promise<T | null>): Promise<T | null> {
+  let p = memo.get(key);
+  if (!p) {
+    p = load().catch(() => null);
+    memo.set(key, p);
+    p.then((v) => { if (v == null && memo.get(key) === p) memo.delete(key); });
+  }
+  return p;
 }
 
 export async function loadIndex(): Promise<{ data: FeedIndex; source: FeedSource }> {
@@ -53,32 +76,30 @@ export async function loadCity(ekatte: string): Promise<{ data: CityPrices; sour
 }
 
 /** Fetched once per app session per town; the cached copy is used offline. */
-const productLists = new Map<string, Promise<ProductList | null>>();
+const downloads = new Map<string, Promise<unknown>>();
 
-/** A town's full food product list (for Favourites). Only with the online feed: it isn't bundled. */
+/**
+ * A town's full food product list (for Favourites). Only with the online feed: it isn't bundled.
+ * One offline copy, for the last town opened: big towns' lists are a few hundred KB each.
+ */
 export function loadProducts(ekatte: string): Promise<ProductList | null> {
   if (!FEED_URL) return Promise.resolve(null);
-  let p = productLists.get(ekatte);
-  if (!p) {
-    p = cached(`feed:products:${ekatte}`, () => getJson<ProductList>(`${FEED_URL}/products/${ekatte}.json`)).then((r) => r?.data ?? null);
-    productLists.set(ekatte, p);
-  }
-  return p;
+  return remember(downloads as Map<string, Promise<ProductList | null>>, `products:${ekatte}`, () =>
+    cached('feed:products', () => getJson<ProductList>(`${FEED_URL}/products/${ekatte}.json`), (d) => d.ekatte === ekatte).then((r) => r?.data ?? null),
+  );
 }
-
-let storeList: Promise<StoreList | null> | null = null;
 
 /** Every supported-chain supermarket in Bulgaria (from OpenStreetMap, rebuilt daily). Once per session. */
 export function loadStoreList(): Promise<StoreList | null> {
   if (!FEED_URL) return Promise.resolve(null);
-  storeList ??= cached('feed:stores', () => getJson<StoreList>(`${FEED_URL}/stores.json`)).then((r) => r?.data ?? null);
-  return storeList;
+  return remember(downloads as Map<string, Promise<StoreList | null>>, 'stores', () =>
+    cached('feed:stores', () => getJson<StoreList>(`${FEED_URL}/stores.json`), (d) => Array.isArray(d.stores)).then((r) => r?.data ?? null),
+  );
 }
 
 /** "Refresh": download the store and product lists again. */
 export function forgetDownloads() {
-  storeList = null;
-  productLists.clear();
+  downloads.clear();
 }
 
 export const bundledCityIds = () => Object.keys(BUNDLED.bundled);

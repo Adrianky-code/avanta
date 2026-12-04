@@ -66,7 +66,11 @@ export function recommend(
   chains: ChainId[],
   opts: { dislikes: string[]; stores: Store[]; travel: Travel; extraStoreCost: number },
 ): Recommendation | null {
-  const usable = chains.filter((c) => city.prices[c]);
+  const priced = chains.filter((c) => city.prices[c]);
+  // `stores` holds the shops within the user's search radius: once they're known, a chain with none
+  // nearby isn't suggested (no "Kaufland" 6 km away when the radius is 2 km). Unknown: all chains.
+  const nearby = priced.filter((c) => opts.stores.some((s) => s.chain === c));
+  const usable = opts.stores.length && nearby.length ? nearby : priced;
   if (!usable.length || !lines.length) return null;
   const MISSING_PENALTY = 15;
   const rank = (p: Plan) => p.practicalTotal + p.missing * MISSING_PENALTY;

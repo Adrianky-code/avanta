@@ -8,6 +8,7 @@ import { CHAINS } from '@/data/catalog';
 import { addEntry, priceEntry, type EntryPrices } from '@/engine/favourites';
 import { formatEuro } from '@/engine/pricing';
 import { loadProducts } from '@/services/feed';
+import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import type { ChainId, CityPrices, Offer, ProductRow, Profile } from '@/types';
 import { getLang, nameOf, t } from '@/i18n';
@@ -15,7 +16,7 @@ import { getLang, nameOf, t } from '@/i18n';
 const unitLabel = (u: 'kg' | 'l' | 'pc') => (getLang() === 'bg' ? { kg: 'кг', l: 'л', pc: 'бр.' } : { kg: 'kg', l: 'l', pc: 'pc' })[u];
 
 /** A product row as an Offer, so promo badges work the same as elsewhere. */
-const asOffer = (r: ProductRow): Offer => ({ n: r[2], p: r[3], ...(r[4] != null && { pp: r[4] }), ...(r[5] && { pe: r[5] }) });
+const asOffer = (r: ProductRow): Offer => ({ n: r[2], p: r[3], ...(r[4] != null && { pp: r[4] }), ...(r[5] && { pe: r[5] }), ...(r[6] && { pb: 1 as const }) });
 
 function ProductLine({ row, showChain = true }: { row: ProductRow; showChain?: boolean }) {
   const offer = asOffer(row);
@@ -59,13 +60,16 @@ function Prices({ prices }: { prices: EntryPrices }) {
       </View>
     );
   }
-  const more = prices.all.length > prices.best.length;
+  const more = prices.count > prices.best.length;
+  const moreLabel = prices.count > prices.all.length
+    ? t('Show the {n} cheapest of {total}', { n: prices.all.length, total: prices.count })
+    : t('Show all {n} matches', { n: prices.count });
   return (
     <View style={{ gap: Spacing.xs }}>
       {(open ? prices.all : prices.best).map((r, i) => <ProductLine key={`${r[0]}-${r[2]}-${i}`} row={r} />)}
       {more ? (
         <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}>
-          <Text style={styles.link}>{open ? t('Show the cheapest per store') : t('Show all {n} matches', { n: prices.all.length })}</Text>
+          <Text style={styles.link}>{open ? t('Show the cheapest per store') : moreLabel}</Text>
         </Pressable>
       ) : null}
     </View>
@@ -125,8 +129,11 @@ function EntryList({ field, title, hint, city, chains, rows }: {
 }
 
 /** Favourites and most bought: typed by the user, priced at their stores, and they steer the menu. */
-export function Favourites({ city, chains }: { city: CityPrices | null; chains: ChainId[] }) {
+export function Favourites({ city }: { city: CityPrices | null }) {
   const { profile } = useProfile();
+  const { refreshes } = useData();
+  // the user's chains, even while city prices are still loading (rows only exist for chains in town)
+  const chains = profile.chains;
   const ekatte = profile.city?.ekatte;
   const [products, setProducts] = useState<{ ekatte: string; rows: ProductRow[] } | null>(null);
 
@@ -135,7 +142,7 @@ export function Favourites({ city, chains }: { city: CityPrices | null; chains: 
     let live = true;
     loadProducts(ekatte).then((p) => live && p && setProducts({ ekatte, rows: p.rows }));
     return () => { live = false; };
-  }, [ekatte]);
+  }, [ekatte, refreshes]);
   const rows = products && products.ekatte === ekatte ? products.rows : null;
 
   return (

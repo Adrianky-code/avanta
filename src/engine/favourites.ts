@@ -20,12 +20,22 @@ const covers = (words: string[], name: string[]) => words.length > 0 && words.ev
 
 export const effective = (r: ProductRow) => r[4] ?? r[3];
 
+/** Each product list's names split into words once, not on every entry and every render. */
+const rowWords = new WeakMap<ProductRow[], string[][]>();
+function wordsOf(rows: ProductRow[]) {
+  let w = rowWords.get(rows);
+  if (!w) rowWords.set(rows, (w = rows.map((r) => entryWords(r[2]))));
+  return w;
+}
+
 /** Products whose name contains every word of the entry, at the chosen chains, cheapest first. */
 export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId[], cats?: Set<number>): ProductRow[] {
   const words = entryWords(entry);
   if (!words.length) return [];
+  const names = wordsOf(rows);
+  const wanted = new Set(chains);
   return rows
-    .filter((r) => chains.includes(r[0]) && (!cats || cats.has(r[1])) && covers(words, entryWords(r[2])))
+    .filter((r, i) => wanted.has(r[0]) && (!cats || cats.has(r[1])) && covers(words, names[i]))
     .sort((a, b) => effective(a) - effective(b));
 }
 
@@ -59,8 +69,11 @@ function dropStrays(matches: ProductRow[]): ProductRow[] {
 }
 
 export type EntryPrices =
-  /** Exact products: the cheapest per chain (cheapest chain first) and up to 20 matches. */
-  | { kind: 'products'; best: ProductRow[]; all: ProductRow[]; item: CatalogItem | null }
+  /**
+   * Exact products: the cheapest per chain (cheapest chain first); `all` is the 20 cheapest plus
+   * every chain's best, cheapest first; `count` is every match.
+   */
+  | { kind: 'products'; best: ProductRow[]; all: ProductRow[]; count: number; item: CatalogItem | null }
   /** No product list or no match: the cheapest product of the same food type, per chain. */
   | { kind: 'type'; item: CatalogItem; best: ChainBest[] }
   | { kind: 'none' };
@@ -74,7 +87,9 @@ export function priceEntry(entry: string, rows: ProductRow[] | null, city: CityP
   if (matches.length) {
     const seen = new Set<ChainId>();
     const best = matches.filter((r) => !seen.has(r[0]) && seen.add(r[0]));
-    return { kind: 'products', best, all: matches.slice(0, 20), item: foodTypeOf(entry, matches) };
+    const top = matches.slice(0, 20);
+    const all = [...top, ...best.filter((r) => !top.includes(r))];
+    return { kind: 'products', best, all, count: matches.length, item: foodTypeOf(entry, matches) };
   }
   const item = foodTypeOf(entry, []);
   const best = item && city ? bestPerChain(city, chains, item) : [];

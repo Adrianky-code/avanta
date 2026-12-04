@@ -29,6 +29,8 @@ type Ctx = {
   toggleChecked: (id: string) => void;
   clearChecked: () => void;
   refresh: () => void;
+  /** Goes up on every refresh, for views that download more data. */
+  refreshes: number;
   /** Start a fresh 7-day plan from today: clears swaps and ticks. */
   startNewWeek: () => void;
 };
@@ -163,7 +165,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   return (
     <DataContext.Provider
-      value={{ index, city, citySource, stores, storesError, loading, error, plan, unitCost, drops, recommendation, checked, toggleChecked, clearChecked, refresh, startNewWeek }}>
+      value={{ index, city, citySource, stores, storesError, loading, error, plan, unitCost, drops, recommendation, checked, toggleChecked, clearChecked, refresh, refreshes: nonce, startNewWeek }}>
       {children}
     </DataContext.Provider>
   );

@@ -188,3 +188,13 @@ test('a favourite the user excluded stays out of the menu', () => {
     if (m.recipe) assert.ok(!plan.facts[m.recipe.id].ingredients.some((i) => i.item.animal === 'meat'), m.recipe.id);
   }
 });
+
+test('only chains with a store inside the search radius are recommended, once stores are known', () => {
+  const plan = planWeek(base, sofia, base.chains);
+  const lidlOnly = [{ id: 'n1', chain: 'lidl' as const, name: 'Lidl', lat: 0, lon: 0, distanceKm: 0.7 }];
+  const rec = recommend(plan.lines, sofia, base.chains, { dislikes: [], stores: lidlOnly, travel: 'walk', extraStoreCost: 3 })!;
+  assert.deepEqual(rec.best.chains, ['lidl']);
+  // stores not loaded (offline, no location): every chain in town can be suggested
+  const any = recommend(plan.lines, sofia, base.chains, { dislikes: [], stores: [], travel: 'walk', extraStoreCost: 3 })!;
+  assert.ok(any.best.chains.length >= 1);
+});

@@ -35,10 +35,11 @@ jobs:
       - name: Store list from OpenStreetMap
         continue-on-error: true
         run: |
+          sudo apt-get update -qq
           sudo apt-get install -y -qq osmium-tool
           curl -sSfL -o /tmp/bg.osm.pbf https://download.geofabrik.de/europe/bulgaria-latest.osm.pbf
           osmium tags-filter /tmp/bg.osm.pbf nwr/shop=supermarket,convenience -o /tmp/shops.osm.pbf
-          osmium export /tmp/shops.osm.pbf -f geojsonseq --add-unique-id=type_id -o /tmp/shops.geojsonseq
+          osmium export /tmp/shops.osm.pbf -f geojsonseq --geometry-types=point,polygon --add-unique-id=type_id -o /tmp/shops.geojsonseq
           node scripts/build-stores.mjs /tmp/shops.geojsonseq /tmp/feed/stores.json
       - name: Keep the last store list if today's failed
         run: |
