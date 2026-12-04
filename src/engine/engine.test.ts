@@ -12,7 +12,7 @@ import { recommend } from './optimize';
 import { candidatesFor, dayNutrition, planWeek, todayIndex } from './planner';
 import { priceAt } from './pricing';
 
-const sofia = (feed as unknown as { bundled: Record<string, CityPrices> }).bundled['68134'];
+const sofia = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['68134']) as CityPrices;
 
 const base: Profile = {
   onboarded: true,

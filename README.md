@@ -37,7 +37,7 @@ npm test                # engine tests on real Sofia price data
 npx tsc --noEmit        # typecheck
 ```
 
-The app works offline from a bundled snapshot (Sofia, Plovdiv, Varna, Burgas, 3 Dec 2026). For live prices in every city, publish the daily feed (below) and set:
+The app works offline with prices for all 112 towns built in (3 Dec 2026; each town is read only when opened, so startup stays fast). For fresh prices every day, publish the daily feed (below) and set:
 
 ```bash
 EXPO_PUBLIC_PRICE_FEED_URL=https://raw.githubusercontent.com/<owner>/<repo>/price-feed
@@ -83,7 +83,7 @@ Both stores ask for a privacy policy URL. Use [PRIVACY.md](PRIVACY.md) (Bulgaria
 ```bash
 npm run build:feed -- --out feed                       # latest day
 npm run build:feed -- --date 2026-12-02 --out feed     # a given day
-npm run build:feed -- --out feed --bundle 68134,56784,10135,07079   # also refresh the bundled snapshot
+npm run build:feed -- --out feed --bundle all   # also refresh the prices built into the app
 ```
 
 ### Promo end dates

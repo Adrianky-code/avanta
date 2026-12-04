@@ -48,7 +48,7 @@ test('history runs from the first purchase week and flags weeks over budget', ()
 });
 
 test('shop estimate uses the recommended store and saves vs the average store', () => {
-  const sofia = (feed as unknown as { bundled: Record<string, CityPrices> }).bundled['68134'];
+  const sofia = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['68134']) as CityPrices;
   const profile: Profile = {
     onboarded: true, budget: { period: 'week', amount: 50 }, household: 1, radiusKm: 5,
     chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'], appliances: ['airfryer', 'stove_electric'],

@@ -9,7 +9,7 @@ import { cheaperSwaps, cookWithWhatYouHave, directionsUrl, priceDrops, snapshot,
 import { recommend } from './optimize';
 import { planWeek, servingCost } from './planner';
 
-const sofia = (feed as unknown as { bundled: Record<string, CityPrices> }).bundled['68134'];
+const sofia = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['68134']) as CityPrices;
 const base: Profile = {
   onboarded: true, budget: { period: 'week', amount: 80 }, household: 2, radiusKm: 5,
   chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'], appliances: ['airfryer', 'stove_electric', 'oven'],

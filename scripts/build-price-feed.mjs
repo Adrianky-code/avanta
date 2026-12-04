@@ -14,7 +14,7 @@
  *   node scripts/build-price-feed.mjs                 # latest day listed on the site
  *   node scripts/build-price-feed.mjs --date 2026-12-02
  *   node scripts/build-price-feed.mjs --zip ./local.zip --out ./feed
- *   node scripts/build-price-feed.mjs --bundle 68134,56784,10135,07079   # also write src/data/bundled-feed.json
+ *   node scripts/build-price-feed.mjs --bundle all   # also write src/data/bundled-feed.json (or a list: --bundle 68134,56784)
  *   node scripts/build-price-feed.mjs --promos promos.json   # add promo end dates (scripts/collect-promos.mjs)
  *
  * With --promos, promo offers get `pe` (last day of the promotion, YYYY-MM-DD) when a promotion
@@ -273,7 +273,8 @@ async function main() {
   mkdirSync(join(OUT, 'cities'), { recursive: true });
 
   const index = [];
-  const bundleIds = new Set(String(args.bundle ?? '').split(',').filter(Boolean));
+  const bundleAll = args.bundle === 'all';
+  const bundleIds = new Set(bundleAll ? [] : String(args.bundle ?? '').split(',').filter(Boolean));
   const bundle = { cities: {} };
 
   for (const [ekatte, city] of cities) {
@@ -310,7 +311,8 @@ async function main() {
     const doc = { date, ekatte, prices };
     writeFileSync(join(OUT, 'cities', `${ekatte}.json`), JSON.stringify(doc));
     index.push({ ekatte, name, chains: Object.keys(prices) });
-    if (bundleIds.has(ekatte)) bundle.cities[ekatte] = doc;
+    // each city as a JSON string: the app parses only the one it opens, so startup stays fast
+    if (bundleAll || bundleIds.has(ekatte)) bundle.cities[ekatte] = JSON.stringify(doc);
   }
 
   index.sort((a, b) => (b.chains.length - a.chains.length) || String(a.name).localeCompare(String(b.name), 'bg'));
@@ -325,7 +327,7 @@ async function main() {
   console.log(`Wrote ${index.length} cities for ${date} to ${OUT}/`);
   if (promos) console.log(`Promo end dates: ${promoStats.dated} exact, ${promoStats.brochure} from a brochure range, of ${promoStats.promo} promo offers`);
 
-  if (bundleIds.size) {
+  if (bundleAll || bundleIds.size) {
     const out = { ...indexDoc, cities: index.filter((c) => c.name), bundled: bundle.cities };
     writeFileSync('src/data/bundled-feed.json', JSON.stringify(out));
     console.log(`Wrote bundled snapshot for ${Object.keys(bundle.cities).length} cities to src/data/bundled-feed.json`);

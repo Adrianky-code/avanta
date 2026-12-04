@@ -10,7 +10,8 @@ import { formatDate, t } from '@/i18n';
  */
 const FEED_URL = process.env.EXPO_PUBLIC_PRICE_FEED_URL?.replace(/\/$/, '');
 
-type Bundled = FeedIndex & { bundled: Record<string, CityPrices> };
+/** Each bundled city is a JSON string, parsed when that city is opened. */
+type Bundled = FeedIndex & { bundled: Record<string, string> };
 const BUNDLED = bundled as unknown as Bundled;
 
 export type FeedSource = 'live' | 'cache' | 'bundled';
@@ -46,7 +47,7 @@ export async function loadCity(ekatte: string): Promise<{ data: CityPrices; sour
     if (r) return r;
   }
   const b = BUNDLED.bundled[ekatte];
-  return b ? { data: b, source: 'bundled' } : null;
+  return b ? { data: JSON.parse(b) as CityPrices, source: 'bundled' } : null;
 }
 
 export const bundledCityIds = () => Object.keys(BUNDLED.bundled);
