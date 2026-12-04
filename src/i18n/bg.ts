@@ -344,7 +344,7 @@ export const BG: Record<string, string> = {
   "extra store worth {amount}": "втори магазин при поне {amount}",
   "About the prices": "За цените",
   "Supermarkets with large turnover must report their prices every day to the Consumer Protection Commission (КЗП). Avanta uses that open data from kolkostruva.bg.": "Големите търговски вериги са длъжни всеки ден да подават цените си към Комисията за защита на потребителите (КЗП). Avanta използва тези отворени данни от kolkostruva.bg.",
-  "Last report: {date}.": "Последен отчет: {date}.",
+  "Last report: {date}.": "Последен отчет: {date}",
   "Prices can differ from the shelf. Promo end dates come from the chains’ own websites, where they publish them.": "Цените може да се различават от тези на рафта. Сроковете на промоциите идват от сайтовете на веригите, когато ги публикуват.",
   "Refresh prices & stores": "Обнови цените и магазините",
   "Privacy policy": "Политика за поверителност",
