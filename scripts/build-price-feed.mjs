@@ -35,6 +35,8 @@ const CHAINS = {
   billa: { name: 'BILLA', file: /^Билла/ },
   tmarket: { name: 'T MARKET', file: /^T Market/i },
   fantastico: { name: 'Fantastico', file: /^ФАНТАСТИКО/ },
+  burlex: { name: 'Бурлекс (CBA)', file: /^Бурлекс/ },
+  kam: { name: 'KAM', file: /^KAM \(/ },
 };
 
 /** Food categories only (KZP codes 1–73; 74+ are alcohol, tobacco, household). */

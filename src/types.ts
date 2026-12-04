@@ -1,4 +1,4 @@
-export type ChainId = 'lidl' | 'kaufland' | 'billa' | 'tmarket' | 'fantastico';
+export type ChainId = 'lidl' | 'kaufland' | 'billa' | 'tmarket' | 'fantastico' | 'burlex' | 'kam';
 export type Unit = 'kg' | 'l' | 'pc';
 
 export type Appliance =

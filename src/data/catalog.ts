@@ -7,6 +7,10 @@ export const CHAINS: Record<ChainId, { name: string; color: string; match: RegEx
   billa: { name: 'BILLA', color: '#D4A900', match: /billa|билла/i },
   tmarket: { name: 'T MARKET', color: '#E2001A', match: /t[\s-]?market|т[\s-]?маркет/i },
   fantastico: { name: 'Fantastico', color: '#1D7A3E', match: /fantastico|фантастико/i },
+  // Бурлекс is the CBA group's chain that reports to КЗП; other CBA shops don't, so only Бурлекс matches
+  burlex: { name: 'Бурлекс (CBA)', color: '#E87722', match: /бурлекс|burle[kx]s?/i },
+  // \b doesn't work next to Cyrillic letters, so spell out the word edges
+  kam: { name: 'KAM', color: '#6A3D9A', match: /(^|[^a-zа-я])(kam|кам)([^a-zа-я]|$)/i },
 };
 export const CHAIN_IDS = Object.keys(CHAINS) as ChainId[];
 

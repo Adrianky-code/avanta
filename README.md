@@ -6,7 +6,7 @@
 
 Large retailers in Bulgaria must report their prices to the Consumer Protection Commission (КЗП) every day. КЗП publishes the reports as open data at [kolkostruva.bg/opendata](https://kolkostruva.bg/opendata): one ZIP per day, with a CSV per retailer (settlement EKATTE code, store, product, official category, price, promo price).
 
-Avanta uses the reports from **Lidl, Kaufland, BILLA, T MARKET and Fantastico**, which cover 112 towns. The official categories (e.g. 16 = chicken breast, 31 = eggs, 61 = potatoes) are the same for every chain, so the app compares like with like without guessing which products match.
+Avanta uses the reports from **Lidl, Kaufland, BILLA, T MARKET, Fantastico, Бурлекс (the CBA group chain that reports to КЗП) and KAM**, which cover 115 towns. The official categories (e.g. 16 = chicken breast, 31 = eggs, 61 = potatoes) are the same for every chain, so the app compares like with like without guessing which products match.
 
 Store locations come from OpenStreetMap (Overpass API).
 

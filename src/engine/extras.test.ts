@@ -100,3 +100,15 @@ test('promo end labels', async () => {
   assert.equal(promoEndsSoon({ ...o, pe: '2026-12-05' }, now), true);
   assert.equal(promoEndsSoon({ ...o, pe: '2026-12-07' }, now), false);
 });
+
+test('new chains are found by name, and old profiles get them', async () => {
+  const { chainOf } = await import('@/services/stores');
+  const { migrateProfile } = await import('@/state/profile');
+  assert.equal(chainOf({ name: 'Бурлекс Хали' }), 'burlex');
+  assert.equal(chainOf({ name: 'KAM Market' }), 'kam');
+  assert.equal(chainOf({ name: 'Магазин КАМ' }), 'kam');
+  assert.equal(chainOf({ name: 'Камелия' }), null);
+  assert.equal(chainOf({ name: 'CBA Сладур' }), null);
+  assert.deepEqual(migrateProfile({ chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'] }).chains.slice(-2), ['burlex', 'kam']);
+  assert.deepEqual(migrateProfile({ chains: ['lidl'] }).chains, ['lidl']);
+});

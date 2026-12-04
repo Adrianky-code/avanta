@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import type { Profile } from '@/types';
+import type { ChainId, Profile } from '@/types';
 
 const KEY = 'avanta:profile:v1';
 
@@ -10,7 +10,7 @@ export const DEFAULT_PROFILE: Profile = {
   budget: { period: 'week', amount: 60 },
   household: 1,
   radiusKm: 5,
-  chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'],
+  chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico', 'burlex', 'kam'],
   appliances: ['stove_electric', 'fridge'],
   diet: 'omnivore',
   avoid: [],
@@ -33,13 +33,22 @@ type Ctx = {
 
 const ProfileContext = createContext<Ctx | null>(null);
 
+/** Chains added after the first release: switched on for anyone who had every original chain on. */
+const ORIGINAL_CHAINS: ChainId[] = ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'];
+const ADDED_CHAINS: ChainId[] = ['burlex', 'kam'];
+export function migrateProfile(saved: Partial<Profile>): Profile {
+  const p = { ...DEFAULT_PROFILE, ...saved };
+  if (ORIGINAL_CHAINS.every((c) => p.chains.includes(c))) p.chains = [...new Set([...p.chains, ...ADDED_CHAINS])];
+  return p;
+}
+
 export function ProfileProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(KEY)
-      .then((raw) => raw && setProfile({ ...DEFAULT_PROFILE, ...JSON.parse(raw) }))
+      .then((raw) => raw && setProfile(migrateProfile(JSON.parse(raw))))
       .finally(() => setReady(true));
   }, []);
 
