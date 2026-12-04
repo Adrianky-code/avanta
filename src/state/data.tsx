@@ -43,7 +43,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [citySource, setCitySource] = useState<FeedSource | null>(null);
   const [stores, setStores] = useState<Store[]>([]);
   const [storesError, setStoresError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
+  /** Which city load (city + refresh count) has finished; loading until it matches. */
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [checked, setChecked] = useState<Record<string, boolean>>({});
   const [nonce, setNonce] = useState(0);
@@ -57,10 +58,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [nonce]);
 
   const ekatte = profile.city?.ekatte;
+  const cityKey = ekatte ? `${ekatte}#${nonce}` : null;
+  const loading = cityKey !== null && loadedFor !== cityKey;
   useEffect(() => {
-    if (!ekatte) { setLoading(false); return; }
+    if (!ekatte || !cityKey) return;
     let live = true;
-    setLoading(true);
     loadCity(ekatte)
       .then((r) => {
         if (!live) return;
@@ -70,9 +72,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
         setCitySource(r.source);
       })
       .catch(() => live && setError(t('Could not load prices')))
-      .finally(() => live && setLoading(false));
+      .finally(() => live && setLoadedFor(cityKey));
     return () => { live = false; };
-  }, [ekatte, nonce]);
+  }, [ekatte, cityKey]);
 
   const lat = profile.location?.lat;
   const lon = profile.location?.lon;

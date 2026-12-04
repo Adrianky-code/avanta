@@ -53,7 +53,14 @@ All routes are bundled into one script and paths are relative. In the browser th
 
 ## Release builds
 
-The app id is `app.avanta.grocery` and the icons and splash in `assets/images` are final. To make installable builds you need a free Expo account:
+The app id is `app.avanta.grocery` and the icons and splash in `assets/images` are final. Store setup that is already done:
+
+- `eas.json`: `preview` makes an installable Android APK, `production` makes store builds (build numbers go up automatically); both point the app at the daily price feed
+- iPhone only (no iPad screenshots needed), export-compliance answer set (no custom encryption)
+- one permission: location while the app is open, with the reason in Bulgarian and English (`locales/`); no "always" location, motion or storage permissions
+- App Store listing in `store.config.json`, Google Play texts in Bulgarian and English, privacy labels and data-safety answers in [STORE_LISTING.md](STORE_LISTING.md)
+
+To make installable builds you need a free Expo account:
 
 ```bash
 npx eas-cli@latest login

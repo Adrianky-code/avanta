@@ -1,0 +1,48 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "copyright": "2026 Avanta",
+    "categories": [
+      "FOOD_AND_DRINK",
+      "SHOPPING"
+    ],
+    "info": {
+      "en-US": {
+        "title": "Avanta: Smart Grocery Budget",
+        "subtitle": "Meal plan, list, local prices",
+        "description": "Avanta plans a week of meals within your budget, builds the shopping list and shows which nearby supermarket in Bulgaria is cheapest for it.\n\nWHAT IT DOES\n• A weekly menu that fits your budget, household, kitchen, diet and allergies\n• A shopping list split by store, with directions\n• Price comparison across Lidl, Kaufland, BILLA, T MARKET and Fantastico in your town\n• Promotions and when they end\n• Cheaper swaps and price drops\n• \"Cook with what you have\"\n• Weekly and monthly spending reports\n\nTHE PRICES\nLarge chains report their prices every day to Bulgaria's Consumer Protection Commission. Avanta uses that official open data (kolkostruva.bg). Shelf prices can differ.\n\nPRIVACY\nNo sign-up, ads or tracking. Your budget, allergies and list stay on your phone.",
+        "keywords": [
+          "grocery",
+          "prices",
+          "supermarket",
+          "budget",
+          "meal plan",
+          "shopping list",
+          "Bulgaria",
+          "promotions",
+          "recipes",
+          "deals"
+        ],
+        "privacyPolicyUrl": "https://github.com/Adrianky-code/avanta/blob/main/PRIVACY.md",
+        "supportUrl": "https://github.com/Adrianky-code/avanta/issues"
+      }
+    },
+    "advisory": {
+      "alcoholTobaccoOrDrugUseOrReferences": "NONE",
+      "gamblingSimulated": "NONE",
+      "medicalOrTreatmentInformation": "NONE",
+      "profanityOrCrudeHumor": "NONE",
+      "sexualContentGraphicAndNudity": "NONE",
+      "sexualContentOrNudity": "NONE",
+      "horrorOrFearThemes": "NONE",
+      "matureOrSuggestiveThemes": "NONE",
+      "violenceCartoonOrFantasy": "NONE",
+      "violenceRealistic": "NONE",
+      "violenceRealisticProlongedGraphicOrSadistic": "NONE",
+      "contests": "NONE",
+      "gambling": false,
+      "unrestrictedWebAccess": false,
+      "seventeenPlus": false
+    }
+  }
+}
