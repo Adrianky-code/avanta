@@ -1,6 +1,6 @@
 import type { CatalogItem } from '@/data/catalog';
 import type { ChainId, CityPrices, Offer } from '@/types';
-import { getLang } from '@/i18n';
+import { formatDate, getLang, t } from '@/i18n';
 
 export type PricedItem = {
   chain: ChainId;
@@ -15,6 +15,28 @@ export type PricedItem = {
 };
 
 export const effectivePrice = (o: Offer) => o.pp ?? o.p;
+
+const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** When a promo price ends, for a badge ("Ends tomorrow", "Until Sun, 7 Dec"). Null when unknown. */
+export function promoEndLabel(o: Offer, now = new Date()) {
+  if (o.pp == null || !o.pe) return null;
+  const [y, m, d] = o.pe.split('-').map(Number);
+  const end = new Date(y, m - 1, d);
+  const days = Math.round((end.getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86_400_000);
+  if (days < 0) return t('Promo may have ended');
+  if (days === 0) return t('Ends today');
+  if (days === 1) return t('Ends tomorrow');
+  const date = formatDate(end, { weekday: 'short', day: 'numeric', month: 'short' });
+  return o.pb ? t('Brochure until {date}', { date }) : t('Until {date}', { date });
+}
+
+/** True when a promo ends today or tomorrow, so the badge can stand out. */
+export const promoEndsSoon = (o: Offer, now = new Date()) => {
+  if (o.pp == null || !o.pe) return false;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+  return o.pe >= isoDay(now) && o.pe <= isoDay(tomorrow);
+};
 
 const normalize = (s: string) => s.toLowerCase().normalize('NFKD');
 

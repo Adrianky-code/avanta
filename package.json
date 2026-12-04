@@ -42,7 +42,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "tsx --test src/**/*.test.ts",
+    "test": "tsx --test src/**/*.test.ts scripts/*.test.mjs",
     "build:feed": "node scripts/build-price-feed.mjs",
     "build:web-demo": "node scripts/build-web-demo.mjs"
   },

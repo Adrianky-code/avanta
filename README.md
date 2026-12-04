@@ -77,12 +77,34 @@ npm run build:feed -- --date 2026-12-02 --out feed     # a given day
 npm run build:feed -- --out feed --bundle 68134,56784,10135,07079   # also refresh the bundled snapshot
 ```
 
-`.github/workflows/price-feed.yml` runs it every morning and publishes the result to the `price-feed` branch. The repository must be public for `raw.githubusercontent.com` to serve it; otherwise host the folder anywhere static (GitHub Pages, Cloudflare R2, Supabase Storage).
+### Promo end dates
+
+The КЗП data has promo prices but not when they end. `scripts/collect-promos.mjs` reads the dates from the chains' public offer pages:
+
+| Chain | Source | What you get |
+|---|---|---|
+| Kaufland | /aktualni-predlozheniya/oferti.html | exact dates for each offer |
+| Lidl | offer lists linked from the home page | exact store dates for each product |
+| BILLA | /promocii | the weekly brochure's dates ("Brochure until…") |
+| T MARKET | not collected | its robots.txt disallows the offer pages |
+| Fantastico | not collected | the site refuses automated requests |
+
+The collector follows robots.txt, waits 3 seconds between requests, identifies itself, and fetches only those pages, once a day. `build-price-feed.mjs --promos promos.json` then matches each КЗП promo to a collected one: same chain, same promo price, similar product name, and running on the report date. A match adds `pe` (last day) to the offer. On the 3 Dec 2026 data, 1,283 promo offers got an exact date and 1,723 BILLA offers got the brochure date, out of 6,573.
+
+```bash
+node scripts/collect-promos.mjs --out promos.json
+npm run build:feed -- --out feed --promos promos.json
+```
+
+Behind a proxy, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
+
+`.github/workflows/price-feed.yml` collects promo dates and builds the feed every morning and publishes the result to the `price-feed` branch. The repository must be public for `raw.githubusercontent.com` to serve it; otherwise host the folder anywhere static (GitHub Pages, Cloudflare R2, Supabase Storage).
 
 ## Code map
 
 ```
 scripts/build-price-feed.mjs   КЗП open data → compact JSON feed
+scripts/collect-promos.mjs     promo end dates from the chains' offer pages
 src/data/catalog.ts            foods ↔ КЗП categories, tags, allergens, nutrition, chains
 src/data/recipes.ts            recipes: ingredients per serving, appliances, steps
 src/engine/                    pricing, meal planner → shopping list, store optimizer, budget,
@@ -96,7 +118,7 @@ src/app/                       Expo Router routes (tabs + onboarding)
 
 ## Known limits
 
-- Prices are what the chains report to КЗП. Shelf prices can differ, and promo end dates aren't in the data.
+- Prices are what the chains report to КЗП. Shelf prices can differ. Promo end dates exist only where a chain publishes them (Kaufland, Lidl, BILLA brochure), and a name match can occasionally pick the wrong product.
 - Prices are per chain per town. Within a town, chains price almost identically in every store (checked on Sofia data), but small differences are possible.
 - Some retailers leave the pack size out of product names. Avanta then assumes the usual size for that category and labels it.
 - Spending is stored only on the phone. There are no accounts or sync yet, so it's lost if the app is deleted.

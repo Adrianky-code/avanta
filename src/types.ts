@@ -62,6 +62,8 @@ export type Offer = {
   u?: Unit;
   w?: 1; // sold by weight: price is per kg
   e?: 1; // pack size estimated from category
+  pe?: string; // last day of the promotion, YYYY-MM-DD (from the chain's offer pages)
+  pb?: 1; // pe is the weekly brochure's end date, not this product's
 };
 
 export type CityPrices = {

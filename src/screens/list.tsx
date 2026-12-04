@@ -16,6 +16,7 @@ import { formatKm } from '@/services/stores';
 import { usePurchases } from '@/state/purchases';
 import type { ChainId } from '@/types';
 import { nameOf, t, tn } from '@/i18n';
+import { PromoEnd } from '@/components/promo-end';
 
 function quantityText(l: PlanLine) {
   const p = l.priced!;
@@ -42,6 +43,7 @@ function Line({ l, done, onToggle, usedIn, onHave }: { l: PlanLine; done: boolea
             <Row style={{ gap: 6, flexWrap: 'wrap' }}>
               <Body muted style={{ fontSize: 13 }}>{quantityText(l)}</Body>
               {p.promo ? <Badge label={t('Promo, was {amount}', { amount: formatEuro(p.offer.p) })} /> : null}
+              <PromoEnd offer={p.offer} />
               {p.offer.e ? <Badge label={t('Pack size estimated')} tone="sage" /> : null}
             </Row>
             {usedIn?.length ? (

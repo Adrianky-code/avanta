@@ -15,8 +15,14 @@
  *   node scripts/build-price-feed.mjs --date 2026-12-02
  *   node scripts/build-price-feed.mjs --zip ./local.zip --out ./feed
  *   node scripts/build-price-feed.mjs --bundle 68134,56784,10135,07079   # also write src/data/bundled-feed.json
+ *   node scripts/build-price-feed.mjs --promos promos.json   # add promo end dates (scripts/collect-promos.mjs)
+ *
+ * With --promos, promo offers get `pe` (last day of the promotion, YYYY-MM-DD) when a promotion
+ * from the chain's own offer pages matches: same chain, same promo price, similar name, running on
+ * the report date. `pb: 1` marks an end date taken from a weekly brochure range rather than the
+ * product itself (BILLA).
  */
-import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { unzipSync, strFromU8 } from 'fflate';
 
@@ -162,8 +168,56 @@ async function loadZip() {
 const round2 = (n) => Math.round(n * 100) / 100;
 const round3 = (n) => Math.round(n * 1000) / 1000;
 
+// ---------- promo end dates ----------
+
+const STOP = new Set(['клас', 'кг', 'гр', 'бр', 'мл', 'литър', 'опаковка', 'различни', 'видове', 'вид', 'избрани', 'асорти']);
+
+/** Name words for matching: lower case, no numbers or units, compared by their first 5 letters. */
+export function nameKeys(name) {
+  return new Set(
+    name.toLowerCase().replace(/[^a-zа-я0-9]+/gi, ' ').split(' ')
+      .filter((w) => w.length >= 3 && !/\d/.test(w) && !STOP.has(w))
+      .map((w) => w.slice(0, 5)),
+  );
+}
+
+export function nameScore(a, b) {
+  const ka = nameKeys(a), kb = nameKeys(b);
+  if (!ka.size || !kb.size) return 0;
+  let common = 0;
+  for (const k of ka) if (kb.has(k)) common++;
+  return common / Math.min(ka.size, kb.size);
+}
+
+/** Returns (chain, offer) => { pe, pb? } | null for promo offers on the report date. */
+export function promoMatcher(promos, date) {
+  const byChain = new Map();
+  for (const o of promos.offers ?? []) {
+    if (o.from > date || o.to < date) continue;
+    const list = byChain.get(o.chain) ?? [];
+    list.push({ ...o, keys: nameKeys(o.name) });
+    byChain.set(o.chain, list);
+  }
+  const brochure = new Map((promos.brochures ?? []).filter((b) => b.from <= date && b.to >= date).map((b) => [b.chain, b]));
+  return (chain, offer) => {
+    if (offer.pp == null) return null;
+    let best = null, bestScore = 0.5 - 1e-9;
+    for (const p of byChain.get(chain) ?? []) {
+      if (Math.abs(p.price - offer.pp) > 0.011) continue;
+      const s = nameScore(p.name, offer.n);
+      if (s > bestScore || (s === bestScore && best && p.to < best.to)) { best = p; bestScore = s; }
+    }
+    if (best) return { pe: best.to };
+    const b = brochure.get(chain);
+    return b ? { pe: b.to, pb: 1 } : null;
+  };
+}
+
 async function main() {
   const { date, bytes } = await loadZip();
+  const promos = args.promos && existsSync(args.promos) ? JSON.parse(readFileSync(args.promos, 'utf8')) : null;
+  const promoEnd = promos ? promoMatcher(promos, date) : () => null;
+  const promoStats = { promo: 0, dated: 0, brochure: 0 };
   const files = unzipSync(bytes, {
     filter: (f) => Object.values(CHAINS).some((c) => c.file.test(f.name.split('/').pop())),
   });
@@ -238,7 +292,16 @@ async function main() {
           }))
           // rank by unit price when known, else by shelf price
           .sort((a, b) => unitPrice(a) - unitPrice(b))
-          .slice(0, OFFERS_PER_CATEGORY);
+          .slice(0, OFFERS_PER_CATEGORY)
+          .map((o) => {
+            const end = promoEnd(chain, o);
+            if (o.pp != null) {
+              promoStats.promo++;
+              if (end?.pb) promoStats.brochure++;
+              else if (end) promoStats.dated++;
+            }
+            return end ? { ...o, ...end } : o;
+          });
         prices[chain][cat] = list;
       }
     }
@@ -260,6 +323,7 @@ async function main() {
   };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(indexDoc));
   console.log(`Wrote ${index.length} cities for ${date} to ${OUT}/`);
+  if (promos) console.log(`Promo end dates: ${promoStats.dated} exact, ${promoStats.brochure} from a brochure range, of ${promoStats.promo} promo offers`);
 
   if (bundleIds.size) {
     const out = { ...indexDoc, cities: index.filter((c) => c.name), bundled: bundle.cities };
@@ -273,7 +337,9 @@ function unitPrice(o) {
   return o.q ? price / o.q : price * 1000; // unknown size sorts last
 }
 
-main().catch((e) => {
-  console.error(e);
-  process.exit(1);
-});
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((e) => {
+    console.error(e);
+    process.exit(1);
+  });
+}

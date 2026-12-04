@@ -86,3 +86,17 @@ test('cook with what you have: full matches first, at most one missing item', ()
   assert.deepEqual(missingCounts, [...missingCounts].sort((a, b) => a - b));
   assert.deepEqual(cookWithWhatYouHave(plan, []), []);
 });
+
+test('promo end labels', async () => {
+  const { promoEndLabel, promoEndsSoon } = await import('./pricing');
+  const now = new Date(2026, 11, 4, 15, 0);
+  const o = { n: 'x', p: 2, pp: 1.5 };
+  assert.equal(promoEndLabel({ ...o, pe: '2026-12-04' }, now), 'Ends today');
+  assert.equal(promoEndLabel({ ...o, pe: '2026-12-05' }, now), 'Ends tomorrow');
+  assert.equal(promoEndLabel({ ...o, pe: '2026-12-03' }, now), 'Promo may have ended');
+  assert.match(promoEndLabel({ ...o, pe: '2026-12-07' }, now)!, /^Until .*7 Dec/);
+  assert.match(promoEndLabel({ ...o, pe: '2026-12-09', pb: 1 }, now)!, /^Brochure until/);
+  assert.equal(promoEndLabel({ n: 'x', p: 2, pe: '2026-12-07' }, now), null);
+  assert.equal(promoEndsSoon({ ...o, pe: '2026-12-05' }, now), true);
+  assert.equal(promoEndsSoon({ ...o, pe: '2026-12-07' }, now), false);
+});

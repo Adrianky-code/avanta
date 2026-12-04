@@ -11,6 +11,7 @@ import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import type { ChainId, CityPrices, Offer } from '@/types';
 import { getLang, nameOf, t } from '@/i18n';
+import { PromoEnd } from '@/components/promo-end';
 
 const unitLabel = (u: 'kg' | 'l' | 'pc') => (getLang() === 'bg' ? { kg: 'кг', l: 'л', pc: 'бр.' } : { kg: 'kg', l: 'l', pc: 'pc' })[u];
 
@@ -62,7 +63,12 @@ function CompareRow({ item, rows }: { item: CatalogItem; rows: ChainBest[] }) {
               <View style={{ flex: 1 }}>
                 <Text style={styles.detailName}>{CHAINS[r.chain].name}</Text>
                 <Body muted style={{ fontSize: 13 }} >{r.offer.n}</Body>
-                {r.offer.pp != null ? <Badge label={t('Promo {price} (was {was})', { price: formatEuro(r.offer.pp), was: formatEuro(r.offer.p) })} /> : null}
+                {r.offer.pp != null ? (
+                  <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+                    <Badge label={t('Promo {price} (was {was})', { price: formatEuro(r.offer.pp), was: formatEuro(r.offer.p) })} />
+                    <PromoEnd offer={r.offer} />
+                  </Row>
+                ) : null}
               </View>
               <View style={{ alignItems: 'flex-end' }}>
                 <Text style={styles.detailPrice}>{formatEuro(effectivePrice(r.offer))}</Text>
@@ -154,6 +160,9 @@ export function Deals() {
                     {CHAINS[p.chain].name}
                     {p.label ? ` · ${p.label}` : ''}
                   </Body>
+                  <View style={{ flexDirection: 'row' }}>
+                    <PromoEnd offer={p.offer} />
+                  </View>
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 2 }}>
                   <Text style={styles.detailPrice}>{formatEuro(p.offer.pp!)}</Text>

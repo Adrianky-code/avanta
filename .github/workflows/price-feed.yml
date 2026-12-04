@@ -25,7 +25,10 @@ jobs:
         with:
           node-version: 22
       - run: npm install --no-save --no-package-lock fflate@0.8
-      - run: node scripts/build-price-feed.mjs --out /tmp/feed
+      # promo end dates from the chains' own offer pages; the feed is still built if this fails
+      - run: node scripts/collect-promos.mjs --out /tmp/promos.json
+        continue-on-error: true
+      - run: node scripts/build-price-feed.mjs --out /tmp/feed --promos /tmp/promos.json
       - name: Publish to price-feed branch
         run: |
           cd /tmp/feed
