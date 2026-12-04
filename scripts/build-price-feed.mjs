@@ -9,6 +9,8 @@
  * Output (default ./feed):
  *   feed/index.json            { date, source, generatedAt, chains, cities: [{ ekatte, name, chains }] }
  *   feed/cities/<ekatte>.json  { date, ekatte, prices: { <chain>: { <category>: Offer[] } } }
+ *   feed/products/<ekatte>.json { date, ekatte, rows: [chain, category, name, price, promoPrice|null, promoEnd|null][] }
+ *                              every food product in the town (for Favourites); not bundled into the app
  *
  * Usage:
  *   node scripts/build-price-feed.mjs                 # latest day listed on the site
@@ -215,6 +217,22 @@ export function promoMatcher(promos, date) {
   };
 }
 
+/** Every food product of a town, cheapest first within each chain and category. */
+export function productRows(cityPrices, promoEnd) {
+  const rows = [];
+  for (const chain of Object.keys(cityPrices).sort()) {
+    const cats = cityPrices[chain];
+    for (const cat of Object.keys(cats).map(Number).sort((a, b) => a - b)) {
+      const list = [...cats[cat].values()].sort((a, b) => (a.promo ?? a.price) - (b.promo ?? b.price));
+      for (const o of list) {
+        const end = o.promo != null ? promoEnd(chain, { n: o.name, p: o.price, pp: o.promo }) : null;
+        rows.push([chain, cat, o.name, o.price, o.promo, end?.pe ?? null]);
+      }
+    }
+  }
+  return rows;
+}
+
 async function main() {
   const { date, bytes } = await loadZip();
   const promos = args.promos && existsSync(args.promos) ? JSON.parse(readFileSync(args.promos, 'utf8')) : null;
@@ -273,6 +291,7 @@ async function main() {
 
   rmSync(OUT, { recursive: true, force: true });
   mkdirSync(join(OUT, 'cities'), { recursive: true });
+  mkdirSync(join(OUT, 'products'), { recursive: true });
 
   const index = [];
   const bundleAll = args.bundle === 'all';
@@ -312,6 +331,7 @@ async function main() {
     const name = votes ? [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
     const doc = { date, ekatte, prices };
     writeFileSync(join(OUT, 'cities', `${ekatte}.json`), JSON.stringify(doc));
+    writeFileSync(join(OUT, 'products', `${ekatte}.json`), JSON.stringify({ date, ekatte, rows: productRows(city.prices, promoEnd) }));
     index.push({ ekatte, name, chains: Object.keys(prices) });
     // each city as a JSON string: the app parses only the one it opens, so startup stays fast
     if (bundleAll || bundleIds.has(ekatte)) bundle.cities[ekatte] = JSON.stringify(doc);
