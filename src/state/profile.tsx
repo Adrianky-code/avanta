@@ -52,7 +52,8 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const reset = useCallback(() => {
-    AsyncStorage.multiRemove([KEY, 'avanta:checked', 'avanta:purchases:v1']);
+    // everything Avanta saved on this device: profile, list ticks, spending, cached prices
+    AsyncStorage.getAllKeys().then((keys) => AsyncStorage.multiRemove(keys.filter((k) => k.startsWith('avanta:'))));
     setProfile(DEFAULT_PROFILE);
   }, []);
 

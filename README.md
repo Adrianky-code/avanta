@@ -64,6 +64,8 @@ npx eas-cli@latest build --platform ios                          # needs an Appl
 
 Store submission (`eas submit`) needs a Google Play developer account and an Apple Developer account.
 
+Both stores ask for a privacy policy URL. Use [PRIVACY.md](PRIVACY.md) (Bulgarian and English): fill in the name, address and contact email at the top of each language first. The app links to it from Profile (`src/constants/links.ts`).
+
 ## Daily price feed
 
 `scripts/build-price-feed.mjs` downloads the latest КЗП ZIP and writes:

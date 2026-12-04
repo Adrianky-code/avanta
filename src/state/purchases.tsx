@@ -10,6 +10,8 @@ type Ctx = {
   purchases: Purchase[];
   add: (p: Omit<Purchase, 'id'>) => Purchase;
   remove: (id: string) => void;
+  /** Forget purchases in memory (storage is cleared by the profile reset). */
+  clear: () => void;
 };
 
 const PurchasesContext = createContext<Ctx | null>(null);
@@ -39,8 +41,9 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   );
 
   const remove = useCallback((id: string) => save((prev) => prev.filter((p) => p.id !== id)), [save]);
+  const clear = useCallback(() => setPurchases([]), []);
 
-  return <PurchasesContext.Provider value={{ purchases, add, remove }}>{children}</PurchasesContext.Provider>;
+  return <PurchasesContext.Provider value={{ purchases, add, remove, clear }}>{children}</PurchasesContext.Provider>;
 }
 
 export function usePurchases() {

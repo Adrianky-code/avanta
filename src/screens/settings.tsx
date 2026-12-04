@@ -1,5 +1,5 @@
 import { useState, type ComponentType } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import {
   BudgetEditor,
@@ -19,10 +19,12 @@ import { SLOT_LABEL } from '@/data/recipes';
 import { formatEuro } from '@/engine/pricing';
 import { BackButton, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
+import { PRIVACY_URL } from '@/constants/links';
 import { weeklyBudget } from '@/engine/list';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import { formatDate, getLang, t, tn } from '@/i18n';
+import { usePurchases } from '@/state/purchases';
 
 function Section({ title, summary, Editor }: { title: string; summary: string; Editor: ComponentType }) {
   const [open, setOpen] = useState(false);
@@ -47,12 +49,17 @@ function Section({ title, summary, Editor }: { title: string; summary: string; E
 }
 
 export function Settings() {
-  const { profile, reset } = useProfile();
+  const { profile, reset: resetProfile } = useProfile();
+  const { clear: clearPurchases } = usePurchases();
+  const reset = () => {
+    resetProfile();
+    clearPurchases();
+  };
   const { index, refresh } = useData();
 
   const confirmReset = () => {
     if (Platform.OS === 'web') return reset();
-    Alert.alert(t('Start over?'), t('This clears your preferences and list.'), [
+    Alert.alert(t('Start over?'), t('This deletes everything Avanta saved on this phone: preferences, list and spending.'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Start over'), style: 'destructive', onPress: reset },
     ]);
@@ -93,11 +100,12 @@ export function Settings() {
         <Body>
           {t('Supermarkets with large turnover must report their prices every day to the Consumer Protection Commission (КЗП). Avanta uses that open data from kolkostruva.bg.')}{' '}
           {index ? t('Last report: {date}.', { date: formatDate(new Date(`${index.date}T12:00:00`), { day: 'numeric', month: 'long', year: 'numeric' }) }) : ''}{' '}
-          {t('Prices can differ from the shelf, and promo dates aren’t included.')}
+          {t('Prices can differ from the shelf. Promo end dates come from the chains’ own websites, where they publish them.')}
         </Body>
         <Button label={t('Refresh prices & stores')} variant="secondary" onPress={refresh} />
       </Card>
 
+      <Button label={t('Privacy policy')} variant="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} />
       <Button label={t('Start over')} variant="ghost" onPress={confirmReset} />
     </Screen>
   );

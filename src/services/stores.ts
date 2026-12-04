@@ -31,8 +31,11 @@ type OverpassElement = {
 
 /** Supermarkets of the supported chains within `radiusKm`, nearest first. */
 export async function findStores(at: { lat: number; lon: number }, radiusKm: number): Promise<Store[]> {
-  const r = Math.round(radiusKm * 1000);
-  const query = `[out:json][timeout:25];nwr["shop"~"^(supermarket|convenience)$"](around:${r},${at.lat},${at.lon});out center tags;`;
+  // Only a rounded position (about 100 m) leaves the phone; the search circle grows to make up for it.
+  // Distances below use the exact position, on the device.
+  const r = Math.round(radiusKm * 1000) + 150;
+  const qLat = at.lat.toFixed(3), qLon = at.lon.toFixed(3);
+  const query = `[out:json][timeout:25];nwr["shop"~"^(supermarket|convenience)$"](around:${r},${qLat},${qLon});out center tags;`;
   let lastError: unknown;
   for (const url of OVERPASS) {
     try {
@@ -61,7 +64,7 @@ export async function findStores(at: { lat: number; lon: number }, radiusKm: num
           address: street || undefined,
         });
       }
-      return stores.sort((a, b) => a.distanceKm - b.distanceKm);
+      return stores.filter((s) => s.distanceKm <= radiusKm).sort((a, b) => a.distanceKm - b.distanceKm);
     } catch (e) {
       lastError = e;
     }
