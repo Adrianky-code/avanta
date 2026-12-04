@@ -166,3 +166,25 @@ test('optional ingredients are not bought on their own', () => {
     assert.ok(requiredSomewhere, l.item.id);
   }
 });
+
+const mealsUsing = (plan: ReturnType<typeof planWeek>, itemId: string) =>
+  plan.meals.filter((m) => m.recipe && m.servings && plan.facts[m.recipe.id].ingredients.some((i) => !i.optional && i.item.id === itemId)).length;
+
+test('favourites lead the menu, within the budget', () => {
+  const p: Profile = { ...base, priorities: ['balanced'] };
+  for (const [entry, id] of [['пилешки бутчета', 'chicken_legs'], ['яйца', 'eggs'], ['банани', 'bananas']]) {
+    const without = mealsUsing(planWeek(p, sofia, p.chains), id);
+    const often = planWeek({ ...p, oftenBought: [entry] }, sofia, p.chains);
+    const fav = planWeek({ ...p, favourites: [entry] }, sofia, p.chains);
+    assert.ok(mealsUsing(fav, id) > without, `${entry}: ${mealsUsing(fav, id)} vs ${without}`);
+    assert.ok(mealsUsing(fav, id) >= mealsUsing(often, id), entry);
+    assert.equal(fav.overBudget, false, entry);
+  }
+});
+
+test('a favourite the user excluded stays out of the menu', () => {
+  const plan = planWeek({ ...base, diet: 'vegetarian', favourites: ['пиле'] }, sofia, base.chains);
+  for (const m of plan.meals) {
+    if (m.recipe) assert.ok(!plan.facts[m.recipe.id].ingredients.some((i) => i.item.animal === 'meat'), m.recipe.id);
+  }
+});
