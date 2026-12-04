@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { priceDrops, snapshot, type PriceDrop, type PriceSnapshot } from '@/engine/extras';
 import { recommend } from '@/engine/optimize';
 import { isoDate, planWeek } from '@/engine/planner';
-import { loadCity, loadIndex, type FeedSource } from '@/services/feed';
+import { forgetDownloads, loadCity, loadIndex, type FeedSource } from '@/services/feed';
 import { findStores } from '@/services/stores';
 import type { CityPrices, FeedIndex, Store } from '@/types';
 
@@ -151,7 +151,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     AsyncStorage.removeItem(CHECKED_KEY);
   }, []);
 
-  const refresh = useCallback(() => setNonce((n) => n + 1), []);
+  const refresh = useCallback(() => {
+    forgetDownloads();
+    setNonce((n) => n + 1);
+  }, []);
 
   const startNewWeek = useCallback(() => {
     update({ planStart: isoDate(), mealOverrides: {} });

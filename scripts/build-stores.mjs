@@ -1,0 +1,58 @@
+#!/usr/bin/env node
+/**
+ * Builds Avanta's store list from an OpenStreetMap extract, so the phone never has to query
+ * the (overloaded) public Overpass servers and never sends its location anywhere.
+ *
+ *   osmium tags-filter bulgaria-latest.osm.pbf nwr/shop=supermarket,convenience -o shops.osm.pbf
+ *   osmium export shops.osm.pbf -f geojsonseq --add-unique-id=type_id -o shops.geojsonseq
+ *   node scripts/build-stores.mjs shops.geojsonseq feed/stores.json
+ *
+ * Output: { generatedAt, source, stores: [id, lat, lon, text, address][] }
+ * `text` is the shop's brand / name / operator; the app decides the chain with the same
+ * matchers it uses everywhere (src/data/catalog.ts). The filter here is only a loose pre-cut.
+ */
+import { readFileSync, writeFileSync } from 'node:fs';
+
+/** Loose superset of the chains in src/data/catalog.ts (the app applies the exact rules). */
+const CHAIN_HINT = /lidl|лидл|kaufland|кауфланд|billa|билла|market|маркет|fantastico|фантастико|бурлекс|burle[kx]|(^|[^a-zа-я])(kam|кам)([^a-zа-я]|$)/i;
+
+function centre(geometry) {
+  const avg = (pts) => {
+    const ring = pts.length > 1 && pts[0][0] === pts.at(-1)[0] && pts[0][1] === pts.at(-1)[1] ? pts.slice(0, -1) : pts;
+    return [ring.reduce((s, p) => s + p[0], 0) / ring.length, ring.reduce((s, p) => s + p[1], 0) / ring.length];
+  };
+  switch (geometry?.type) {
+    case 'Point': return geometry.coordinates;
+    case 'LineString': return avg(geometry.coordinates);
+    case 'Polygon': return avg(geometry.coordinates[0]);
+    case 'MultiPolygon': return avg(geometry.coordinates[0][0]);
+    default: return null;
+  }
+}
+
+const r5 = (x) => Math.round(x * 1e5) / 1e5;
+
+/** Supported-chain shops from osmium's GeoJSON text sequence (one feature per line, RS-prefixed). */
+export function storesFromGeojsonSeq(text) {
+  const out = [];
+  for (const line of text.split('\n')) {
+    const json = line.replace(/^\x1e/, '').trim();
+    if (!json) continue;
+    const f = JSON.parse(json);
+    const p = f.properties ?? {};
+    const label = [p.brand, p['brand:en'], p.name, p['name:en'], p.operator].filter(Boolean).join(' ');
+    if (!CHAIN_HINT.test(label)) continue;
+    const c = centre(f.geometry);
+    if (!c) continue;
+    const address = [p['addr:street'], p['addr:housenumber']].filter(Boolean).join(' ');
+    out.push([String(f.id ?? ''), r5(c[1]), r5(c[0]), label, address]);
+  }
+  return out;
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [input, output] = process.argv.slice(2);
+  const stores = storesFromGeojsonSeq(readFileSync(input, 'utf8'));
+  writeFileSync(output, JSON.stringify({ generatedAt: new Date().toISOString(), source: '© OpenStreetMap contributors (ODbL)', stores }));
+  console.log(`Wrote ${stores.length} stores to ${output}`);
+}

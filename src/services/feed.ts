@@ -1,14 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import bundled from '@/data/bundled-feed.json';
-import type { CityPrices, FeedIndex, ProductList } from '@/types';
+import { DEFAULT_FEED_URL } from '@/constants/links';
+import type { CityPrices, FeedIndex, ProductList, StoreList } from '@/types';
 import { formatDate, t } from '@/i18n';
 
 /**
  * Where the daily price feed lives (built by scripts/build-price-feed.mjs, published by the
- * GitHub Action in .github/workflows/price-feed.yml). Without it the app uses the bundled snapshot.
+ * GitHub Action in .github/workflows/price-feed.yml). Set EXPO_PUBLIC_PRICE_FEED_URL to use
+ * another copy, or to "" to use only the prices built into the app.
  */
-const FEED_URL = process.env.EXPO_PUBLIC_PRICE_FEED_URL?.replace(/\/$/, '');
+const FEED_URL = (process.env.EXPO_PUBLIC_PRICE_FEED_URL ?? DEFAULT_FEED_URL).replace(/\/$/, '');
 
 /** Each bundled city is a JSON string, parsed when that city is opened. */
 type Bundled = FeedIndex & { bundled: Record<string, string> };
@@ -62,6 +64,21 @@ export function loadProducts(ekatte: string): Promise<ProductList | null> {
     productLists.set(ekatte, p);
   }
   return p;
+}
+
+let storeList: Promise<StoreList | null> | null = null;
+
+/** Every supported-chain supermarket in Bulgaria (from OpenStreetMap, rebuilt daily). Once per session. */
+export function loadStoreList(): Promise<StoreList | null> {
+  if (!FEED_URL) return Promise.resolve(null);
+  storeList ??= cached('feed:stores', () => getJson<StoreList>(`${FEED_URL}/stores.json`)).then((r) => r?.data ?? null);
+  return storeList;
+}
+
+/** "Refresh": download the store and product lists again. */
+export function forgetDownloads() {
+  storeList = null;
+  productLists.clear();
 }
 
 export const bundledCityIds = () => Object.keys(BUNDLED.bundled);

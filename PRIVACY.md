@@ -12,7 +12,7 @@
 
 - Avanta няма профили, регистрация, реклами, анализи или проследяване.
 - Всичко, което въвеждате (бюджет, домакинство, хранителни ограничения, алергии, списък, разходи), остава **само на вашия телефон**. Ние не го получаваме.
-- Местоположението ви се използва, за да намерим магазини наблизо. Към услугата за карти се изпраща само **закръглено** местоположение (с точност около 100 м), без нищо друго за вас.
+- Местоположението ви се използва, за да намерим магазини наблизо. Обикновено то **не напуска телефона**: приложението изтегля общ списък с магазини и сам изчислява разстоянията. Само ако списъкът не може да се изтегли, към услугата за карти се изпраща **закръглено** местоположение (около 100 м), без нищо друго за вас.
 - Можете да изтриете всичко с бутона „Започни отначало“ в Профил или като изтриете приложението.
 
 ### Кой отговаря за данните
@@ -42,8 +42,9 @@
 
 Приложението се свързва само със следните услуги:
 
-1. **Търсене на магазини (OpenStreetMap / Overpass API).** Когато разрешите достъп до местоположението, приложението изпраща на `overpass-api.de` (FOSSGIS e.V., Германия), а ако той не отговори — на `overpass.kumi.systems`, заявка за супермаркети в избрания радиус около **закръглено** местоположение (около 100 м точност). Не се изпраща нищо друго за вас. Както при всяка интернет заявка, услугата вижда IP адреса ви. Точното разстояние до магазините се изчислява на телефона.
-2. **Цени.** Приложението изтегля един и същ публичен файл с цени (данни на КЗП от kolkostruva.bg) от GitHub (`raw.githubusercontent.com`). Изпраща се само името на файла за вашия град, без лични данни. GitHub вижда IP адреса ви.
+1. **Списък с магазини (GitHub).** Приложението изтегля един и същ публичен списък със супермаркети в България (данни от OpenStreetMap) от `raw.githubusercontent.com` и само на телефона изчислява кои са близо до вас. Местоположението ви не се изпраща. GitHub вижда IP адреса ви.
+   **Резервно търсене (OpenStreetMap / Overpass API).** Само ако списъкът не може да се изтегли, приложението изпраща на `overpass-api.de` (FOSSGIS e.V., Германия), а ако той не отговори — на `overpass.kumi.systems`, заявка за супермаркети в избрания радиус около **закръглено** местоположение (около 100 м точност). Не се изпраща нищо друго за вас. Както при всяка интернет заявка, услугата вижда IP адреса ви. Точното разстояние до магазините се изчислява на телефона.
+2. **Цени.** Приложението изтегля един и същ публичен файл с цени (данни на КЗП от kolkostruva.bg) от GitHub (`raw.githubusercontent.com`), а при отваряне на „Любими“ – и пълния списък с продукти за вашия град. Изпраща се само името на файла за вашия град, без лични данни. Продуктите, които пишете в „Любими“, остават на телефона. GitHub вижда IP адреса ви.
 3. **Маршрут.** Ако натиснете „Маршрут“, се отваря Google Maps (или приложението за карти) с адреса на магазина. Оттам нататък важи политиката на Google.
 4. **Споделяне.** Ако натиснете „Сподели отчета“, вие избирате с кого и през кое приложение да го споделите.
 
@@ -79,7 +80,7 @@ Avanta не е предназначено за деца под 16 години �
 
 - Avanta has no accounts, sign-up, ads, analytics or tracking.
 - Everything you enter (budget, household, diet, allergies, list, spending) stays **only on your phone**. We never receive it.
-- Your location is used to find shops near you. Only a **rounded** location (about 100 m) is sent to the map service, with nothing else about you.
+- Your location is used to find shops near you. Normally it **never leaves your phone**: the app downloads a shared list of shops and works out distances itself. Only if that list can't be downloaded is a **rounded** location (about 100 m) sent to the map service, with nothing else about you.
 - You can delete everything with "Start over" in Profile, or by deleting the app.
 
 ### Who is responsible
@@ -109,8 +110,9 @@ Allergy and diet information can be health data. Because it never leaves your ph
 
 The app connects only to these services:
 
-1. **Finding shops (OpenStreetMap / Overpass API).** When you allow location access, the app sends `overpass-api.de` (FOSSGIS e.V., Germany), or `overpass.kumi.systems` if that does not answer, a request for supermarkets within your chosen radius around a **rounded** location (about 100 m). Nothing else about you is sent. Like any internet request, the service sees your IP address. Exact distances to shops are worked out on your phone.
-2. **Prices.** The app downloads the same public price file everyone gets (КЗП data from kolkostruva.bg) from GitHub (`raw.githubusercontent.com`). Only the file name for your town is requested, no personal data. GitHub sees your IP address.
+1. **Shop list (GitHub).** The app downloads the same public list of supermarkets in Bulgaria (OpenStreetMap data) everyone gets from `raw.githubusercontent.com`, and works out on your phone which are near you. Your location is not sent. GitHub sees your IP address.
+   **Fallback search (OpenStreetMap / Overpass API).** Only if that list can't be downloaded, the app sends `overpass-api.de` (FOSSGIS e.V., Germany), or `overpass.kumi.systems` if that does not answer, a request for supermarkets within your chosen radius around a **rounded** location (about 100 m). Nothing else about you is sent. Like any internet request, the service sees your IP address. Exact distances to shops are worked out on your phone.
+2. **Prices.** The app downloads the same public price file everyone gets (КЗП data from kolkostruva.bg) from GitHub (`raw.githubusercontent.com`), and, when you open Favourites, the full product list for your town. Only the file name for your town is requested, no personal data. What you type in Favourites stays on your phone. GitHub sees your IP address.
 3. **Directions.** If you tap "Directions", Google Maps (or your maps app) opens with the shop's address. Google's privacy policy applies from there.
 4. **Sharing.** If you tap "Share report", you choose who gets it and through which app.
 

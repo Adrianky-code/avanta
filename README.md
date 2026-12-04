@@ -8,7 +8,7 @@ Large retailers in Bulgaria must report their prices to the Consumer Protection 
 
 Avanta uses the reports from **Lidl, Kaufland, BILLA, T MARKET, Fantastico, Бурлекс (the CBA group chain that reports to КЗП) and KAM**, which cover 115 towns. The official categories (e.g. 16 = chicken breast, 31 = eggs, 61 = potatoes) are the same for every chain, so the app compares like with like without guessing which products match.
 
-Store locations come from OpenStreetMap (Overpass API).
+Store locations come from OpenStreetMap: the daily workflow turns the Bulgaria extract into `stores.json`, and the phone picks the stores near you itself (the public Overpass servers are only a fallback).
 
 ## What works (MVP, P0 from the brief)
 
@@ -80,6 +80,7 @@ Both stores ask for a privacy policy URL. Use [PRIVACY.md](PRIVACY.md) (Bulgaria
 
 - `index.json`: report date, source, list of cities and the chains in each
 - `cities/<ekatte>.json`: per chain and category, the 3 cheapest offers per unit (name, price, promo price, pack size)
+- `stores.json`: every supermarket of the supported chains in Bulgaria from OpenStreetMap (`scripts/build-stores.mjs`, needs `osmium`)
 - `products/<ekatte>.json`: every food product in the town, cheapest per product (`[chain, category, name, price, promo, promoEnd]`). Used by Favourites, downloaded only when that view opens. Not built into the app (Gabrovo: 3,500 products, 290 KB, about 53 KB compressed).
 
 ```bash
@@ -135,4 +136,4 @@ src/app/                       Expo Router routes (tabs + onboarding)
 - Favourites need the online feed for exact brands; without it they show food-type prices. Matching is by words, so a general word ("шоколад") can also find e.g. a chocolate croissant; the product name is always shown. КЗП doesn't cover most sweets, snacks and drinks, and checkout-only discounts (BILLA Card, "2nd free") aren't in the data.
 - Spending is stored only on the phone. There are no accounts or sync yet, so it's lost if the app is deleted.
 - Nutrition values are typical figures per food, not from product labels.
-- The free public Overpass servers can be slow or rate-limited. A production app should cache store locations on its own server.
+- Stores missing from OpenStreetMap aren't shown. Anyone can add them at openstreetmap.org; the list is rebuilt daily.

@@ -100,7 +100,8 @@ export function Settings() {
         <Body>
           {t('Supermarkets with large turnover must report their prices every day to the Consumer Protection Commission (КЗП). Avanta uses that open data from kolkostruva.bg.')}{' '}
           {index ? t('Last report: {date}.', { date: formatDate(new Date(`${index.date}T12:00:00`), { day: 'numeric', month: 'long', year: 'numeric' }) }) : ''}{' '}
-          {t('Prices can differ from the shelf. Promo end dates come from the chains’ own websites, where they publish them.')}
+          {t('Prices can differ from the shelf. Promo end dates come from the chains’ own websites, where they publish them.')}{' '}
+          {t('Store locations © OpenStreetMap contributors.')}
         </Body>
         <Button label={t('Refresh prices & stores')} variant="secondary" onPress={refresh} />
       </Card>

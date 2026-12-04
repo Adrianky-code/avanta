@@ -359,6 +359,7 @@ export const BG: Record<string, string> = {
   "Supermarkets with large turnover must report their prices every day to the Consumer Protection Commission (КЗП). Avanta uses that open data from kolkostruva.bg.": "Големите търговски вериги са длъжни всеки ден да подават цените си към Комисията за защита на потребителите (КЗП). Avanta използва тези отворени данни от kolkostruva.bg.",
   "Last report: {date}.": "Последен отчет: {date}",
   "Prices can differ from the shelf. Promo end dates come from the chains’ own websites, where they publish them.": "Цените може да се различават от тези на рафта. Сроковете на промоциите идват от сайтовете на веригите, когато ги публикуват.",
+  "Store locations © OpenStreetMap contributors.": "Местоположенията на магазините © сътрудниците на OpenStreetMap.",
   "Refresh prices & stores": "Обнови цените и магазините",
   "Privacy policy": "Политика за поверителност",
   "{n} person": "{n} човек",

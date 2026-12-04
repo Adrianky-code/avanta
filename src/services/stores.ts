@@ -1,5 +1,7 @@
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
-import type { ChainId, Store } from '@/types';
+import { REPO_URL } from '@/constants/links';
+import { loadStoreList } from '@/services/feed';
+import type { ChainId, Store, StoreRow } from '@/types';
 import { getLang, msg } from '@/i18n';
 
 /** Public OpenStreetMap Overpass servers, tried in order. */
@@ -29,8 +31,30 @@ type OverpassElement = {
   tags?: Record<string, string>;
 };
 
-/** Supermarkets of the supported chains within `radiusKm`, nearest first. */
+/** Shops of the supported chains from the store list within `radiusKm`, nearest first. Runs on the phone. */
+export function storesNear(rows: StoreRow[], at: { lat: number; lon: number }, radiusKm: number): Store[] {
+  const out: Store[] = [];
+  for (const [id, lat, lon, text, address] of rows) {
+    const chain = chainOf({ name: text });
+    if (!chain) continue;
+    const d = distanceKm(at, { lat, lon });
+    if (d <= radiusKm) out.push({ id, chain, name: CHAINS[chain].name, lat, lon, distanceKm: d, address: address || undefined });
+  }
+  return out.sort((a, b) => a.distanceKm - b.distanceKm);
+}
+
+/**
+ * Supermarkets of the supported chains within `radiusKm`, nearest first.
+ * From the daily store list when available (nothing about the user is sent); otherwise from the
+ * public Overpass servers, which are often overloaded.
+ */
 export async function findStores(at: { lat: number; lon: number }, radiusKm: number): Promise<Store[]> {
+  const list = await loadStoreList();
+  if (list?.stores.length) return storesNear(list.stores, at, radiusKm);
+  return overpassStores(at, radiusKm);
+}
+
+async function overpassStores(at: { lat: number; lon: number }, radiusKm: number): Promise<Store[]> {
   // Only a rounded position (about 100 m) leaves the phone; the search circle grows to make up for it.
   // Distances below use the exact position, on the device.
   const r = Math.round(radiusKm * 1000) + 150;
@@ -41,7 +65,8 @@ export async function findStores(at: { lat: number; lon: number }, radiusKm: num
     try {
       const res = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        // Overpass refuses generic clients (HTTP 406); say who we are, as its usage policy asks
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'User-Agent': `Avanta/1.0 (+${REPO_URL})` },
         body: `data=${encodeURIComponent(query)}`,
       });
       if (!res.ok) throw new Error(`Overpass HTTP ${res.status}`);

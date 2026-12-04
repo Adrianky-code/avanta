@@ -75,6 +75,11 @@ export type ProductRow = [chain: ChainId, cat: number, name: string, price: numb
 
 export type ProductList = { date: string; ekatte: string; rows: ProductRow[] };
 
+/** One shop from OpenStreetMap: [osm id, lat, lon, brand/name text, address]. */
+export type StoreRow = [id: string, lat: number, lon: number, text: string, address: string];
+
+export type StoreList = { generatedAt: string; source: string; stores: StoreRow[] };
+
 export type CityPrices = {
   date: string;
   ekatte: string;
