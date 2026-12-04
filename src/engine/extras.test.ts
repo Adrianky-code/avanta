@@ -14,7 +14,7 @@ const base: Profile = {
   onboarded: true, budget: { period: 'week', amount: 80 }, household: 2, radiusKm: 5,
   chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'], appliances: ['airfryer', 'stove_electric', 'oven'],
   diet: 'omnivore', avoid: [], allergies: [], dislikes: [], priorities: ['healthy', 'balanced'],
-  travel: 'walk', extraStoreCost: 3, meals: ['breakfast', 'lunch', 'dinner'], mealOverrides: {}, pantry: [],
+  travel: 'walk', extraStoreCost: 3, meals: ['breakfast', 'lunch', 'dinner'], mealOverrides: {}, pantry: [], favourites: [], oftenBought: [],
 };
 
 function unitCosts(p: Profile) {

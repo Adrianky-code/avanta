@@ -53,7 +53,7 @@ test('shop estimate uses the recommended store and saves vs the average store', 
     onboarded: true, budget: { period: 'week', amount: 50 }, household: 1, radiusKm: 5,
     chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'], appliances: ['airfryer', 'stove_electric'],
     diet: 'omnivore', avoid: ['pork'], allergies: [], dislikes: [], priorities: ['protein', 'healthy'],
-    travel: 'walk', extraStoreCost: 3, meals: ['breakfast', 'lunch', 'dinner'], mealOverrides: {}, pantry: [],
+    travel: 'walk', extraStoreCost: 3, meals: ['breakfast', 'lunch', 'dinner'], mealOverrides: {}, pantry: [], favourites: [], oftenBought: [],
   };
   const plan = planWeek(profile, sofia, profile.chains);
   const rec = recommend(plan.lines, sofia, profile.chains, { dislikes: [], stores: [], travel: 'walk', extraStoreCost: 3 })!;

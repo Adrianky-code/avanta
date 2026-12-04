@@ -22,6 +22,8 @@ export const DEFAULT_PROFILE: Profile = {
   meals: ['breakfast', 'lunch', 'dinner'],
   mealOverrides: {},
   pantry: [],
+  favourites: [],
+  oftenBought: [],
 };
 
 type Ctx = {

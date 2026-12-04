@@ -106,3 +106,22 @@ export function formatAmount(amount: number, unit: string) {
   if (unit === 'kg') return amount < 1 ? `${Math.round(amount * 1000)} ${bg ? 'г' : 'g'}` : `${num(+amount.toFixed(2))} ${bg ? 'кг' : 'kg'}`;
   return amount < 1 ? `${Math.round(amount * 1000)} ${bg ? 'мл' : 'ml'}` : `${num(+amount.toFixed(2))} ${bg ? 'л' : 'l'}`;
 }
+
+/** The cheapest offer per chain for a catalog food, by unit price; cheapest chain first. */
+export type ChainBest = { chain: ChainId; offer: Offer; unitPrice: number };
+
+export function bestPerChain(city: CityPrices, chains: ChainId[], item: CatalogItem): ChainBest[] {
+  const out: ChainBest[] = [];
+  for (const chain of chains) {
+    let best: ChainBest | null = null;
+    for (const cat of item.cats) {
+      for (const offer of city.prices[chain]?.[String(cat)] ?? []) {
+        if (!offer.q || offer.u !== item.unit) continue;
+        const unitPrice = effectivePrice(offer) / offer.q;
+        if (!best || unitPrice < best.unitPrice) best = { chain, offer, unitPrice };
+      }
+    }
+    if (best) out.push(best);
+  }
+  return out.sort((a, b) => a.unitPrice - b.unitPrice);
+}

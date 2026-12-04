@@ -15,7 +15,7 @@
 - Product rows: `[chain, category, name, price, promoPrice|null, promoEnd|null]`, food categories 1–73 only, cheapest per product code per town.
 - Products file is not bundled; downloaded only when `EXPO_PUBLIC_PRICE_FEED_URL` is set; cached per town; fetched at most once per app session per town.
 - A type fallback is labelled "Cheapest {food}"; no match at all says "No official price reported for this product". Never present a type price as the typed brand.
-- Planner bonus per required ingredient: favourites +1.2, most bought +0.6 (an item in both gets +1.2). Excluded foods stay excluded.
+- Planner bonus once per recipe that uses a liked food: favourites +3, most bought +1.5 (tuned from the spec's +1.2/+0.6 per ingredient, see spec). Excluded foods stay excluded.
 - No new tab, no onboarding step. All copy through `t()` with a Bulgarian translation (i18n test enforces it).
 - Footer copy: "Official КЗП prices. Checkout discounts like BILLA Card aren't included."
 
@@ -86,7 +86,7 @@
 
 **Interfaces:**
 - Consumes: `likedItems` (Task 2).
-- In `score`: for each non-optional ingredient, `total += ctx.liked.get(i.item.id) ?? 0`. `ctx.facts` already contains only allowed items, so exclusions hold.
+- In `score`: add the largest `ctx.liked` bonus among non-optional ingredients, once per recipe. `ctx.facts` already contains only allowed items, so exclusions hold.
 
 - [ ] **Step 1: Failing tests:**
   - `favourites lead the menu`: Sofia, `base` profile; count meals whose recipe uses `chicken_breast` with `favourites: []` vs `['пилешко филе']`; assert the second is greater and `plan.overBudget === false`.

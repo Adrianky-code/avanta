@@ -1,7 +1,7 @@
 # Favourites and "most bought" — design
 
 Date: 4 December 2026
-Status: waiting for approval
+Status: approved, built
 
 Dependency: exact products need the daily price feed running (GitHub Actions → Price feed) and internet. Until then, entries show the food-type fallback.
 
@@ -72,7 +72,7 @@ Receipts they shared (BILLA 714, Gabrovo) show what "most bought" looks like in 
 
 - Profile gains `favourites: string[]` and `oftenBought: string[]` (saved on the phone like the rest of the profile).
 - Their food types become two sets of catalog item ids.
-- The planner's recipe score gets a bonus per required ingredient in those sets: favourites +1.2, most bought +0.6. This sits next to the existing priority, variety and budget terms, so variety limits and the budget still win when they must.
+- The planner's recipe score gets a bonus when a required ingredient is in those sets, once per recipe: favourites +3, most bought +1.5. *(Tuned while building: +1.2/+0.6 per ingredient barely moved the menu, and per-ingredient bonuses let tomatoes take over the week.)* This sits next to the existing priority, variety and budget terms, so variety limits and the budget still win when they must.
 - Foods the user excluded (diet, allergies, dislikes) stay excluded even if typed as a favourite.
 
 ### Screen

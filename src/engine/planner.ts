@@ -2,6 +2,7 @@ import { ITEM_BY_ID, type CatalogItem } from '@/data/catalog';
 import { RECIPES, RECIPE_BY_ID, SLOT_ORDER, type Recipe } from '@/data/recipes';
 import type { ChainId, CityPrices, MealSlot, Priority, Profile } from '@/types';
 
+import { likedItems } from './favourites';
 import { allowedItems, cheapestTotal, itemScore, RANK_WEIGHTS, weeklyBudget, type ExclusionReason, type ListLine } from './list';
 import { formatDate, nameOf } from '@/i18n';
 
@@ -53,6 +54,8 @@ type Ctx = {
   allowed: Map<string, { item: CatalogItem; unitCost: number }>;
   facts: Record<string, RecipeFacts>;
   budgetPerServing: number;
+  /** Catalog foods the user likes, with their score bonus per ingredient. */
+  liked: Map<string, number>;
 };
 
 /** A recipe is possible when the kitchen can make it and every required ingredient is allowed. */
@@ -114,10 +117,14 @@ function score(r: Recipe, slot: MealSlot, day: number, s: State, ctx: Ctx, costW
   const priorities = ctx.profile.priorities.length ? ctx.profile.priorities : (['balanced'] as Priority[]);
   let total = priorities.reduce((sum, pr, i) => sum + RANK_WEIGHTS[i] * f.fit[pr], 0);
   // reuse what's already on the list, avoid adding new items
+  let liked = 0;
   for (const i of f.ingredients) {
     if (i.optional) continue;
     total += s.bought.has(i.item.id) ? 0.6 : -0.4;
+    liked = Math.max(liked, ctx.liked.get(i.item.id) ?? 0);
   }
+  // foods the user likes lead the menu: once per recipe, so one common food doesn't take over the week
+  total += liked;
   // variety
   const uses = s.uses[r.id] ?? 0;
   total -= 2.5 * uses;
@@ -234,7 +241,7 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[]): WeekP
 
   const budget = weeklyBudget(p);
   const servingsPerWeek = Math.max(1, p.meals.length * DAYS * Math.max(1, p.household));
-  const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: budget / servingsPerWeek };
+  const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: budget / servingsPerWeek, liked: likedItems(p) };
 
   const weights = [1.5, 4, 10, 25];
   let result!: { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number };

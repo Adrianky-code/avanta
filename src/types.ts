@@ -49,6 +49,10 @@ export type Profile = {
   planStart?: string;
   /** Catalog items the user already has at home: planned for, but not bought. */
   pantry: string[];
+  /** Typed by the user (brands allowed): shown with prices, and they lead the menu. */
+  favourites: string[];
+  /** What the user buys most, typed by them: also priced, and nudges the menu. */
+  oftenBought: string[];
   /** Interface language; follows the phone until chosen. */
   lang?: 'bg' | 'en';
 };
@@ -65,6 +69,11 @@ export type Offer = {
   pe?: string; // last day of the promotion, YYYY-MM-DD (from the chain's offer pages)
   pb?: 1; // pe is the weekly brochure's end date, not this product's
 };
+
+/** One product of a town's full list: [chain, KZP category, name, price €, promo price €, promo end YYYY-MM-DD]. */
+export type ProductRow = [chain: ChainId, cat: number, name: string, price: number, promo: number | null, promoEnd: string | null];
+
+export type ProductList = { date: string; ekatte: string; rows: ProductRow[] };
 
 export type CityPrices = {
   date: string;

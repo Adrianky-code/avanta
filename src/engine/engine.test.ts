@@ -31,6 +31,8 @@ const base: Profile = {
   meals: ['breakfast', 'lunch', 'dinner'],
   mealOverrides: {},
   pantry: [],
+  favourites: [],
+  oftenBought: [],
 };
 
 const recipeItems = (id: string) => RECIPES.find((r) => r.id === id)!.ingredients.map((i) => ITEM_BY_ID[i.item]);

@@ -5,33 +5,15 @@ import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Card, ChainDot, Chip, ChipRow, Divider, Field, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CATALOG, CHAINS, type CatalogItem } from '@/data/catalog';
-import { effectivePrice, formatEuro } from '@/engine/pricing';
+import { bestPerChain, effectivePrice, formatEuro, type ChainBest } from '@/engine/pricing';
 import { freshnessLabel } from '@/services/feed';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
-import type { ChainId, CityPrices, Offer } from '@/types';
+import type { ChainId, Offer } from '@/types';
 import { getLang, nameOf, t } from '@/i18n';
 import { PromoEnd } from '@/components/promo-end';
 
 const unitLabel = (u: 'kg' | 'l' | 'pc') => (getLang() === 'bg' ? { kg: 'кг', l: 'л', pc: 'бр.' } : { kg: 'kg', l: 'l', pc: 'pc' })[u];
-
-type ChainBest = { chain: ChainId; offer: Offer; unitPrice: number };
-
-function bestPerChain(city: CityPrices, chains: ChainId[], item: CatalogItem): ChainBest[] {
-  const out: ChainBest[] = [];
-  for (const chain of chains) {
-    let best: ChainBest | null = null;
-    for (const cat of item.cats) {
-      for (const offer of city.prices[chain]?.[String(cat)] ?? []) {
-        if (!offer.q || offer.u !== item.unit) continue;
-        const unitPrice = effectivePrice(offer) / offer.q;
-        if (!best || unitPrice < best.unitPrice) best = { chain, offer, unitPrice };
-      }
-    }
-    if (best) out.push(best);
-  }
-  return out.sort((a, b) => a.unitPrice - b.unitPrice);
-}
 
 function CompareRow({ item, rows }: { item: CatalogItem; rows: ChainBest[] }) {
   const [open, setOpen] = useState(false);
