@@ -2,11 +2,11 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { LoadingRow } from '@/components/preferences';
-import { Badge, Body, Button, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
+import { Badge, Body, Button, Card, ChainDot, Chip, ChipRow, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CHAINS, ITEM_BY_ID } from '@/data/catalog';
 import { SLOT_LABEL } from '@/data/recipes';
-import { DAYS, todayIndex } from '@/engine/planner';
+import { DAYS, todayIndex, type WeekPlan } from '@/engine/planner';
 import { formatEuro } from '@/engine/pricing';
 import { freshnessLabel } from '@/services/feed';
 import { formatKm } from '@/services/stores';
@@ -17,7 +17,7 @@ import { summarizeWeek, weekOf } from '@/engine/budget';
 import { nameOf, t, tn } from '@/i18n';
 
 export function Home() {
-  const { profile } = useProfile();
+  const { profile, update } = useProfile();
   const { city, citySource, loading, error, plan, recommendation: rec, stores, checked, startNewWeek, drops } = useData();
 
   const { purchases } = usePurchases();
@@ -85,6 +85,10 @@ export function Home() {
             ) : null}
           </Card>
 
+          {!plan.overBudget || plan.treats.wanted ? (
+            <TreatsCard treats={plan.treats} left={left} onChange={(n) => update({ treats: n })} />
+          ) : null}
+
           {drops.length ? (
             <Card tone="sage">
               <Heading>{t('Cheaper since the last report')}</Heading>
@@ -113,9 +117,9 @@ export function Home() {
               <Heading>{t('Today')}</Heading>
               {todaysMeals.map((m) => (
                 <Row key={m.slot} style={{ alignItems: 'flex-start' }}>
-                  <Text style={styles.slot}>{SLOT_LABEL[m.slot]}</Text>
+                  <Text style={styles.slot} numberOfLines={1}>{SLOT_LABEL[m.slot]}</Text>
                   <Body style={{ flex: 1 }}>
-                    {m.skipped ? t('Eating out') : m.recipe ? `${nameOf(m.recipe)}${m.leftover ? t(' (leftovers)') : ''}` : t('Nothing planned')}
+                    {m.skipped ? t('Eating out') : m.recipe ? `${m.recipe.premium ? '★ ' : ''}${nameOf(m.recipe)}${m.leftover ? t(' (leftovers)') : ''}` : t('Nothing planned')}
                   </Body>
                 </Row>
               ))}
@@ -201,7 +205,40 @@ export function Home() {
   );
 }
 
+/** Spend part of what the week saves on premium meals. */
+function TreatsCard({ treats, left, onChange }: { treats: WeekPlan['treats']; left: number; onChange: (n: number) => void }) {
+  const { wanted, placed, cost } = treats;
+  return (
+    <Card tone="gold">
+      <Heading>{t('★ Something special')}</Heading>
+      <Body muted style={{ fontSize: 14 }}>
+        {t('Spend part of what you save on premium dishes: trout, pork tenderloin, stuffed chicken. At most half of the savings, never over budget.')}
+      </Body>
+      <Text style={styles.label}>{t('Premium meals a week')}</Text>
+      <ChipRow>
+        {[0, 1, 2, 3].map((n) => (
+          <Chip key={n} label={String(n)} selected={wanted === n} onPress={() => onChange(n)} />
+        ))}
+      </ChipRow>
+      {placed ? (
+        <Body style={{ fontWeight: '600' }}>
+          {tn(placed, '{n} premium meal planned · +{amount}', '{n} premium meals planned · +{amount}', { amount: formatEuro(cost) })}
+        </Body>
+      ) : null}
+      {placed && left > 0 ? <Body muted style={{ fontSize: 14 }}>{t('You still save {amount} this week. Look for ★ on the Meals tab.', { amount: formatEuro(left) })}</Body> : null}
+      {wanted > placed ? (
+        <Body muted style={{ fontSize: 14 }}>
+          {placed
+            ? t('Only {placed} of {wanted} fit this week: fresh meat and fish go in the first days, and treats stay within half of what you save.', { placed, wanted })
+            : t('Not this week: the budget has no room to spare.')}
+        </Body>
+      ) : null}
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  label: { fontSize: 13, fontWeight: '700', color: Colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: Spacing.xs },
   brand: { fontSize: 13, fontWeight: '800', letterSpacing: 3, color: Colors.gold, textTransform: 'uppercase' },
   big: { fontSize: 40, fontWeight: '700', color: Colors.white, letterSpacing: -1 },
   bigSmall: { fontSize: 24, fontWeight: '700', color: Colors.white },
@@ -211,7 +248,7 @@ const styles = StyleSheet.create({
   barFill: { height: 6, borderRadius: 3, backgroundColor: Colors.gold },
   profile: { minHeight: 36, paddingHorizontal: 14, justifyContent: 'center', borderRadius: 999, borderWidth: 1, borderColor: Colors.sage, backgroundColor: Colors.white },
   profileText: { color: Colors.forest, fontWeight: '600', fontSize: 14 },
-  slot: { width: 82, fontSize: 13, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', paddingTop: 2 },
+  slot: { width: 104, fontSize: 13, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', paddingTop: 2 },
   storeName: { fontSize: 16, fontWeight: '600', color: Colors.text },
   price: { fontSize: 16, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
 });

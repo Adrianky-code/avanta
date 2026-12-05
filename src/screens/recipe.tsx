@@ -36,7 +36,7 @@ export function RecipeScreen() {
     <Screen tabs={false}>
       <BackButton />
       <View style={{ gap: 4 }}>
-        <Text style={styles.slots}>{recipe.slots.map((s) => SLOT_LABEL[s]).join(' · ')}</Text>
+        <Text style={styles.slots}>{recipe.slots.map((s) => SLOT_LABEL[s]).join(' · ')}{recipe.premium ? ` · ${t('★ Premium')}` : ''}</Text>
         <Title>{nameOf(recipe)}</Title>
         {getLang() === 'en' ? <Body muted>{recipe.bg}</Body> : null}
       </View>

@@ -23,11 +23,12 @@ export function cheaperSwaps(plan: WeekPlan, profile: Profile, unitCost: Record<
   const people = Math.max(1, profile.household);
   const options: Swap[] = [];
   for (const meal of plan.meals) {
-    if (!meal.recipe || meal.leftover || meal.chosen || meal.skipped) continue;
+    // premium meals are already paid for from the savings
+    if (!meal.recipe || meal.leftover || meal.chosen || meal.skipped || meal.recipe.premium) continue;
     const current = servingCost(plan, meal.recipe.id, unitCost);
     const currentFit = fitScore(meal.recipe, plan, profile.priorities);
     for (const r of RECIPES) {
-      if (r.id === meal.recipe.id || !r.slots.includes(meal.slot) || !plan.facts[r.id]) continue;
+      if (r.id === meal.recipe.id || r.premium || !r.slots.includes(meal.slot) || !plan.facts[r.id]) continue;
       if (fitScore(r, plan, profile.priorities) < currentFit - 1.5) continue;
       // a double-batch dinner should stay a batch dish so tomorrow's lunch is still covered
       if (meal.servings === 2 && !r.batch) continue;

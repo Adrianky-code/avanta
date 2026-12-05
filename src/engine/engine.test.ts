@@ -7,7 +7,7 @@ import { ITEM_BY_ID } from '@/data/catalog';
 import { RECIPES } from '@/data/recipes';
 import type { CityPrices, Profile } from '@/types';
 
-import { exclusionReason, weeklyBudget } from './list';
+import { cheapestTotal, exclusionReason, weeklyBudget } from './list';
 import { recommend } from './optimize';
 import { candidatesFor, dayNutrition, planWeek, todayIndex } from './planner';
 import { priceAt } from './pricing';
@@ -197,4 +197,43 @@ test('only chains with a store inside the search radius are recommended, once st
   // stores not loaded (offline, no location): every chain in town can be suggested
   const any = recommend(plan.lines, sofia, base.chains, { dislikes: [], stores: [], travel: 'walk', extraStoreCost: 3 })!;
   assert.ok(any.best.chains.length >= 1);
+});
+
+test('premium meals are off unless asked for', () => {
+  const plan = planWeek({ ...base, budget: { period: 'week', amount: 90 } }, sofia, base.chains);
+  assert.ok(!plan.meals.some((m) => m.recipe?.premium), 'no premium meals by default');
+  assert.equal(plan.treats.placed, 0);
+});
+
+test('premium meals use only part of what the week saves', () => {
+  const roomy = { ...base, avoid: [], budget: { period: 'week' as const, amount: 90 } };
+  const without = planWeek(roomy, sofia, base.chains);
+  const plan = planWeek({ ...roomy, treats: 2 }, sofia, base.chains);
+  const treats = plan.meals.filter((m) => m.recipe?.premium);
+  assert.equal(treats.length, 2, 'two treats placed');
+  assert.ok(treats.every((m) => m.slot === 'lunch' || m.slot === 'dinner'));
+  assert.ok(Math.abs(treats[0].day - treats[1].day) >= 2, 'spread over the week');
+  const saved = 90 - cheapestTotal(without.lines, sofia, base.chains, []);
+  assert.ok(Math.abs(plan.treats.allowance - saved / 2) < 1e-9, 'half of what the week saves');
+  assert.ok(plan.treats.cost > 0 && plan.treats.cost <= plan.treats.allowance + 1e-9, `extra ${plan.treats.cost}`);
+  assert.equal(plan.overBudget, false);
+});
+
+test('premium meals never push the week over budget', () => {
+  const tight = planWeek({ ...base, budget: { period: 'week', amount: 32 }, treats: 3 }, sofia, base.chains);
+  const rec = recommend(tight.lines, sofia, base.chains, { dislikes: [], stores: [], travel: 'walk', extraStoreCost: 3 });
+  if (rec) assert.ok(tight.overBudget || rec.best.productTotal <= 32 + 1e-9);
+  assert.ok(tight.treats.placed <= tight.treats.wanted);
+});
+
+test('premium meals respect the diet', () => {
+  const plan = planWeek({ ...base, diet: 'vegetarian', budget: { period: 'week', amount: 90 }, treats: 3 }, sofia, base.chains);
+  const items = plan.meals.filter((m) => m.recipe).flatMap((m) => recipeItems(m.recipe!.id).filter((_, i) => !m.recipe!.ingredients[i].optional));
+  assert.ok(!items.some((i) => i.animal === 'meat' || i.animal === 'fish'));
+});
+
+test('premium recipes can be picked by hand', () => {
+  const plan = planWeek({ ...base, avoid: [], budget: { period: 'week', amount: 90 } }, sofia, base.chains);
+  const options = candidatesFor('dinner', plan, base);
+  assert.ok(options.some((r) => r.premium), 'swap list offers premium recipes');
 });

@@ -47,7 +47,23 @@ export type WeekPlan = {
   /** Items the meals need that the user already has at home. */
   fromPantry: ListLine[];
   facts: Record<string, RecipeFacts>;
+  /** Premium meals paid for from what the week saves. */
+  treats: TreatInfo;
 };
+
+export type TreatInfo = {
+  /** Premium meals a week the user asked for. */
+  wanted: number;
+  /** Premium meals in the plan, the user's own picks included. */
+  placed: number;
+  /** What the planned premium meals add to the shop, €. */
+  cost: number;
+  /** The most they could add: a share of what the week would save without them. */
+  allowance: number;
+};
+
+/** Share of the money left in the budget that premium meals may use; the rest stays saved. */
+export const TREAT_SHARE = 0.5;
 
 type Ctx = {
   profile: Profile;
@@ -179,7 +195,7 @@ function planOnce(ctx: Ctx, costWeight: number): PlannedMeal[] {
         for (const strictFresh of [day > FRESH_UNTIL_DAY, false]) {
           let best = -Infinity;
           for (const r of RECIPES) {
-            if (!r.slots.includes(slot) || !ctx.facts[r.id]) continue;
+            if (!r.slots.includes(slot) || !ctx.facts[r.id] || r.premium) continue;
             if ((state.cooks[r.id] ?? 0) >= MAX_USES[slot]) continue;
             if (strictFresh && usesFresh(r, ctx)) continue;
             const sc = score(r, slot, day, state, ctx, costWeight);
@@ -243,18 +259,86 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[]): WeekP
   const servingsPerWeek = Math.max(1, p.meals.length * DAYS * Math.max(1, p.household));
   const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: budget / servingsPerWeek, liked: likedItems(p) };
 
-  const weights = [1.5, 4, 10, 25];
-  let result!: { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number };
-  for (const w of weights) {
-    const meals = planOnce(ctx, w);
+  const priced = (meals: PlannedMeal[]): Priced => {
     const { lines, fromPantry, usage } = toLines(meals, ctx);
-    const total = cheapestTotal(lines, city, chains, p.dislikes);
-    result = { meals, lines, fromPantry, usage, total };
-    if (total <= budget) {
-      return { ...result, excluded, budget, overBudget: false, cheaperMeals: w > weights[0], facts };
+    return { meals, lines, fromPantry, usage, total: cheapestTotal(lines, city, chains, p.dislikes) };
+  };
+  const weights = [1.5, 4, 10, 25];
+  let result!: Priced;
+  for (const w of weights) {
+    result = priced(planOnce(ctx, w));
+    if (result.total <= budget) {
+      const { plan, treats } = addTreats(ctx, result, budget, priced);
+      return { ...plan, excluded, budget, overBudget: false, cheaperMeals: w > weights[0], facts, treats };
     }
   }
-  return { ...result, excluded, budget, overBudget: true, cheaperMeals: true, facts };
+  const placed = result.meals.filter(isTreat).length;
+  return { ...result, excluded, budget, overBudget: true, cheaperMeals: true, facts, treats: { wanted: p.treats ?? 0, placed, cost: 0, allowance: 0 } };
+}
+
+type Priced = { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number };
+
+function isTreat(m: PlannedMeal) {
+  return !!(m.recipe?.premium && !m.leftover && !m.skipped);
+}
+
+/** Put a premium recipe in a slot. Replacing a double dinner keeps tomorrow's lunch covered. */
+function withTreat(meals: PlannedMeal[], index: number, recipe: Recipe): PlannedMeal[] {
+  const m = meals[index];
+  const lunch = m.servings === 2 ? meals.findIndex((x) => x.leftover && x.day === m.day + 1 && x.slot === 'lunch') : -1;
+  return meals.map((x, i) => {
+    if (i === index) return { ...x, recipe, servings: lunch >= 0 && recipe.batch ? 2 : 1 };
+    if (i === lunch) return recipe.batch ? { ...x, recipe } : { ...x, recipe: m.recipe, servings: 1, leftover: false };
+    return x;
+  });
+}
+
+/** Friday to Sunday: when a special meal is most welcome. */
+function isWeekend(planStart: string | undefined, day: number) {
+  return [0, 5, 6].includes(planDate(planStart, day).getDay());
+}
+
+/**
+ * Swap ordinary lunches or dinners for premium recipes, paid for from a share of what the week saves.
+ * Each swap must keep the whole shop within that share; the user's own picks count towards the number asked for.
+ */
+function addTreats(ctx: Ctx, base: Priced, budget: number, priced: (meals: PlannedMeal[]) => Priced): { plan: Priced; treats: TreatInfo } {
+  const wanted = Math.max(0, Math.min(3, ctx.profile.treats ?? 0));
+  const allowance = Math.max(0, budget - base.total) * TREAT_SHARE;
+  const premium = RECIPES.filter((r) => r.premium && ctx.facts[r.id]);
+  const priorities = ctx.profile.priorities.length ? ctx.profile.priorities : (['balanced'] as Priority[]);
+  let plan = base;
+  while (plan.meals.filter(isTreat).length < wanted && premium.length) {
+    const treats = plan.meals.filter(isTreat);
+    const options: { index: number; recipe: Recipe; score: number }[] = [];
+    plan.meals.forEach((m, index) => {
+      if (!m.recipe || m.chosen || m.leftover || !m.servings || (m.slot !== 'lunch' && m.slot !== 'dinner')) return;
+      // one special meal a day at most, and not two days running
+      if (treats.some((x) => Math.abs(x.day - m.day) < 2)) return;
+      for (const r of premium) {
+        if (!r.slots.includes(m.slot) || treats.some((x) => x.recipe!.id === r.id)) continue;
+        // a double dinner either stays double, or its dish moves to tomorrow's lunch
+        if (m.servings === 2 && !r.batch && !m.recipe.slots.includes('lunch')) continue;
+        if (m.day > FRESH_UNTIL_DAY && usesFresh(r, ctx)) continue;
+        const f = ctx.facts[r.id];
+        let score = priorities.reduce((sum, pr, i) => sum + RANK_WEIGHTS[i] * f.fit[pr], 0);
+        score += Math.max(0, ...f.ingredients.filter((i) => !i.optional).map((i) => ctx.liked.get(i.item.id) ?? 0));
+        if (m.slot === 'dinner') score += 2;
+        if (isWeekend(ctx.profile.planStart, m.day)) score += 1.5;
+        score -= (0.5 * f.costPerServing) / Math.max(0.5, ctx.budgetPerServing);
+        options.push({ index, recipe: r, score });
+      }
+    });
+    options.sort((a, b) => b.score - a.score);
+    let next: Priced | null = null;
+    for (const o of options.slice(0, 40)) {
+      const candidate = priced(withTreat(plan.meals, o.index, o.recipe));
+      if (candidate.total - base.total <= allowance) { next = candidate; break; }
+    }
+    if (!next) break;
+    plan = next;
+  }
+  return { plan, treats: { wanted, placed: plan.meals.filter(isTreat).length, cost: Math.max(0, plan.total - base.total), allowance } };
 }
 
 /** Per-person totals for one day. */

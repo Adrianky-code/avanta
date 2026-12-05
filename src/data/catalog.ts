@@ -56,6 +56,8 @@ export const CATALOG: CatalogItem[] = [
   { id: 'whole_chicken', en: 'Whole chicken', bg: 'Цяло пиле', cats: [15], unit: 'kg', perPersonWeek: 0.6, group: 'protein', tags: ['meat', 'poultry'], allergens: [], animal: 'meat', needs: ROAST, fit: f(0, 2, 2, 3), kcal: 1500, protein: 130, fresh: true },
   { id: 'pork', en: 'Pork (shoulder/neck)', bg: 'Свинско месо', cats: [18, 21, 22], unit: 'kg', perPersonWeek: 0.4, group: 'protein', tags: ['meat', 'pork'], allergens: [], animal: 'meat', needs: COOK, fit: f(1, 1, 2, 2), kcal: 2300, protein: 170, fresh: true },
   { id: 'mince', en: 'Mixed mince', bg: 'Кайма смес', cats: [25], unit: 'kg', perPersonWeek: 0.4, group: 'protein', tags: ['meat', 'pork', 'beef'], allergens: [], animal: 'meat', needs: COOK, fit: f(2, 1, 2, 2), kcal: 2600, protein: 160, fresh: true },
+  { id: 'pork_fillet', en: 'Pork tenderloin or lean leg', bg: 'Свинско филе', cats: [20, 19], unit: 'kg', perPersonWeek: 0.3, group: 'protein', tags: ['meat', 'pork'], allergens: [], animal: 'meat', needs: COOK, fit: f(2, 2, 3, 2), kcal: 1400, protein: 210, fresh: true },
+  { id: 'beef', en: 'Beef for cooking', bg: 'Телешко месо', cats: [24, 23], unit: 'kg', perPersonWeek: 0.3, group: 'protein', tags: ['meat', 'beef'], allergens: [], animal: 'meat', needs: COOK, fit: f(0, 2, 3, 2), kcal: 1900, protein: 200, fresh: true },
   { id: 'mackerel', en: 'Frozen fish', bg: 'Замразена риба', cats: [29], unit: 'kg', perPersonWeek: 0.4, group: 'protein', tags: ['fish'], allergens: ['fish'], animal: 'fish', needs: COOK, fit: f(1, 3, 3, 2), kcal: 1900, protein: 190 },
   { id: 'trout', en: 'Cleaned fresh fish', bg: 'Почистена риба', cats: [30], unit: 'kg', perPersonWeek: 0.3, group: 'protein', tags: ['fish'], allergens: ['fish'], animal: 'fish', needs: COOK, fit: f(1, 3, 3, 2), kcal: 1500, protein: 200, fresh: true },
   { id: 'eggs', en: 'Eggs', bg: 'Яйца', cats: [31, 32], unit: 'pc', perPersonWeek: 7, group: 'protein', tags: ['eggs'], allergens: ['egg'], animal: 'egg', fit: f(3, 2, 3, 3), staple: true, kcal: 70, protein: 6.3 },
@@ -76,6 +78,7 @@ export const CATALOG: CatalogItem[] = [
   { id: 'rye_bread', en: 'Wholegrain rye bread', bg: 'Пълнозърнест хляб', cats: [3], unit: 'kg', perPersonWeek: 0.5, group: 'carbs', tags: ['grains'], allergens: ['gluten'], fit: f(3, 3, 1, 2), kcal: 2400, protein: 80 },
   { id: 'rice', en: 'Rice', bg: 'Ориз', cats: [35], unit: 'kg', perPersonWeek: 0.4, group: 'carbs', tags: ['grains'], allergens: [], needs: BOIL, fit: f(2, 2, 0, 3), staple: true, kcal: 3600, protein: 70 },
   { id: 'pasta', en: 'Pasta', bg: 'Паста', cats: [36, 37], unit: 'kg', perPersonWeek: 0.4, group: 'carbs', tags: ['grains'], allergens: ['gluten'], needs: BOIL, fit: f(3, 1, 1, 2), kcal: 3600, protein: 120 },
+  { id: 'filo', en: 'Filo pastry (kori)', bg: 'Точени кори', cats: [5], unit: 'kg', perPersonWeek: 0.15, group: 'carbs', tags: ['grains'], allergens: ['gluten'], needs: ROAST, fit: f(1, 0, 0, 1), kcal: 3000, protein: 90 },
   { id: 'potatoes', en: 'Potatoes', bg: 'Картофи', cats: [61], unit: 'kg', perPersonWeek: 1.2, group: 'carbs', tags: [], allergens: [], needs: COOK, fit: f(2, 2, 0, 3), staple: true, kcal: 770, protein: 20 },
 
   // vegetables
@@ -85,6 +88,9 @@ export const CATALOG: CatalogItem[] = [
   { id: 'carrots', en: 'Carrots', bg: 'Моркови', cats: [56], unit: 'kg', perPersonWeek: 0.5, group: 'veg', tags: [], allergens: [], fit: f(2, 3, 0, 3), kcal: 410, protein: 9 },
   { id: 'cabbage', en: 'Cabbage', bg: 'Зеле', cats: [57], unit: 'kg', perPersonWeek: 0.6, group: 'veg', tags: [], allergens: [], fit: f(1, 3, 0, 2), kcal: 250, protein: 13 },
   { id: 'mushrooms', en: 'Mushrooms', bg: 'Гъби печурки', cats: [60], unit: 'kg', perPersonWeek: 0.25, group: 'veg', tags: ['mushrooms'], allergens: [], needs: COOK, fit: f(2, 2, 1, 2), kcal: 220, protein: 31, fresh: true },
+  { id: 'garlic', en: 'Garlic', bg: 'Чесън', cats: [59], unit: 'kg', perPersonWeek: 0.05, group: 'veg', tags: [], allergens: [], fit: f(2, 3, 0, 1), kcal: 1490, protein: 64 },
+  { id: 'peas', en: 'Green peas (jar)', bg: 'Зелен грах', cats: [47], unit: 'kg', perPersonWeek: 0.3, group: 'veg', tags: ['legumes'], allergens: [], fit: f(3, 2, 1, 2), kcal: 700, protein: 50 },
+  { id: 'lyutenitsa', en: 'Lyutenitsa (pepper relish)', bg: 'Лютеница', cats: [49], unit: 'kg', perPersonWeek: 0.15, group: 'veg', tags: [], allergens: [], fit: f(3, 2, 0, 2), kcal: 900, protein: 15 },
   { id: 'canned_tomatoes', en: 'Canned tomatoes', bg: 'Консервирани домати', cats: [48], unit: 'kg', perPersonWeek: 0.4, group: 'veg', tags: [], allergens: [], fit: f(3, 2, 0, 2), kcal: 200, protein: 10 },
 
   // fruit
@@ -95,6 +101,7 @@ export const CATALOG: CatalogItem[] = [
 
   // pantry
   { id: 'oil', en: 'Sunflower oil', bg: 'Олио', cats: [42], unit: 'l', perPersonWeek: 0.15, group: 'pantry', tags: [], allergens: [], fit: f(1, 0, 0, 1), staple: true, kcal: 8100, protein: 0 },
+  { id: 'flour', en: 'Flour', bg: 'Брашно', cats: [40, 41], unit: 'kg', perPersonWeek: 0.2, group: 'pantry', tags: ['grains'], allergens: ['gluten'], fit: f(1, 0, 0, 1), kcal: 3640, protein: 100 },
   { id: 'olive_oil', en: 'Olive oil', bg: 'Зехтин', cats: [43], unit: 'l', perPersonWeek: 0.1, group: 'pantry', tags: [], allergens: [], fit: f(1, 3, 0, 2), kcal: 8100, protein: 0 },
 ];
 

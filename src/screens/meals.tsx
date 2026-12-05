@@ -49,6 +49,7 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
       <Row style={{ justifyContent: 'space-between' }}>
         <Text style={styles.slot}>{SLOT_LABEL[meal.slot]}</Text>
         <Row style={{ gap: 6 }}>
+          {recipe.premium ? <Badge label={t('★ Premium')} tone="gold" /> : null}
           {meal.leftover ? <Badge label={t('Leftovers')} tone="sage" /> : null}
           {meal.servings === 2 ? <Badge label={t('Cook double')} tone="gold" /> : null}
           {meal.chosen ? <Badge label={t('Your pick')} tone="sage" /> : null}
@@ -87,7 +88,7 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
           {alternatives.map((r) => (
             <Pressable key={r.id} onPress={() => setOverride(r.id)} style={({ pressed }) => [styles.swapRow, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               <View style={{ flex: 1 }}>
-                <Text style={styles.swapName}>{nameOf(r)}</Text>
+                <Text style={styles.swapName}>{r.premium ? '★ ' : ''}{nameOf(r)}</Text>
                 <Body muted style={{ fontSize: 13 }}>
                   {t('{n} min', { n: r.minutes })} · {formatEuro(servingCost(plan, r.id, unitCost))} · {t('{n} g protein', { n: plan.facts[r.id].protein })}
                 </Body>

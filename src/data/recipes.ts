@@ -27,6 +27,8 @@ export type Recipe = {
   steps: string[];
   /** Cook a double batch at dinner and eat the rest for lunch the next day. */
   batch?: boolean;
+  /** A treat: only planned when the user funds it from what the week saves (Profile.treats). */
+  premium?: boolean;
 };
 
 const STOVE: Appliance[] = ['stove_electric', 'stove_gas'];
@@ -92,6 +94,46 @@ export const RECIPES: Recipe[] = [
     id: 'milk_bread', en: 'Milk with buttered bread', bg: 'Мляко с филийка с масло', slots: ['breakfast'], minutes: 3,
     ingredients: [{ item: 'milk', qty: 0.25 }, { item: 'bread', qty: 0.08 }, { item: 'butter', qty: 0.01 }],
     steps: ['Spread butter on the bread.', 'Serve with a glass of milk, warm or cold.'],
+  },
+  {
+    id: 'banitsa', en: 'Banitsa with sirene', bg: 'Баница със сирене', slots: ['breakfast'], minutes: 60, needs: OVEN,
+    ingredients: [{ item: 'filo', qty: 0.07 }, { item: 'white_cheese', qty: 0.06 }, { item: 'eggs', qty: 1 }, { item: 'yogurt', qty: 0.06 }, { item: 'oil', qty: 0.015 }],
+    steps: ['Whisk the eggs with the yogurt and crumble in the cheese.', 'Brush a baking dish with oil. Lay two sheets of filo, drizzle with oil and spread some filling; repeat until everything is used.', 'Pour the last of the filling on top and bake at 190°C for 35–40 minutes until golden.', 'Let it rest 10 minutes. It keeps well for tomorrow’s breakfast.'],
+  },
+  {
+    id: 'palachinki', en: 'Pancakes (palachinki)', bg: 'Палачинки', slots: ['breakfast', 'snack'], minutes: 25, needs: STOVE,
+    ingredients: [{ item: 'flour', qty: 0.05 }, { item: 'milk', qty: 0.12 }, { item: 'eggs', qty: 0.5 }, { item: 'oil', qty: 0.005 }, { item: 'bananas', qty: 0.06, optional: true }, { item: 'cottage_cheese', qty: 0.04, optional: true }],
+    steps: ['Whisk the eggs, milk, flour and a pinch of salt into a thin batter.', 'Heat a lightly oiled pan and pour in a thin layer, tilting to spread it.', 'Cook about a minute per side.', 'Fill with sliced banana, cottage cheese or anything sweet you have.'],
+  },
+  {
+    id: 'mekitsi', en: 'Mekitsi', bg: 'Мекици', slots: ['breakfast'], minutes: 30, needs: STOVE,
+    ingredients: [{ item: 'flour', qty: 0.08 }, { item: 'yogurt', qty: 0.07 }, { item: 'eggs', qty: 0.5 }, { item: 'oil', qty: 0.03 }, { item: 'white_cheese', qty: 0.03, optional: true }],
+    steps: ['Mix the yogurt with a pinch of baking soda, then the egg, salt and flour into a soft, sticky dough.', 'Heat the oil in a deep pan.', 'With oiled hands stretch pieces of dough flat and fry them until golden on both sides.', 'Drain on paper and serve with crumbled sirene or jam.'],
+  },
+  {
+    id: 'french_toast', en: 'Eggy bread (parzheni filiyki)', bg: 'Пържени филийки', slots: ['breakfast'], minutes: 15, needs: STOVE,
+    ingredients: [{ item: 'bread', qty: 0.08 }, { item: 'eggs', qty: 1 }, { item: 'milk', qty: 0.05 }, { item: 'oil', qty: 0.01 }, { item: 'white_cheese', qty: 0.03, optional: true }],
+    steps: ['Whisk the egg with the milk and a pinch of salt.', 'Dip the slices of bread on both sides.', 'Fry in a little oil until golden, about 2 minutes per side.', 'Serve with sirene, or sweet with a little honey.'],
+  },
+  {
+    id: 'popara', en: 'Popara', bg: 'Попара', slots: ['breakfast'], minutes: 10, needs: [...BOIL, 'microwave'],
+    ingredients: [{ item: 'bread', qty: 0.08 }, { item: 'milk', qty: 0.2 }, { item: 'white_cheese', qty: 0.04 }, { item: 'butter', qty: 0.01, optional: true }],
+    steps: ['Heat the milk until hot but not boiling.', 'Tear the bread into a bowl and crumble the sirene over it.', 'Pour the hot milk over, add the butter and let it soak for a minute.'],
+  },
+  {
+    id: 'eggs_panagyurski', en: 'Panagyurishte-style eggs', bg: 'Яйца по панагюрски', slots: ['breakfast', 'lunch'], minutes: 15, needs: BOIL,
+    ingredients: [{ item: 'eggs', qty: 2 }, { item: 'yogurt', qty: 0.15 }, { item: 'garlic', qty: 0.004 }, { item: 'butter', qty: 0.01, optional: true }, { item: 'bread', qty: 0.06, optional: true }],
+    steps: ['Mix the yogurt with crushed garlic and salt and spread it in a plate.', 'Poach the eggs in barely simmering water with a splash of vinegar, 3–4 minutes.', 'Lay the eggs on the yogurt.', 'Melt the butter with paprika, pour over and serve with bread.'],
+  },
+  {
+    id: 'lyutenitsa_toast', en: 'Bread with lyutenitsa and sirene', bg: 'Филия с лютеница и сирене', slots: ['breakfast', 'snack'], minutes: 3,
+    ingredients: [{ item: 'bread', qty: 0.06 }, { item: 'lyutenitsa', qty: 0.04 }, { item: 'white_cheese', qty: 0.03 }],
+    steps: ['Spread the lyutenitsa on the bread.', 'Crumble the sirene on top.'],
+  },
+  {
+    id: 'apple_banitsa', en: 'Apple banitsa', bg: 'Ябълкова баница', slots: ['breakfast', 'snack'], minutes: 50, needs: OVEN,
+    ingredients: [{ item: 'filo', qty: 0.05 }, { item: 'apples', qty: 0.15 }, { item: 'oil', qty: 0.01 }, { item: 'butter', qty: 0.01, optional: true }],
+    steps: ['Grate the apples and mix with cinnamon (and a little sugar if you like).', 'Spread filling on each sheet of filo, roll it up and coil the rolls in an oiled dish.', 'Brush with oil or melted butter and bake at 180°C for 30 minutes.'],
   },
 
   // ---------- lunch & dinner ----------
@@ -215,6 +257,91 @@ export const RECIPES: Recipe[] = [
     ingredients: [{ item: 'yogurt', qty: 0.2 }, { item: 'cucumbers', qty: 0.15 }, { item: 'oil', qty: 0.005, optional: true }, { item: 'bread', qty: 0.06, optional: true }],
     steps: ['Finely dice or grate the cucumber.', 'Whisk the yogurt with cold water until runny, add the cucumber, salt, dill and a drop of oil.', 'Chill and serve with bread.'],
   },
+  {
+    id: 'sirene_shopski', en: 'Shopski-style baked sirene', bg: 'Сирене по шопски', slots: MAIN, minutes: 30, needs: OVEN,
+    ingredients: [{ item: 'white_cheese', qty: 0.12 }, { item: 'tomatoes', qty: 0.15 }, { item: 'eggs', qty: 1 }, { item: 'butter', qty: 0.01, optional: true }, { item: 'bread', qty: 0.05, optional: true }],
+    steps: ['Put the cheese in a small ovenproof dish (гювече) with sliced tomato on top.', 'Add a knob of butter and bake at 200°C for 15 minutes.', 'Crack an egg on top and bake 5 minutes more.', 'Serve hot with bread.'],
+  },
+  {
+    id: 'pea_stew', en: 'Pea stew with chicken', bg: 'Грах яхния с пиле', slots: MAIN, minutes: 45, needs: BOIL, batch: true,
+    ingredients: [{ item: 'chicken_legs', qty: 0.2 }, { item: 'peas', qty: 0.15 }, { item: 'carrots', qty: 0.05 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.01 }],
+    steps: ['Brown the chicken in the oil, add the chopped onion and carrot for 5 minutes.', 'Add paprika, the tomatoes and a cup of water; simmer 25 minutes.', 'Stir in the drained peas and cook 10 minutes more. Finish with dill.'],
+  },
+  {
+    id: 'chicken_soup', en: 'Chicken soup', bg: 'Пилешка супа', slots: MAIN, minutes: 50, needs: BOIL, batch: true,
+    ingredients: [{ item: 'chicken_legs', qty: 0.15 }, { item: 'carrots', qty: 0.05 }, { item: 'potatoes', qty: 0.1 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'pasta', qty: 0.02, optional: true }, { item: 'eggs', qty: 0.5, optional: true }, { item: 'yogurt', qty: 0.05, optional: true }, { item: 'lemons', qty: 0.01, optional: true }],
+    steps: ['Simmer the chicken in salted water for 30 minutes, then take it out and pull the meat off the bones.', 'Add the diced carrot, potato and onion (and a handful of small pasta) and cook 15 minutes.', 'Return the meat. Whisk the egg with the yogurt, temper it with a ladle of broth and stir it in off the heat.', 'Add a squeeze of lemon and parsley.'],
+  },
+  {
+    id: 'guvech', en: 'Pork guvech', bg: 'Гювеч със свинско', slots: MAIN, minutes: 80, needs: OVEN, batch: true,
+    ingredients: [{ item: 'pork', qty: 0.12 }, { item: 'potatoes', qty: 0.2 }, { item: 'carrots', qty: 0.05 }, { item: 'canned_tomatoes', qty: 0.08 }, { item: 'onions', qty: 0.04, optional: true }, { item: 'peas', qty: 0.05, optional: true }, { item: 'oil', qty: 0.01 }],
+    steps: ['Cut the pork, potatoes, carrot and onion into chunks.', 'Mix everything in a deep dish with the tomatoes, oil, paprika, savory, salt and a cup of water.', 'Cover and bake at 190°C for 50 minutes, add the peas, then bake 15 minutes uncovered.'],
+  },
+  {
+    id: 'sarmi', en: 'Cabbage rolls with mince', bg: 'Зелеви сарми с кайма', slots: MAIN, minutes: 90, needs: [...BOIL, 'oven'], batch: true,
+    ingredients: [{ item: 'cabbage', qty: 0.25 }, { item: 'mince', qty: 0.1 }, { item: 'rice', qty: 0.04 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'oil', qty: 0.01 }, { item: 'yogurt', qty: 0.05, optional: true }],
+    steps: ['Blanch the cabbage leaves in boiling water for 2–3 minutes until soft.', 'Fry the onion and mince, add the rice, paprika, salt and a little water; cook 5 minutes.', 'Wrap a spoonful of filling in each leaf and pack the rolls tightly in a pot.', 'Cover with water and cook gently for 50 minutes (or bake at 180°C). Serve with yogurt.'],
+  },
+  {
+    id: 'plakia', en: 'Fish plakia', bg: 'Рибна плакия', slots: MAIN, minutes: 50, needs: OVEN, batch: true,
+    ingredients: [{ item: 'mackerel', qty: 0.2 }, { item: 'onions', qty: 0.06 }, { item: 'carrots', qty: 0.05 }, { item: 'canned_tomatoes', qty: 0.08 }, { item: 'oil', qty: 0.015 }, { item: 'lemons', qty: 0.01, optional: true }],
+    steps: ['Thaw the fish and cut it into portions.', 'Soften the sliced onion and carrot in the oil, add the tomatoes, paprika, bay leaf and salt.', 'Spread the vegetables in a dish, lay the fish on top with lemon slices and bake at 190°C for 25 minutes.'],
+  },
+  {
+    id: 'pork_rice', en: 'Pork with rice', bg: 'Свинско с ориз', slots: MAIN, minutes: 60, needs: BOIL, batch: true,
+    ingredients: [{ item: 'pork', qty: 0.15 }, { item: 'rice', qty: 0.08 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'carrots', qty: 0.04, optional: true }, { item: 'oil', qty: 0.01 }],
+    steps: ['Brown the diced pork in the oil with the onion and carrot.', 'Add paprika, salt and two cups of water and simmer 25 minutes.', 'Add the rice and cook covered for 20 minutes until soft.'],
+  },
+  {
+    id: 'potato_gratin', en: 'Potato gratin with kashkaval', bg: 'Картофи огретен', slots: MAIN, minutes: 50, needs: OVEN,
+    ingredients: [{ item: 'potatoes', qty: 0.3 }, { item: 'milk', qty: 0.1 }, { item: 'kashkaval', qty: 0.05 }, { item: 'butter', qty: 0.01 }, { item: 'garlic', qty: 0.003, optional: true }],
+    steps: ['Slice the potatoes thinly and layer them in a buttered dish with salt, pepper and garlic.', 'Pour over the milk, cover and bake at 190°C for 30 minutes.', 'Top with grated kashkaval and bake 10 minutes more until golden.'],
+  },
+  {
+    id: 'pasta_mushrooms', en: 'Pasta with mushrooms and kashkaval', bg: 'Паста с гъби и кашкавал', slots: MAIN, minutes: 25, needs: BOIL,
+    ingredients: [{ item: 'pasta', qty: 0.1 }, { item: 'mushrooms', qty: 0.12 }, { item: 'kashkaval', qty: 0.04 }, { item: 'garlic', qty: 0.003, optional: true }, { item: 'oil', qty: 0.01 }],
+    steps: ['Cook the pasta in salted water.', 'Fry the sliced mushrooms and garlic in the oil for 8 minutes.', 'Toss with the pasta and a splash of the cooking water, then grate kashkaval over the top.'],
+  },
+  {
+    id: 'kavarma', en: 'Pork kavarma', bg: 'Свинска кавърма', slots: MAIN, minutes: 50, needs: COOK,
+    ingredients: [{ item: 'pork', qty: 0.15 }, { item: 'onions', qty: 0.08 }, { item: 'canned_tomatoes', qty: 0.05 }, { item: 'mushrooms', qty: 0.06, optional: true }, { item: 'eggs', qty: 1, optional: true }, { item: 'oil', qty: 0.015 }],
+    steps: ['Cut the pork into small pieces and fry it in the oil until browned.', 'Add the sliced onion and mushrooms and cook until soft.', 'Add the tomatoes, paprika and a little water and simmer 20 minutes.', 'For an oven finish, crack an egg on top and bake 5 minutes.'],
+  },
+  {
+    id: 'trout_garlic', en: 'Trout with lemon and garlic', bg: 'Пъстърва с лимон и чесън', slots: MAIN, minutes: 35, needs: OVEN, premium: true,
+    ingredients: [{ item: 'trout', qty: 0.3 }, { item: 'potatoes', qty: 0.25 }, { item: 'lemons', qty: 0.04 }, { item: 'garlic', qty: 0.005 }, { item: 'oil', qty: 0.015 }, { item: 'olive_oil', qty: 0.01, optional: true }],
+    steps: ['Cut the potatoes into wedges, toss with oil and salt and start them at 200°C for 15 minutes.', 'Fill the fish with lemon slices, crushed garlic and parsley; season inside and out.', 'Lay the fish on the potatoes and bake 20 minutes more (air fryer: 190°C, 12–15 minutes).', 'Drizzle with olive oil and lemon.'],
+  },
+  {
+    id: 'pork_fillet_mushroom', en: 'Pork tenderloin with mushroom sauce', bg: 'Свинско филе с гъбен сос', slots: MAIN, minutes: 35, needs: COOK, premium: true,
+    ingredients: [{ item: 'pork_fillet', qty: 0.18 }, { item: 'mushrooms', qty: 0.1 }, { item: 'milk', qty: 0.08 }, { item: 'potatoes', qty: 0.2 }, { item: 'butter', qty: 0.01 }, { item: 'flour', qty: 0.01, optional: true }, { item: 'garlic', qty: 0.003, optional: true }],
+    steps: ['Boil the potatoes and mash them with half the butter.', 'Slice the pork into medallions, season and sear 3 minutes per side; set aside.', 'In the same pan melt the rest of the butter, fry the mushrooms and garlic, dust with the flour and stir in the milk.', 'Simmer the sauce until thick, return the pork for 2 minutes and serve over the mash.'],
+  },
+  {
+    id: 'pork_fillet_roast', en: 'Roast pork with garlic potatoes', bg: 'Печено свинско филе с картофи', slots: MAIN, minutes: 70, needs: ROAST, premium: true,
+    ingredients: [{ item: 'pork_fillet', qty: 0.2 }, { item: 'potatoes', qty: 0.3 }, { item: 'garlic', qty: 0.006 }, { item: 'onions', qty: 0.04, optional: true }, { item: 'oil', qty: 0.015 }],
+    steps: ['Rub the pork with oil, crushed garlic, salt, pepper and savory.', 'Put it in a dish on potato chunks and onion with half a cup of water.', 'Roast covered at 190°C for 40 minutes, then uncovered for 20 until golden.', 'Rest 10 minutes, then slice.'],
+  },
+  {
+    id: 'chicken_mushroom_bake', en: 'Chicken with mushrooms and kashkaval', bg: 'Пиле с гъби и кашкавал на фурна', slots: MAIN, minutes: 45, needs: OVEN, premium: true,
+    ingredients: [{ item: 'chicken_breast', qty: 0.18 }, { item: 'mushrooms', qty: 0.1 }, { item: 'kashkaval', qty: 0.05 }, { item: 'potatoes', qty: 0.2 }, { item: 'oil', qty: 0.01 }, { item: 'milk', qty: 0.05, optional: true }],
+    steps: ['Slice the potatoes thinly into an oiled dish, season and bake at 200°C for 15 minutes.', 'Lay seasoned chicken fillets on top, cover with the sliced mushrooms and a splash of milk.', 'Bake 20 minutes, top with grated kashkaval and bake 8 minutes more.'],
+  },
+  {
+    id: 'stuffed_chicken', en: 'Chicken stuffed with rice and mushrooms', bg: 'Пълнено пиле с ориз и гъби', slots: MAIN, minutes: 110, needs: ROAST, premium: true, batch: true,
+    ingredients: [{ item: 'whole_chicken', qty: 0.4 }, { item: 'rice', qty: 0.05 }, { item: 'mushrooms', qty: 0.06 }, { item: 'butter', qty: 0.01 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'oil', qty: 0.01 }],
+    steps: ['Fry the onion and mushrooms in the butter, add the rinsed rice, salt and pepper.', 'Fill the chicken with the mixture and tie or pin it closed.', 'Rub with oil and paprika and roast at 190°C for about 90 minutes with a cup of water in the dish.', 'Rest 10 minutes before carving.'],
+  },
+  {
+    id: 'beef_stew', en: 'Beef stew with potatoes', bg: 'Телешко с картофи', slots: MAIN, minutes: 120, needs: [...BOIL, 'oven'], premium: true, batch: true,
+    ingredients: [{ item: 'beef', qty: 0.18 }, { item: 'potatoes', qty: 0.25 }, { item: 'carrots', qty: 0.06 }, { item: 'onions', qty: 0.05 }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.01 }],
+    steps: ['Cut the beef into chunks and brown it well in the oil.', 'Add the onion and carrot, paprika, bay leaf and water to cover; simmer gently for 70 minutes.', 'Add the potatoes and tomatoes and cook 25 minutes more until everything is tender.'],
+  },
+  {
+    id: 'beef_mushrooms', en: 'Beef with mushrooms and rice', bg: 'Телешко с гъби и ориз', slots: MAIN, minutes: 100, needs: BOIL, premium: true,
+    ingredients: [{ item: 'beef', qty: 0.18 }, { item: 'mushrooms', qty: 0.12 }, { item: 'rice', qty: 0.07 }, { item: 'onions', qty: 0.05 }, { item: 'oil', qty: 0.01 }],
+    steps: ['Brown the beef chunks in the oil, add the onion and a cup of water and simmer 60 minutes.', 'Add the sliced mushrooms and cook 20 minutes more, seasoning with pepper and thyme.', 'Cook the rice and serve the beef over it.'],
+  },
 
   // ---------- snacks ----------
   { id: 'apple', en: 'Apple', bg: 'Ябълка', slots: ['snack'], minutes: 1, ingredients: [{ item: 'apples', qty: 0.18 }], steps: ['Wash and eat.'] },
@@ -232,6 +359,16 @@ export const RECIPES: Recipe[] = [
     steps: ['Mash a little banana into the cottage cheese.'],
   },
   { id: 'carrot_sticks', en: 'Carrot sticks', bg: 'Моркови на пръчици', slots: ['snack'], minutes: 3, ingredients: [{ item: 'carrots', qty: 0.1 }], steps: ['Peel and cut into sticks.'] },
+  {
+    id: 'kashkaval_tomato', en: 'Kashkaval and tomato', bg: 'Кашкавал с домат', slots: ['snack'], minutes: 3,
+    ingredients: [{ item: 'kashkaval', qty: 0.03 }, { item: 'tomatoes', qty: 0.1 }],
+    steps: ['Slice the kashkaval and tomato and add a pinch of salt.'],
+  },
+  {
+    id: 'yogurt_apple', en: 'Yogurt with apple', bg: 'Кисело мляко с ябълка', slots: ['snack'], minutes: 3,
+    ingredients: [{ item: 'yogurt', qty: 0.15 }, { item: 'apples', qty: 0.1 }],
+    steps: ['Dice the apple into the yogurt. Cinnamon is nice.'],
+  },
 ];
 
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));

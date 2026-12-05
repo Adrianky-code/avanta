@@ -54,6 +54,8 @@ export type Profile = {
   favourites: string[];
   /** What the user buys most, typed by them: also priced, and nudges the menu. */
   oftenBought: string[];
+  /** Premium meals a week (0–3), paid for from part of what the budget saves. */
+  treats?: number;
   /** Interface language; follows the phone until chosen. */
   lang?: 'bg' | 'en';
 };

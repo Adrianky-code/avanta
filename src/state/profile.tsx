@@ -24,6 +24,7 @@ export const DEFAULT_PROFILE: Profile = {
   pantry: [],
   favourites: [],
   oftenBought: [],
+  treats: 0,
 };
 
 type Ctx = {
