@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import feed from '@/data/bundled-feed.json';
-import type { ChainId, CityPrices, ProductRow } from '@/types';
+import type { ChainId, CityPrices, EbagIndex, OfferRow, ProductRow } from '@/types';
 
-import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, suggest, typesOf, textMatches } from './favourites';
+import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, suggest, typesOf, textMatches, offersFor, ebagFor } from './favourites';
 
 const gabrovo = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['14218']) as CityPrices;
 const chains: ChainId[] = ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico', 'burlex', 'kam'];
@@ -189,4 +189,18 @@ test('a typo of a full word beats an abbreviation that only looks alike; chat La
 test('a short brand alone is not "corrected" into another word', () => {
   const rows: ProductRow[] = [['kam', 29, 'Траен варен-пушен колбас', 2.04, null, null]];
   assert.equal(priceEntry('Траяна', rows, null, ['kam']).kind, 'none');
+});
+
+test('brochure offers and eBag products for what КЗП does not list', () => {
+  const offers: OfferRow[] = [
+    ['kaufland', 'Престиж Тунквани бисквити Траяна Макси', 1.59, 2.27, '2026-11-23', '2026-12-20'],
+    ['lidl', 'Траяна бисквити', 1.49, null, null, '2026-12-13'],
+    ['kaufland', 'Траяна Тунквани бисквити макси различни видове', 1.59, 2.27, '2026-11-23', '2026-12-20'],
+    ['kaufland', 'Oreo Бисквити', 1.27, 1.94, null, '2026-12-06'],
+  ];
+  assert.deepEqual(offersFor('Бисквити Траяна', offers, ['kaufland', 'billa']).map((r) => r[1]), ['Престиж Тунквани бисквити Траяна Макси']);
+  assert.equal(offersFor('Траяна', offers, ['kaufland', 'lidl']).length, 2);
+  const index: EbagIndex = { generatedAt: '', rows: [[1, 'biskviti-traiana-maksi-tunkvani-s-kakao-220g'], [6076, 'biskviti-traiana-maksi-tunkvani'], [9, 'biskviti-oreo']] };
+  assert.deepEqual(ebagFor('Бисквити Траяна', index).map((r) => r[0]), [6076, 1]);
+  assert.deepEqual(ebagFor('кашкавал', index), []);
 });

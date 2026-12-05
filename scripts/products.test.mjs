@@ -22,3 +22,17 @@ test('product rows: every food product, cheapest first per category, with promo 
     ['lidl', 16, 'Пилешко филе', 6.5, null, null],
   ]);
 });
+
+test('offer rows: running or upcoming offers, each once', async () => {
+  const { offerRows } = await import('./build-price-feed.mjs');
+  const promos = { offers: [
+    { chain: 'kaufland', name: 'Престиж Тунквани  бисквити Траяна Макси', price: 1.59, oldPrice: 2.27, from: '2026-11-23', to: '2026-12-20' },
+    { chain: 'kaufland', name: 'Престиж Тунквани бисквити Траяна Макси', price: 1.59, oldPrice: 2.27, from: '2026-11-23', to: '2026-12-20' },
+    { chain: 'lidl', name: 'Старо', price: 1, from: '2026-11-01', to: '2026-11-30' },
+    { chain: 'lidl', name: 'Скоро', price: 2, from: '2026-12-08', to: '2026-12-13' },
+  ] };
+  assert.deepEqual(offerRows(promos, '2026-12-04'), [
+    ['kaufland', 'Престиж Тунквани бисквити Траяна Макси', 1.59, 2.27, '2026-11-23', '2026-12-20'],
+    ['lidl', 'Скоро', 2, null, '2026-12-08', '2026-12-13'],
+  ]);
+});

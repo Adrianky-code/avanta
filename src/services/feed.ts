@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import bundled from '@/data/bundled-feed.json';
 import { DEFAULT_FEED_URL } from '@/constants/links';
 import { fetchJson } from '@/services/http';
-import type { CityPrices, FeedIndex, ProductList, StoreList } from '@/types';
+import type { CityPrices, EbagIndex, FeedIndex, OfferList, ProductList, StoreList } from '@/types';
 import { formatDate, t } from '@/i18n';
 
 /**
@@ -91,6 +91,22 @@ export function loadStoreList(): Promise<StoreList | null> {
   if (!FEED_URL) return Promise.resolve(null);
   return remember(downloads as Map<string, Promise<StoreList | null>>, 'stores', () =>
     cached('feed:stores', () => getJson<StoreList>(`${FEED_URL}/stores.json`), (d) => Array.isArray(d.stores)).then((r) => r?.data ?? null),
+  );
+}
+
+/** The chains' published offers (Kaufland, Lidl), nationwide. Once per session. */
+export function loadOffers(): Promise<OfferList | null> {
+  if (!FEED_URL) return Promise.resolve(null);
+  return remember(downloads as Map<string, Promise<OfferList | null>>, 'offers', () =>
+    cached('feed:offers', () => getJson<OfferList>(`${FEED_URL}/offers.json`), (d) => Array.isArray(d.rows)).then((r) => r?.data ?? null),
+  );
+}
+
+/** eBag's product index (ids and URL names, about 400 KB). Only when a favourite needs it; once per session. */
+export function loadEbagIndex(): Promise<EbagIndex | null> {
+  if (!FEED_URL) return Promise.resolve(null);
+  return remember(downloads as Map<string, Promise<EbagIndex | null>>, 'ebag', () =>
+    cached('feed:ebag', () => getJson<EbagIndex>(`${FEED_URL}/ebag.json`), (d) => Array.isArray(d.rows)).then((r) => r?.data ?? null),
   );
 }
 

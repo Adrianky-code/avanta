@@ -5,13 +5,14 @@ import { PromoEnd } from '@/components/promo-end';
 import { Body, Card, ChainDot, Divider, Field, Heading, Row } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
-import { addEntry, priceEntry, suggest, type EntryPrices } from '@/engine/favourites';
+import { addEntry, ebagFor, offersFor, priceEntry, suggest, type EntryPrices } from '@/engine/favourites';
 import { tidyName } from '@/engine/names';
 import { formatEuro } from '@/engine/pricing';
-import { loadProducts } from '@/services/feed';
+import { ebagPrice } from '@/services/ebag';
+import { loadEbagIndex, loadOffers, loadProducts } from '@/services/feed';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
-import type { ChainId, CityPrices, Offer, ProductRow, Profile } from '@/types';
+import type { ChainId, CityPrices, EbagIndex, EbagPrice, Offer, OfferRow, ProductRow, Profile } from '@/types';
 import { getLang, nameOf, t } from '@/i18n';
 
 const unitLabel = (u: 'kg' | 'l' | 'pc') => (getLang() === 'bg' ? { kg: 'кг', l: 'л', pc: 'бр.' } : { kg: 'kg', l: 'l', pc: 'pc' })[u];
@@ -44,6 +45,76 @@ function SearchOnline({ entry }: { entry: string }) {
     <Text style={styles.link} onPress={() => Linking.openURL(`https://www.google.com/search?q=${q}`)} accessibilityRole="link" suppressHighlighting>
       {t('Search prices online')} →
     </Text>
+  );
+}
+
+/** A chain's own offer: its dates work like a promo's. */
+function OfferLine({ row }: { row: OfferRow }) {
+  const [chain, name, price, old, from, to] = row;
+  const offer: Offer = { n: name, p: old ?? price, ...(old != null && { pp: price }), pe: to };
+  const today = new Date().toISOString().slice(0, 10);
+  return (
+    <Row style={styles.line}>
+      <View style={{ paddingTop: 5 }}><ChainDot color={CHAINS[chain].color} /></View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Text style={styles.chain}>{CHAINS[chain].name}</Text>
+        <Body muted style={{ fontSize: 13 }}>{tidyName(name)}</Body>
+        <Row style={{ gap: 6, flexWrap: 'wrap' }}>
+          {from && from > today ? <Text style={styles.soon}>{t('From {date}', { date: from.slice(8, 10) + '.' + from.slice(5, 7) })}</Text> : null}
+          <PromoEnd offer={offer} />
+        </Row>
+      </View>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={[styles.price, old != null && { color: Colors.forest }]}>{formatEuro(price)}</Text>
+        {old != null ? <Text style={styles.was}>{formatEuro(old)}</Text> : null}
+      </View>
+    </Row>
+  );
+}
+
+/** eBag prices for products КЗП doesn't list: read from eBag's pages by the phone, only for these entries. */
+function EbagPrices({ rows }: { rows: EbagIndex['rows'] }) {
+  const [found, setFound] = useState<EbagPrice[] | null>(null);
+  const ids = rows.map((r) => r[0]).join(',');
+  useEffect(() => {
+    let live = true;
+    Promise.all(rows.map(([id, slug]) => ebagPrice(id, slug))).then((p) => live && setFound(p.filter((x): x is EbagPrice => !!x)));
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+  if (!found?.length) return null;
+  // same name, other pack sizes: the cheapest is enough
+  const shown = found.filter((p) => !found.some((q) => q.name === p.name && q.price < p.price));
+  return (
+    <View style={{ gap: Spacing.xs }}>
+      <Text style={styles.source}>{t('Online at eBag (for reference)')}</Text>
+      {shown.map((p) => (
+        <Row key={p.id} style={styles.line}>
+          <View style={{ paddingTop: 5 }}><ChainDot color={Colors.textMuted} /></View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Body muted style={{ fontSize: 13 }}>{p.name}</Body>
+            <Text style={styles.small} onPress={() => Linking.openURL(p.url)} accessibilityRole="link">{t('Open in eBag')} →</Text>
+          </View>
+          <Text style={styles.price}>{formatEuro(p.price)}</Text>
+        </Row>
+      ))}
+    </View>
+  );
+}
+
+/** Other sources for one entry: the chains' offers first (real store prices), then eBag. */
+function MoreSources({ offers, ebag }: { offers: OfferRow[]; ebag: EbagIndex['rows'] }) {
+  if (!offers.length && !ebag.length) return null;
+  return (
+    <View style={{ gap: Spacing.sm }}>
+      {offers.length ? (
+        <View style={{ gap: Spacing.xs }}>
+          <Text style={styles.source}>{t('Chain offers')}</Text>
+          {offers.slice(0, 5).map((r, i) => <OfferLine key={`${r[0]}-${r[1]}-${i}`} row={r} />)}
+        </View>
+      ) : null}
+      {ebag.length ? <EbagPrices rows={ebag} /> : null}
+    </View>
   );
 }
 
@@ -97,13 +168,16 @@ function Prices({ entry, prices }: { entry: string; prices: EntryPrices }) {
   );
 }
 
-function EntryList({ field, title, hint, city, chains, rows }: {
+function EntryList({ field, title, hint, city, chains, rows, offers, ebag, needEbag }: {
   field: 'favourites' | 'oftenBought';
   title: string;
   hint: string;
   city: CityPrices | null;
   chains: ChainId[];
   rows: ProductRow[] | null;
+  offers: OfferRow[] | null;
+  ebag: EbagIndex | null;
+  needEbag: () => void;
 }) {
   const { profile, update } = useProfile();
   const [text, setText] = useState('');
@@ -114,7 +188,14 @@ function EntryList({ field, title, hint, city, chains, rows }: {
     setText('');
   };
   // memoised by the React Compiler
-  const priced = list.map((e) => ({ entry: e, prices: priceEntry(e, rows, city, chains) }));
+  const priced = list.map((e) => {
+    const prices = priceEntry(e, rows, city, chains);
+    // other sources only where the official lists have no exact product
+    const missing = prices.kind !== 'products' || !!prices.fuzzy;
+    return { entry: e, prices, offers: missing ? offersFor(e, offers, chains) : [], ebag: missing ? ebagFor(e, ebag) : [], missing };
+  });
+  const wantsEbag = rows != null && priced.some((p) => p.missing);
+  useEffect(() => { if (wantsEbag) needEbag(); }, [wantsEbag, needEbag]);
   const taken = new Set(list.map((e) => e.toLowerCase()));
   const ideas = text.trim().length >= 2 ? suggest(text, rows, chains).filter((s) => !taken.has(s.toLowerCase())) : [];
 
@@ -139,7 +220,7 @@ function EntryList({ field, title, hint, city, chains, rows }: {
         </View>
       ) : null}
       {list.length === 0 ? <Body muted style={{ fontSize: 14 }}>{hint}</Body> : null}
-      {priced.map(({ entry, prices }, i) => (
+      {priced.map(({ entry, prices, offers: deals, ebag: online }, i) => (
         <View key={entry} style={{ gap: Spacing.sm }}>
           {i ? <Divider /> : null}
           <Row style={{ justifyContent: 'space-between', alignItems: 'center' }}>
@@ -153,6 +234,8 @@ function EntryList({ field, title, hint, city, chains, rows }: {
               <Text style={styles.removeText}>×</Text>
             </Pressable>
           </Row>
+          <MoreSources offers={deals} ebag={online} />
+          {deals.length || online.length ? <Text style={styles.source}>{t('Official КЗП prices')}</Text> : null}
           <Prices entry={entry} prices={prices} />
         </View>
       ))}
@@ -176,6 +259,21 @@ export function Favourites({ city }: { city: CityPrices | null }) {
     return () => { live = false; };
   }, [ekatte, refreshes]);
   const rows = products && products.ekatte === ekatte ? products.rows : null;
+  const [offers, setOffers] = useState<OfferRow[] | null>(null);
+  const [ebag, setEbag] = useState<EbagIndex | null>(null);
+  const [ebagWanted, setEbagWanted] = useState(false);
+  useEffect(() => {
+    let live = true;
+    loadOffers().then((o) => live && o && setOffers(o.rows));
+    return () => { live = false; };
+  }, [refreshes]);
+  useEffect(() => {
+    if (!ebagWanted) return;
+    let live = true;
+    loadEbagIndex().then((x) => live && x && setEbag(x));
+    return () => { live = false; };
+  }, [ebagWanted, refreshes]);
+  const needEbag = () => setEbagWanted(true);
 
   return (
     <>
@@ -186,6 +284,9 @@ export function Favourites({ city }: { city: CityPrices | null }) {
         city={city}
         chains={chains}
         rows={rows}
+        offers={offers}
+        ebag={ebag}
+        needEbag={needEbag}
       />
       <EntryList
         field="oftenBought"
@@ -194,8 +295,11 @@ export function Favourites({ city }: { city: CityPrices | null }) {
         city={city}
         chains={chains}
         rows={rows}
+        offers={offers}
+        ebag={ebag}
+        needEbag={needEbag}
       />
-      <Body muted style={{ fontSize: 12 }}>{t('Official КЗП prices. Checkout discounts like BILLA Card aren’t included.')}</Body>
+      <Body muted style={{ fontSize: 12 }}>{t('Official КЗП prices, plus the chains’ own offers and eBag online prices for products КЗП doesn’t list. Checkout discounts like BILLA Card aren’t included.')}</Body>
     </>
   );
 }
@@ -205,6 +309,9 @@ const styles = StyleSheet.create({
   chain: { fontSize: 15, fontWeight: '600', color: Colors.text },
   price: { fontSize: 15, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
   entry: { flex: 1, fontSize: 16, fontWeight: '600', color: Colors.text },
+  source: { fontSize: 12, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', letterSpacing: 0.5, paddingLeft: Spacing.xs },
+  small: { fontSize: 13, fontWeight: '600', color: Colors.forest },
+  soon: { fontSize: 12, fontWeight: '700', color: Colors.forest, paddingVertical: 3 },
   was: { fontSize: 12, color: Colors.textMuted, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
   ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
   idea: { borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.sage, backgroundColor: Colors.white, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },

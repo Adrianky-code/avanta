@@ -82,6 +82,14 @@ export type ProductList = { date: string; ekatte: string; rows: ProductRow[] };
 /** One shop from OpenStreetMap: [osm id, lat, lon, brand/name text for the chain match, address, shop name]. */
 export type StoreRow = [id: string, lat: number, lon: number, text: string, address: string, name?: string];
 
+/** A chain's own published offer (nationwide): chain, name, price, old price, first and last day. */
+export type OfferRow = [chain: ChainId, name: string, price: number, oldPrice: number | null, from: string | null, to: string];
+export type OfferList = { date: string; rows: OfferRow[] };
+/** eBag online supermarket: product id and URL name ("biskviti-traiana-maksi-tunkvani"). */
+export type EbagIndex = { generatedAt: string; rows: [id: number, slug: string][] };
+/** A price read from an eBag product page. */
+export type EbagPrice = { id: number; name: string; price: number; url: string; at: string };
+
 export type StoreList = { generatedAt: string; source: string; stores: StoreRow[] };
 
 export type CityPrices = {

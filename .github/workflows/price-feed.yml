@@ -41,10 +41,17 @@ jobs:
           osmium tags-filter /tmp/bg.osm.pbf nwr/shop=supermarket,convenience -o /tmp/shops.osm.pbf
           osmium export /tmp/shops.osm.pbf -f geojsonseq --geometry-types=point,polygon --add-unique-id=type_id -o /tmp/shops.geojsonseq
           node scripts/build-stores.mjs /tmp/shops.geojsonseq /tmp/feed/stores.json
-      - name: Keep the last store list if today's failed
+      # eBag's product index (one sitemap request) for Favourites that КЗП doesn't list
+      - name: eBag product index
+        continue-on-error: true
+        run: node scripts/build-ebag-index.mjs /tmp/feed/ebag.json
+      - name: Keep the last store list and eBag index if today's failed
         run: |
           if [ ! -f /tmp/feed/stores.json ] && git fetch -q origin price-feed; then
             git show origin/price-feed:stores.json > /tmp/feed/stores.json || rm -f /tmp/feed/stores.json
+          fi
+          if [ ! -f /tmp/feed/ebag.json ] && git fetch -q origin price-feed; then
+            git show origin/price-feed:ebag.json > /tmp/feed/ebag.json || rm -f /tmp/feed/ebag.json
           fi
       - name: Publish to price-feed branch
         run: |

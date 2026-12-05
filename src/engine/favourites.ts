@@ -1,5 +1,5 @@
 import { CATALOG, type CatalogItem } from '@/data/catalog';
-import type { ChainId, CityPrices, ProductRow, Profile } from '@/types';
+import type { ChainId, CityPrices, EbagIndex, OfferRow, ProductRow, Profile } from '@/types';
 
 import { tidyName } from './names';
 import { bestPerChain, type ChainBest } from './pricing';
@@ -135,6 +135,41 @@ const bestAndAll = (matches: ProductRow[]) => {
   const top = matches.slice(0, 20);
   return { best, all: [...top, ...best.filter((r) => !top.includes(r))], count: matches.length };
 };
+
+const nameWords = new WeakMap<object, string[][]>();
+/** Words of each name in a list, worked out once per list. */
+function wordsOfList<T>(list: T[], name: (x: T) => string): string[][] {
+  let w = nameWords.get(list);
+  if (!w) { w = list.map((x) => entryWords(name(x))); nameWords.set(list, w); }
+  return w;
+}
+
+/** Chain offers (brochures, nationwide) with every word of the entry, at the user's chains, cheapest first. */
+export function offersFor(entry: string, rows: OfferRow[] | null, chains: ChainId[]): OfferRow[] {
+  const words = entryWords(entry);
+  if (!rows || !words.length) return [];
+  const names = wordsOfList(rows, (r) => r[1]);
+  const wanted = new Set(chains);
+  const seen = new Set<string>();
+  return rows
+    .filter((r, i) => wanted.has(r[0]) && covers(words, names[i]))
+    .sort((a, b) => a[2] - b[2])
+    // one chain often lists the same offer under two names
+    .filter((r) => { const k = `${r[0]}|${r[2]}|${r[5]}`; return !seen.has(k) && seen.add(k); });
+}
+
+/** eBag products with every word of the entry, closest names (fewest other words) first. */
+export function ebagFor(entry: string, index: EbagIndex | null, limit = 3): EbagIndex['rows'] {
+  const words = entryWords(entry);
+  if (!index || !words.length) return [];
+  const names = wordsOfList(index.rows, (r) => r[1]);
+  return index.rows
+    .map((r, i) => ({ r, n: names[i] }))
+    .filter((x) => covers(words, x.n))
+    .sort((a, b) => a.n.length - b.n.length)
+    .slice(0, limit)
+    .map((x) => x.r);
+}
 
 /**
  * The search bars' matcher: every typed word starts a word of `name` (either may be abbreviated),

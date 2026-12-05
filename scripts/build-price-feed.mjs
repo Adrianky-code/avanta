@@ -11,6 +11,8 @@
  *   feed/cities/<ekatte>.json  { date, ekatte, prices: { <chain>: { <category>: Offer[] } } }
  *   feed/products/<ekatte>.json { date, ekatte, rows: [chain, category, name, price, promoPrice|null, promoEnd|null, brochure?][] }
  *                              every food product in the town (for Favourites); not bundled into the app
+ *   feed/offers.json           { date, rows: [chain, name, price, oldPrice|null, from, to][] } (with --promos)
+ *                              the chains' own nationwide offers, also products КЗП doesn't list
  *
  * Usage:
  *   node scripts/build-price-feed.mjs                 # latest day listed on the site
@@ -217,6 +219,23 @@ export function promoMatcher(promos, date) {
   };
 }
 
+/**
+ * The chains' published offers still running on `date` (or starting later), one per chain, name and
+ * price: they are nationwide, so they also cover products the КЗП lists leave out.
+ */
+export function offerRows(promos, date) {
+  const seen = new Set();
+  const rows = [];
+  for (const o of promos?.offers ?? []) {
+    if (!o.to || o.to < date || !(o.price > 0)) continue;
+    const key = `${o.chain}|${o.name.toLowerCase().replace(/\s+/g, ' ').trim()}|${o.price}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push([o.chain, o.name.replace(/\s+/g, ' ').trim(), o.price, o.oldPrice ?? null, o.from ?? null, o.to]);
+  }
+  return rows.sort((a, b) => a[0].localeCompare(b[0]) || a[2] - b[2]);
+}
+
 /** Every food product of a town, cheapest first within each chain and category. */
 export function productRows(cityPrices, promoEnd) {
   const rows = [];
@@ -346,6 +365,7 @@ async function main() {
     cities: index,
   };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(indexDoc));
+  if (promos) writeFileSync(join(OUT, 'offers.json'), JSON.stringify({ date, rows: offerRows(promos, date) }));
   console.log(`Wrote ${index.length} cities for ${date} to ${OUT}/`);
   if (promos) console.log(`Promo end dates: ${promoStats.dated} exact, ${promoStats.brochure} from a brochure range, of ${promoStats.promo} promo offers`);
 
