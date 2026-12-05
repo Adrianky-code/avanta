@@ -9,6 +9,7 @@ import { CHAINS } from '@/data/catalog';
 import { estimateShop } from '@/engine/budget';
 import { directionsUrl, storeOrder } from '@/engine/extras';
 import type { PlanLine, Recommendation } from '@/engine/optimize';
+import { tidyName } from '@/engine/names';
 import { formatAmount, formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
@@ -39,7 +40,7 @@ function Line({ l, done, onToggle, usedIn, onHave }: { l: PlanLine; done: boolea
         <Text style={[styles.itemName, done && styles.strike]}>{nameOf(l.line.item)}</Text>
         {p ? (
           <>
-            <Text style={styles.product} numberOfLines={2}>{p.offer.n}</Text>
+            <Text style={styles.product} numberOfLines={2}>{tidyName(p.offer.n)}</Text>
             <Row style={{ gap: 6, flexWrap: 'wrap' }}>
               <Body muted style={{ fontSize: 13 }}>{quantityText(l)}</Body>
               {p.promo ? <Badge label={t('Promo, was {amount}', { amount: formatEuro(p.offer.p) })} /> : null}
@@ -158,20 +159,23 @@ export function List() {
         const sub = lines.reduce((s, l) => s + (l.priced?.cost ?? 0), 0);
         return (
           <Card key={c} style={{ gap: 0 }}>
-            <Row style={{ justifyContent: 'space-between', marginBottom: Spacing.sm }}>
-              <Row>
-                <ChainDot color={CHAINS[c].color} />
-                <View>
+            <Row style={{ justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: Spacing.sm }}>
+              <Row style={{ flex: 1, alignItems: 'flex-start' }}>
+                <View style={{ paddingTop: order.length > 1 ? 24 : 8 }}><ChainDot color={CHAINS[c].color} /></View>
+                <View style={{ flex: 1 }}>
                   {order.length > 1 ? <Text style={styles.stop}>{t('Stop {n}', { n: stop + 1 })}</Text> : null}
                   <Heading>{CHAINS[c].name}</Heading>
                   {nearest ? (
-                    <Text style={styles.link} onPress={() => Linking.openURL(directionsUrl(nearest, profile.travel))} accessibilityRole="link">
-                      {nearest.address ?? nearest.name} · {formatKm(nearest.distanceKm)} · {t('Directions')}
-                    </Text>
+                    <>
+                      <Body muted style={{ fontSize: 14 }}>{nearest.address ?? nearest.name} · {formatKm(nearest.distanceKm)}</Body>
+                      <Text style={styles.link} onPress={() => Linking.openURL(directionsUrl(nearest, profile.travel))} accessibilityRole="link">
+                        {t('Directions')} →
+                      </Text>
+                    </>
                   ) : null}
                 </View>
               </Row>
-              <Text style={styles.price}>{formatEuro(sub)}</Text>
+              <Text style={[styles.price, { paddingTop: order.length > 1 ? 18 : 2 }]}>{formatEuro(sub)}</Text>
             </Row>
             {lines.map((l, i) => (
               <View key={l.line.item.id}>

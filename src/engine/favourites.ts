@@ -1,22 +1,56 @@
 import { CATALOG, type CatalogItem } from '@/data/catalog';
 import type { ChainId, CityPrices, ProductRow, Profile } from '@/types';
 
+import { tidyName } from './names';
 import { bestPerChain, type ChainBest } from './pricing';
 
 const STOP = new Set(['кг', 'гр', 'бр', 'мл', 'литър', 'литра', 'kg', 'gr', 'ml', 'pcs', 'опаковка', 'различни', 'видове', 'вид', 'асорти']);
 
-/** Words for matching: lower case, letters only, no numbers or units, first 5 letters. */
-export function entryWords(text: string): string[] {
-  return text
-    .toLowerCase()
-    .split(/[^a-zа-яё0-9]+/i)
-    .filter((w) => w.length >= 3 && !/\d/.test(w) && !STOP.has(w))
-    .map((w) => w.slice(0, 5));
+const CYR: Record<string, string> = {
+  а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ж: 'zh', з: 'z', и: 'i', й: 'i', к: 'k', л: 'l', м: 'm',
+  н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh',
+  щ: 'sht', ъ: 'a', ь: 'i', ю: 'iu', я: 'ia', ё: 'io',
+};
+
+/** One spelling for a word typed in Cyrillic or Latin: "Лакми" and "Lacmi" are both "lakmi". */
+function skeleton(word: string): string {
+  return [...word]
+    .map((c) => CYR[c] ?? c)
+    .join('')
+    .replace(/kh/g, 'h')
+    .replace(/ph/g, 'f')
+    .replace(/tz/g, 'ts')
+    .replace(/c(?!h)/g, 'k')
+    .replace(/q/g, 'k')
+    .replace(/w/g, 'v')
+    .replace(/x/g, 'ks')
+    .replace(/y/g, 'i');
 }
+
+/** The words of an entry or product name that count for matching, with their original spelling. */
+function tokens(text: string): { raw: string; key: string }[] {
+  return text
+    .split(/[^a-zA-Zа-яА-ЯёЁ0-9]+/)
+    .filter((w) => w.length >= 3 && !/\d/.test(w) && !STOP.has(w.toLowerCase()))
+    .map((raw) => ({ raw, key: skeleton(raw.toLowerCase()).slice(0, 5) }));
+}
+
+/** Words for matching: no numbers or units, one spelling for both scripts, first 5 letters. */
+export const entryWords = (text: string): string[] => tokens(text).map((t) => t.key);
 
 /** "кис" and "кисел" match: receipts and price files abbreviate. */
 const wordMatch = (a: string, b: string) => a.startsWith(b) || b.startsWith(a);
-const covers = (words: string[], name: string[]) => words.length > 0 && words.every((w) => name.some((n) => wordMatch(w, n)));
+
+/** At most one letter different (a typo). Words here are at most 5 letters. */
+function oneOff(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
+}
+const nearMatch = (a: string, b: string) => wordMatch(a, b) || (a.length >= 4 && b.length >= 4 && oneOff(a, b));
+
+const covers = (words: string[], name: string[], match = wordMatch) => words.length > 0 && words.every((w) => name.some((n) => match(w, n)));
 
 export const effective = (r: ProductRow) => r[4] ?? r[3];
 
@@ -28,15 +62,79 @@ function wordsOf(rows: ProductRow[]) {
   return w;
 }
 
-/** Products whose name contains every word of the entry, at the chosen chains, cheapest first. */
-export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId[], cats?: Set<number>): ProductRow[] {
+/**
+ * Products whose name contains every word of the entry, at the chosen chains, cheapest first.
+ * `typos`: also accept words one letter off (used only when nothing matches exactly).
+ */
+export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId[], cats?: Set<number>, typos = false): ProductRow[] {
   const words = entryWords(entry);
   if (!words.length) return [];
   const names = wordsOf(rows);
   const wanted = new Set(chains);
+  const match = typos ? nearMatch : wordMatch;
+  // a typo is forgiven only next to a word that matches as typed ("кисело мляко балкнн", not "Траяна" → "Троя")
+  const anchored = (name: string[]) => !typos || words.some((w) => name.some((n) => wordMatch(w, n)));
   return rows
-    .filter((r, i) => wanted.has(r[0]) && (!cats || cats.has(r[1])) && covers(words, names[i]))
+    .filter((r, i) => wanted.has(r[0]) && (!cats || cats.has(r[1])) && covers(words, names[i], match) && anchored(names[i]))
     .sort((a, b) => effective(a) - effective(b));
+}
+
+/**
+ * For an entry of several words with no full match ("Бисквити Траяна" when Траяна isn't reported):
+ * the products that share the most words with it, and the typed words nothing matched.
+ */
+function closestProducts(entry: string, rows: ProductRow[], chains: ChainId[]): { matches: ProductRow[]; missing: string[] } {
+  const toks = tokens(entry);
+  if (toks.length < 2) return { matches: [], missing: [] };
+  const names = wordsOf(rows);
+  const wanted = new Set(chains);
+  const hits = toks.map(() => false);
+  let most = 0;
+  const scored: { r: ProductRow; n: number }[] = [];
+  rows.forEach((r, i) => {
+    if (!wanted.has(r[0])) return;
+    let n = 0;
+    toks.forEach((t, j) => {
+      if (t.key.length >= 4 && names[i].some((w) => wordMatch(t.key, w))) { n++; hits[j] = true; }
+    });
+    if (n) { scored.push({ r, n }); most = Math.max(most, n); }
+  });
+  const matches = scored.filter((x) => x.n === most).map((x) => x.r).sort((a, b) => effective(a) - effective(b));
+  return { matches, missing: toks.filter((_, j) => !hits[j]).map((t) => t.raw) };
+}
+
+const bestAndAll = (matches: ProductRow[]) => {
+  const seen = new Set<ChainId>();
+  const best = matches.filter((r) => !seen.has(r[0]) && seen.add(r[0]));
+  const top = matches.slice(0, 20);
+  return { best, all: [...top, ...best.filter((r) => !top.includes(r))], count: matches.length };
+};
+
+/** Short names to offer while the user types: catalog foods first, then products sold here, without sizes. */
+export function suggest(text: string, rows: ProductRow[] | null, chains: ChainId[], limit = 6): string[] {
+  const words = entryWords(text);
+  if (!words.length) return [];
+  const cyrillic = /[а-я]/i.test(text);
+  const out = new Map<string, { label: string; score: number }>();
+  const add = (label: string, score: number) => {
+    const k = label.toLowerCase();
+    const prev = out.get(k);
+    if (prev) prev.score += score; else out.set(k, { label, score });
+  };
+  for (const item of CATALOG) {
+    const name = cyrillic ? item.bg : item.en;
+    if (covers(words, entryWords(name))) add(name, 1000);
+  }
+  if (rows) {
+    const names = wordsOf(rows);
+    const wanted = new Set(chains);
+    rows.forEach((r, i) => {
+      if (!wanted.has(r[0]) || !covers(words, names[i])) return;
+      const label = tidyName(r[2]).replace(/,?\s*\d[\d.,]*\s*(%|кг|г|мл|л|бр\.?)?/gi, '').replace(/\s+/g, ' ').trim();
+      if (label.length >= 3) add(label, 1);
+    });
+  }
+  return [...out.values()].sort((a, b) => b.score - a.score || a.label.length - b.label.length).slice(0, limit).map((x) => x.label);
 }
 
 /**
@@ -47,8 +145,9 @@ export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId
 export function typesOf(entry: string): CatalogItem[] {
   const words = entryWords(entry);
   const names = (item: CatalogItem) => [item.bg, item.en].map(entryWords);
-  const exact = CATALOG.filter((item) => names(item).some((n) => covers(n, words)));
-  return exact.length ? exact : CATALOG.filter((item) => names(item).some((n) => covers(words, n)));
+  // a catalog word may be abbreviated in the entry ("кис"), never extended: "Милка" isn't "milk"
+  const exact = CATALOG.filter((item) => names(item).some((n) => covers(n, words, (c, e) => c.startsWith(e))));
+  return exact.length ? exact : CATALOG.filter((item) => names(item).some((n) => covers(words, n, (e, c) => c.startsWith(e))));
 }
 
 /** The catalog food an entry is about: by name, else the most common category of its matches. */
@@ -73,7 +172,9 @@ export type EntryPrices =
    * Exact products: the cheapest per chain (cheapest chain first); `all` is the 20 cheapest plus
    * every chain's best, cheapest first; `count` is every match.
    */
-  | { kind: 'products'; best: ProductRow[]; all: ProductRow[]; count: number; item: CatalogItem | null }
+  | { kind: 'products'; best: ProductRow[]; all: ProductRow[]; count: number; item: CatalogItem | null; fuzzy?: boolean }
+  /** Several words, only some found: the closest products, and the words nothing matched. */
+  | { kind: 'similar'; best: ProductRow[]; all: ProductRow[]; count: number; missing: string[] }
   /** No product list or no match: the cheapest product of the same food type, per chain. */
   | { kind: 'type'; item: CatalogItem; best: ChainBest[] }
   | { kind: 'none' };
@@ -82,18 +183,20 @@ export function priceEntry(entry: string, rows: ProductRow[] | null, city: CityP
   // when the entry names a food, only that food's categories: "пиле" isn't baby food with chicken
   const types = typesOf(entry);
   const cats = types.length ? new Set(types.flatMap((i) => i.cats)) : undefined;
-  let matches = rows ? matchProducts(entry, rows, chains, cats) : [];
-  if (!cats) matches = dropStrays(matches);
-  if (matches.length) {
-    const seen = new Set<ChainId>();
-    const best = matches.filter((r) => !seen.has(r[0]) && seen.add(r[0]));
-    const top = matches.slice(0, 20);
-    const all = [...top, ...best.filter((r) => !top.includes(r))];
-    return { kind: 'products', best, all, count: matches.length, item: foodTypeOf(entry, matches) };
+  for (const typos of [false, true]) {
+    let matches = rows ? matchProducts(entry, rows, chains, cats, typos) : [];
+    if (!cats) matches = dropStrays(matches);
+    if (matches.length) return { kind: 'products', ...bestAndAll(matches), item: foodTypeOf(entry, matches), ...(typos && { fuzzy: true }) };
   }
   const item = foodTypeOf(entry, []);
   const best = item && city ? bestPerChain(city, chains, item) : [];
-  return item && best.length ? { kind: 'type', item, best } : { kind: 'none' };
+  if (item && best.length) return { kind: 'type', item, best };
+  if (rows) {
+    const { matches, missing } = closestProducts(entry, rows, chains);
+    const kept = dropStrays(matches);
+    if (kept.length) return { kind: 'similar', ...bestAndAll(kept), missing };
+  }
+  return { kind: 'none' };
 }
 
 /** Adds a typed entry: trimmed, single spaces, no blanks or case-insensitive duplicates. */

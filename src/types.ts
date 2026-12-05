@@ -106,6 +106,8 @@ export type Store = {
   lon: number;
   distanceKm: number;
   address?: string;
+  /** Search text for directions, when the pin is approximate (shops added by hand). */
+  query?: string;
 };
 
 /** Money actually spent, logged from the list or added by hand. */

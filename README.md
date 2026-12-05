@@ -23,7 +23,7 @@ Store locations come from OpenStreetMap: the daily workflow turns the Bulgaria e
 - **Price drops**: Avanta keeps the prices of the last two report days. When something in your plan got at least 8% cheaper per kg, litre or piece at one of your chains, the Home screen says so.
 - **Shop route**: when the best plan uses two chains, the list orders them nearest first (Stop 1, Stop 2) and links each to directions in Google Maps for the way you travel.
 - **Prices tab**: cheapest price per kg/l/piece at each chain for every food, plus the biggest promotions.
-- **Favourites (Prices → Любими)**: type the groceries you love and the ones you buy most, brands too ("кисело мляко Балкан"). Each shows the cheapest matching product at each chain. With the online feed these are exact products; without it, the cheapest product of the same food type, labelled as such. Favourites (+3) and most-bought foods (+1.5) are preferred when the weekly menu is planned; excluded foods stay excluded.
+- **Favourites (Prices → Любими)**: type the groceries you love and the ones you buy most, brands too ("кисело мляко Балкан"). Each shows the cheapest matching product at each chain. With the online feed these are exact products; without it, the cheapest product of the same food type, labelled as such. Search understands Latin or Cyrillic ("kiselo mlyako" = "кисело мляко"), abbreviations and one-letter typos, suggests products while you type, and when only part of a name is found ("Бисквити Траяна") shows the closest products and says which word had no price. Favourites (+3) and most-bought foods (+1.5) are preferred when the weekly menu is planned; excluded foods stay excluded.
 - **Bulgarian and English**: the whole interface, recipe methods, money (24,95 €), amounts and dates. It follows the phone's language until you pick one on the welcome screen or in Profile. `src/i18n/i18n.test.ts` fails if any interface text lacks a Bulgarian translation.
 - **Honest data labels**: report date, a warning when prices are old, promo badges, "pack size estimated" when a retailer leaves the size out of the name, and an allergen disclaimer.
 
@@ -81,6 +81,7 @@ Both stores ask for a privacy policy URL. Use [PRIVACY.md](PRIVACY.md) (Bulgaria
 - `index.json`: report date, source, list of cities and the chains in each
 - `cities/<ekatte>.json`: per chain and category, the 3 cheapest offers per unit (name, price, promo price, pack size)
 - `stores.json`: every supermarket of the supported chains in Bulgaria from OpenStreetMap (`scripts/build-stores.mjs`, needs `osmium`)
+- Shops missing from OpenStreetMap can be added by hand in `src/data/extra-stores.ts` (BILLA Terra Mall, CBA Хали and KAM Mall Габрово in Gabrovo); directions to them search by address.
 - `products/<ekatte>.json`: every food product in the town, cheapest per product (`[chain, category, name, price, promo, promoEnd]`). Used by Favourites, downloaded only when that view opens. Not built into the app (Gabrovo: 3,500 products, 290 KB, about 53 KB compressed).
 
 ```bash

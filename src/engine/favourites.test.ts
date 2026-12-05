@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import feed from '@/data/bundled-feed.json';
 import type { ChainId, CityPrices, ProductRow } from '@/types';
 
-import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, typesOf } from './favourites';
+import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, suggest, typesOf } from './favourites';
 
 const gabrovo = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['14218']) as CityPrices;
 const chains: ChainId[] = ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico', 'burlex', 'kam'];
@@ -27,8 +27,10 @@ const rows: ProductRow[] = [
 ];
 const names = (r: ProductRow[]) => r.map((x) => x[2]);
 
-test('entry words: lower case, no numbers, units or punctuation, first 5 letters', () => {
-  assert.deepEqual(entryWords('БАЛКАН КИС.МЛЯКО 400Г'), ['балка', 'кис', 'мляко']);
+test('entry words: no numbers, units or punctuation; one spelling for Latin and Cyrillic', () => {
+  assert.deepEqual(entryWords('БАЛКАН КИС.МЛЯКО 400Г'), entryWords('balkan kis mlyako'));
+  assert.deepEqual(entryWords('Lacmi'), entryWords('Лакми'));
+  assert.deepEqual(entryWords('Vereya'), entryWords('Верея'));
   assert.deepEqual(entryWords('500 г'), []);
   assert.deepEqual(entryWords(' % '), []);
 });
@@ -104,6 +106,43 @@ test('"show all" keeps every store\'s best offer and reports the real number of 
   assert.equal(p.count, 31);
   assert.ok(p.all.some((r) => r[0] === 'billa'));
   assert.ok(p.all.length <= 21);
+});
+
+test('typed in Latin letters or with a typo, products are still found', () => {
+  assert.ok(names(matchProducts('kiselo mlyako balkan', rows, chains)).includes('БАЛКАН КИС.МЛЯКО 400Г'));
+  assert.ok(names(matchProducts('шоколад лакми', rows, chains)).includes('ШОКОЛАД LACMI 90Г'));
+  // one wrong letter: only when nothing matches exactly
+  const p = priceEntry('кисело мляко балкнн', rows, gabrovo, chains);
+  assert.ok(p.kind === 'products' && p.fuzzy && names(p.all).includes('БАЛКАН КИС.МЛЯКО 400Г'));
+  // an exact match never pulls in near-misses ("мляко" is not "мляно")
+  const coffee: ProductRow[] = [['billa', 70, 'МЛЯНО КАФЕ TIRA', 3.99, null, null], ['billa', 6, 'ПРЯСНО МЛЯКО 3%', 1.5, null, null]];
+  const milk = priceEntry('мляко', coffee, gabrovo, chains);
+  assert.ok(milk.kind === 'products' && !milk.fuzzy && names(milk.all).every((n) => !n.includes('КАФЕ')));
+});
+
+test('a product not in the official lists shows the closest products, saying what was not found', () => {
+  const biscuits: ProductRow[] = [
+    ['billa', 66, '120ГР ОБИКНОВЕНИ БИСКВИТИ CLEVER', 0.59, null, null],
+    ['kaufland', 66, 'Бисквити Детство мое 200 г', 0.89, null, null],
+    ['billa', 66, 'БИСКВИТИ ЖИТЕН ДАР PETIT BEURRE', 1.19, null, null],
+  ];
+  const p = priceEntry('Бисквити Траяна', biscuits, gabrovo, chains);
+  assert.equal(p.kind, 'similar');
+  if (p.kind !== 'similar') return;
+  assert.deepEqual(p.missing, ['Траяна']);
+  assert.deepEqual(p.best.map((r) => r[2]), ['120ГР ОБИКНОВЕНИ БИСКВИТИ CLEVER', 'Бисквити Детство мое 200 г']);
+  // nothing in common at all: still none
+  assert.equal(priceEntry('Траяна', biscuits, gabrovo, chains).kind, 'none');
+});
+
+test('suggestions while typing: foods first, then products people can buy here, without sizes', () => {
+  const s = suggest('кисел', rows, chains);
+  assert.equal(s[0], 'Кисело мляко');
+  assert.ok(s.includes('Кисело мляко балкан'));
+  assert.ok(s.every((x) => !/\d/.test(x)));
+  assert.equal(new Set(s.map((x) => x.toLowerCase())).size, s.length);
+  assert.deepEqual(suggest('к', rows, chains), []);
+  assert.ok(suggest('верея', rows, chains).some((x) => /верея/i.test(x)));
 });
 
 test('adding an entry trims it and skips blanks and duplicates', () => {

@@ -247,7 +247,7 @@ export function Meals() {
             [String(stats.eaten), t('meals')],
             [String(stats.cooked), t('to cook')],
             [formatEuro(perMeal), t('per meal')],
-            [t('{n} g', { n: stats.avgProtein }), t('protein/day')],
+            [t('{n} g', { n: stats.avgProtein }), t('protein a day')],
           ].map(([v, l]) => (
             <View key={l} style={{ alignItems: 'center', flex: 1 }}>
               <Text style={styles.statValue}>{v}</Text>
@@ -310,7 +310,7 @@ const styles = StyleSheet.create({
   swapRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md, paddingVertical: Spacing.sm, minHeight: 48 },
   swapName: { fontSize: 15, fontWeight: '600', color: Colors.text },
   statValue: { fontSize: 20, fontWeight: '700', color: Colors.white },
-  statLabel: { fontSize: 12, color: '#C9D8CE', marginTop: 2 },
+  statLabel: { fontSize: 12, color: '#C9D8CE', marginTop: 2, textAlign: 'center' },
   day: {
     width: 58,
     paddingVertical: Spacing.sm,

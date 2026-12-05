@@ -124,9 +124,10 @@ export function storeOrder(chains: ChainId[], stores: Store[]) {
   return [...chains].sort((a, b) => (nearest(a)?.distanceKm ?? Infinity) - (nearest(b)?.distanceKm ?? Infinity));
 }
 
-export function directionsUrl(store: Pick<Store, 'lat' | 'lon'>, travel: Profile['travel']) {
+export function directionsUrl(store: Pick<Store, 'lat' | 'lon' | 'query'>, travel: Profile['travel']) {
   const mode = travel === 'car' ? 'driving' : travel === 'transit' ? 'transit' : 'walking';
-  return `https://www.google.com/maps/dir/?api=1&destination=${store.lat},${store.lon}&travelmode=${mode}`;
+  const to = store.query ? encodeURIComponent(store.query) : `${store.lat},${store.lon}`;
+  return `https://www.google.com/maps/dir/?api=1&destination=${to}&travelmode=${mode}`;
 }
 
 export type { MealSlot };

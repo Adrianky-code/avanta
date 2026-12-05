@@ -4,7 +4,7 @@ import { test } from 'node:test';
 
 import type { StoreRow } from '@/types';
 
-import { storesNear } from './stores';
+import { storesNear, withExtras } from './stores';
 
 const home = { lat: 42.8742, lon: 25.3171 };
 const rows: StoreRow[] = [
@@ -23,4 +23,18 @@ test('stores near: supported chains within the radius, nearest first, worked out
   assert.equal(near[2].name, 'Lidl'); // no name: the chain's
   assert.ok(near[0].distanceKm < 0.2);
   assert.deepEqual(storesNear(rows, home, 10).map((s) => s.chain), ['billa', 'kam', 'lidl', 'kaufland']);
+});
+
+test('hand-added shops join the list, unless the same chain is already there', () => {
+  const at = { lat: 42.8813, lon: 25.3158 };
+  const extras = [
+    { id: 'x/1', chain: 'billa' as const, name: 'BILLA · Terra Mall', address: 'бул. Могильов 47', town: 'Габрово', lat: 42.8905, lon: 25.3125 },
+    { id: 'x/2', chain: 'kam' as const, name: 'KAM', address: 'Mall', town: 'Габрово', lat: 42.88, lon: 25.317 },
+    { id: 'x/far', chain: 'kam' as const, name: 'KAM', address: 'far', town: 'София', lat: 42.69, lon: 23.32 },
+  ];
+  const osmKam = { id: 'n/9', chain: 'kam' as const, name: 'KAM', lat: 42.8801, lon: 25.3171, distanceKm: 0.2 };
+  const out = withExtras([osmKam], at, 3, extras);
+  assert.deepEqual(out.map((s) => s.id), ['n/9', 'x/1']);
+  assert.match(out[1].query ?? '', /BILLA, бул\. Могильов 47, Габрово/);
+  assert.ok(out[1].distanceKm > 0.9 && out[1].distanceKm < 1.1);
 });

@@ -1,4 +1,5 @@
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
+import { EXTRA_STORES, type ExtraStore } from '@/data/extra-stores';
 import { REPO_URL } from '@/constants/links';
 import { loadStoreList } from '@/services/feed';
 import { fetchJson } from '@/services/http';
@@ -45,14 +46,34 @@ export function storesNear(rows: StoreRow[], at: { lat: number; lon: number }, r
 }
 
 /**
+ * Adds the hand-added shops within `radiusKm`. A shop of the same chain already within 300 m is
+ * taken to be the same one (OSM caught up) and keeps its map data.
+ */
+export function withExtras(found: Store[], at: { lat: number; lon: number }, radiusKm: number, extras: ExtraStore[] = EXTRA_STORES): Store[] {
+  const add: Store[] = [];
+  for (const x of extras) {
+    const d = distanceKm(at, x);
+    if (d > radiusKm || found.some((s) => s.chain === x.chain && distanceKm(s, x) < 0.3)) continue;
+    add.push({ id: x.id, chain: x.chain, name: x.name, lat: x.lat, lon: x.lon, distanceKm: d, address: x.address, query: `${CHAINS[x.chain].name}, ${x.address}, ${x.town}` });
+  }
+  return add.length ? [...found, ...add].sort((a, b) => a.distanceKm - b.distanceKm) : found;
+}
+
+/**
  * Supermarkets of the supported chains within `radiusKm`, nearest first.
  * From the daily store list when available (nothing about the user is sent); otherwise from the
  * public Overpass servers, which are often overloaded.
  */
 export async function findStores(at: { lat: number; lon: number }, radiusKm: number): Promise<Store[]> {
   const list = await loadStoreList();
-  if (list?.stores.length) return storesNear(list.stores, at, radiusKm);
-  return overpassStores(at, radiusKm);
+  if (list?.stores.length) return withExtras(storesNear(list.stores, at, radiusKm), at, radiusKm);
+  try {
+    return withExtras(await overpassStores(at, radiusKm), at, radiusKm);
+  } catch (e) {
+    const extras = withExtras([], at, radiusKm);
+    if (extras.length) return extras;
+    throw e;
+  }
 }
 
 async function overpassStores(at: { lat: number; lon: number }, radiusKm: number): Promise<Store[]> {

@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PromoEnd } from '@/components/promo-end';
-import { Badge, Body, Card, ChainDot, Divider, Field, Heading, Row } from '@/components/ui';
+import { Body, Card, ChainDot, Divider, Field, Heading, Row } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
-import { addEntry, priceEntry, type EntryPrices } from '@/engine/favourites';
+import { addEntry, priceEntry, suggest, type EntryPrices } from '@/engine/favourites';
+import { tidyName } from '@/engine/names';
 import { formatEuro } from '@/engine/pricing';
 import { loadProducts } from '@/services/feed';
 import { useData } from '@/state/data';
@@ -25,22 +26,20 @@ function ProductLine({ row, showChain = true }: { row: ProductRow; showChain?: b
       {showChain ? <View style={{ paddingTop: 5 }}><ChainDot color={CHAINS[row[0]].color} /></View> : null}
       <View style={{ flex: 1, gap: 2 }}>
         {showChain ? <Text style={styles.chain}>{CHAINS[row[0]].name}</Text> : null}
-        <Body muted style={{ fontSize: 13 }}>{row[2]}</Body>
-        {offer.pp != null ? (
-          <Row style={{ gap: 6, flexWrap: 'wrap' }}>
-            <Badge label={t('Promo {price} (was {was})', { price: formatEuro(offer.pp), was: formatEuro(offer.p) })} />
-            <PromoEnd offer={offer} />
-          </Row>
-        ) : null}
+        <Body muted style={{ fontSize: 13 }}>{tidyName(row[2])}</Body>
+        {offer.pp != null ? <View style={{ flexDirection: 'row' }}><PromoEnd offer={offer} /></View> : null}
       </View>
-      <Text style={styles.price}>{formatEuro(offer.pp ?? offer.p)}</Text>
+      <View style={{ alignItems: 'flex-end' }}>
+        <Text style={[styles.price, offer.pp != null && { color: Colors.forest }]}>{formatEuro(offer.pp ?? offer.p)}</Text>
+        {offer.pp != null ? <Text style={styles.was} accessibilityLabel={t('was {price}', { price: formatEuro(offer.p) })}>{formatEuro(offer.p)}</Text> : null}
+      </View>
     </Row>
   );
 }
 
 function Prices({ prices }: { prices: EntryPrices }) {
   const [open, setOpen] = useState(false);
-  if (prices.kind === 'none') return <Body muted style={{ fontSize: 13 }}>{t('No official price reported for this product')}</Body>;
+  if (prices.kind === 'none') return <Body muted style={{ fontSize: 13 }}>{t('No official price for this yet. Try a shorter name, e.g. just the product or the brand.')}</Body>;
   if (prices.kind === 'type') {
     const { item, best } = prices;
     return (
@@ -51,7 +50,7 @@ function Prices({ prices }: { prices: EntryPrices }) {
             <View style={{ paddingTop: 5 }}><ChainDot color={CHAINS[b.chain].color} /></View>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={styles.chain}>{CHAINS[b.chain].name}</Text>
-              <Body muted style={{ fontSize: 13 }}>{b.offer.n}</Body>
+              <Body muted style={{ fontSize: 13 }}>{tidyName(b.offer.n)}</Body>
               {b.offer.pp != null ? <View style={{ flexDirection: 'row' }}><PromoEnd offer={b.offer} /></View> : null}
             </View>
             <Text style={styles.price}>{formatEuro(b.unitPrice)}/{unitLabel(item.unit)}</Text>
@@ -64,8 +63,12 @@ function Prices({ prices }: { prices: EntryPrices }) {
   const moreLabel = prices.count > prices.all.length
     ? t('Show {n} of {total}', { n: prices.all.length, total: prices.count })
     : t('Show all {n} matches', { n: prices.count });
+  const note = prices.kind === 'similar'
+    ? t('No official price for “{missing}”. Closest products:', { missing: prices.missing.join(' ') })
+    : prices.fuzzy ? t('Closest matches') : null;
   return (
     <View style={{ gap: Spacing.xs }}>
+      {note ? <Body muted style={{ fontSize: 13 }}>{note}</Body> : null}
       {(open ? prices.all : prices.best).map((r, i) => <ProductLine key={`${r[0]}-${r[2]}-${i}`} row={r} />)}
       {more ? (
         <Pressable onPress={() => setOpen(!open)} accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8}>
@@ -87,25 +90,36 @@ function EntryList({ field, title, hint, city, chains, rows }: {
   const { profile, update } = useProfile();
   const [text, setText] = useState('');
   const list = profile[field];
-  const add = () => {
-    const next = addEntry(list, text);
+  const add = (value = text) => {
+    const next = addEntry(list, value);
     if (next !== list) update({ [field]: next } as Partial<Profile>);
     setText('');
   };
   // memoised by the React Compiler
   const priced = list.map((e) => ({ entry: e, prices: priceEntry(e, rows, city, chains) }));
+  const taken = new Set(list.map((e) => e.toLowerCase()));
+  const ideas = text.trim().length >= 2 ? suggest(text, rows, chains).filter((s) => !taken.has(s.toLowerCase())) : [];
 
   return (
     <Card>
       <Heading>{title}</Heading>
       <Row style={{ gap: Spacing.sm }}>
         <View style={{ flex: 1 }}>
-          <Field placeholder={t('Add a product…')} value={text} onChangeText={setText} onSubmitEditing={add} returnKeyType="done" autoCorrect={false} accessibilityLabel={title} />
+          <Field placeholder={t('Add a product…')} value={text} onChangeText={setText} onSubmitEditing={() => add()} submitBehavior="submit" returnKeyType="done" autoCorrect={false} accessibilityLabel={title} />
         </View>
-        <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={t('Add')} style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}>
+        <Pressable onPress={() => add()} accessibilityRole="button" accessibilityLabel={t('Add')} style={({ pressed }) => [styles.add, pressed && { opacity: 0.8 }]}>
           <Text style={styles.addText}>+</Text>
         </Pressable>
       </Row>
+      {ideas.length ? (
+        <View style={styles.ideas}>
+          {ideas.map((idea) => (
+            <Pressable key={idea} onPress={() => add(idea)} accessibilityRole="button" accessibilityLabel={t('Add {name}', { name: idea })} style={({ pressed }) => [styles.idea, pressed && { backgroundColor: Colors.sageLight }]}>
+              <Text style={styles.ideaText} numberOfLines={1}>+ {idea}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {list.length === 0 ? <Body muted style={{ fontSize: 14 }}>{hint}</Body> : null}
       {priced.map(({ entry, prices }, i) => (
         <View key={entry} style={{ gap: Spacing.sm }}>
@@ -173,6 +187,10 @@ const styles = StyleSheet.create({
   chain: { fontSize: 15, fontWeight: '600', color: Colors.text },
   price: { fontSize: 15, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
   entry: { flex: 1, fontSize: 16, fontWeight: '600', color: Colors.text },
+  was: { fontSize: 12, color: Colors.textMuted, textDecorationLine: 'line-through', fontVariant: ['tabular-nums'] },
+  ideas: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.xs },
+  idea: { borderRadius: Radius.md, borderWidth: 1, borderColor: Colors.sage, backgroundColor: Colors.white, paddingHorizontal: 12, paddingVertical: 8, maxWidth: '100%' },
+  ideaText: { fontSize: 14, color: Colors.forest, fontWeight: '600' },
   link: { fontSize: 14, fontWeight: '600', color: Colors.forest, paddingLeft: Spacing.xs },
   add: { width: 50, height: 50, borderRadius: Radius.md, backgroundColor: Colors.forest, alignItems: 'center', justifyContent: 'center' },
   addText: { color: Colors.white, fontSize: 26, fontWeight: '600', lineHeight: 28 },

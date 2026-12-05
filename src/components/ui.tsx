@@ -163,11 +163,11 @@ const styles = StyleSheet.create({
   muted: { color: Colors.textMuted },
   label: { fontSize: 13, fontWeight: '600', color: Colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6 },
   card: { borderRadius: Radius.lg, padding: Spacing.lg, gap: Spacing.sm, borderWidth: 1, borderColor: Colors.border },
-  button: { minHeight: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.xl },
+  button: { minHeight: 50, borderRadius: Radius.md, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.lg, paddingVertical: Spacing.sm },
   buttonPrimary: { backgroundColor: Colors.forest },
   buttonSecondary: { backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.sage },
   buttonGhost: { backgroundColor: 'transparent' },
-  buttonText: { color: Colors.white, fontSize: 16, fontWeight: '600' },
+  buttonText: { color: Colors.white, fontSize: 16, fontWeight: '600', textAlign: 'center' },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',

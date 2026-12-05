@@ -5,6 +5,7 @@ import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Card, ChainDot, Chip, ChipRow, Divider, Field, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CATALOG, CHAINS, type CatalogItem } from '@/data/catalog';
+import { tidyName } from '@/engine/names';
 import { bestPerChain, effectivePrice, formatEuro, type ChainBest } from '@/engine/pricing';
 import { freshnessLabel } from '@/services/feed';
 import { useData } from '@/state/data';
@@ -45,7 +46,7 @@ function CompareRow({ item, rows }: { item: CatalogItem; rows: ChainBest[] }) {
               <ChainDot color={CHAINS[r.chain].color} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.detailName}>{CHAINS[r.chain].name}</Text>
-                <Body muted style={{ fontSize: 13 }} >{r.offer.n}</Body>
+                <Body muted style={{ fontSize: 13 }}>{tidyName(r.offer.n)}</Body>
                 {r.offer.pp != null ? (
                   <Row style={{ gap: 6, flexWrap: 'wrap' }}>
                     <Badge label={t('Promo {price} (was {was})', { price: formatEuro(r.offer.pp), was: formatEuro(r.offer.p) })} />
@@ -141,7 +142,7 @@ export function Deals() {
                   <ChainDot color={CHAINS[p.chain].color} />
                 </View>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.detailName}>{p.offer.n}</Text>
+                  <Text style={styles.detailName}>{tidyName(p.offer.n)}</Text>
                   <Body muted style={{ fontSize: 13 }}>
                     {CHAINS[p.chain].name}
                     {p.label ? ` · ${p.label}` : ''}
