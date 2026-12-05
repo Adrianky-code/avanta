@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { PromoEnd } from '@/components/promo-end';
 import { Body, Card, ChainDot, Divider, Field, Heading, Row } from '@/components/ui';
@@ -37,9 +37,26 @@ function ProductLine({ row, showChain = true }: { row: ProductRow; showChain?: b
   );
 }
 
-function Prices({ prices }: { prices: EntryPrices }) {
+/** Opens a web search for prices of something the official data doesn't cover. */
+function SearchOnline({ entry }: { entry: string }) {
+  const q = encodeURIComponent(`${entry} ${getLang() === 'bg' ? 'цена' : 'price'}`);
+  return (
+    <Text style={styles.link} onPress={() => Linking.openURL(`https://www.google.com/search?q=${q}`)} accessibilityRole="link" suppressHighlighting>
+      {t('Search prices online')} →
+    </Text>
+  );
+}
+
+function Prices({ entry, prices }: { entry: string; prices: EntryPrices }) {
   const [open, setOpen] = useState(false);
-  if (prices.kind === 'none') return <Body muted style={{ fontSize: 13 }}>{t('No official price for this yet. Try a shorter name, e.g. just the product or the brand.')}</Body>;
+  if (prices.kind === 'none') {
+    return (
+      <View style={{ gap: Spacing.xs }}>
+        <Body muted style={{ fontSize: 13 }}>{t('Shops don’t report this to КЗП, so there’s no official price. It stays in your favourites; a shorter name (just the product or the brand) may find similar products.')}</Body>
+        <SearchOnline entry={entry} />
+      </View>
+    );
+  }
   if (prices.kind === 'type') {
     const { item, best } = prices;
     return (
@@ -64,7 +81,7 @@ function Prices({ prices }: { prices: EntryPrices }) {
     ? t('Show {n} of {total}', { n: prices.all.length, total: prices.count })
     : t('Show all {n} matches', { n: prices.count });
   const note = prices.kind === 'similar'
-    ? t('No official price for “{missing}”. Closest products:', { missing: prices.missing.join(' ') })
+    ? t('Shops don’t report “{missing}” to КЗП. Closest products:', { missing: prices.missing.join(' ') })
     : prices.fuzzy ? t('Closest matches') : null;
   return (
     <View style={{ gap: Spacing.xs }}>
@@ -75,6 +92,7 @@ function Prices({ prices }: { prices: EntryPrices }) {
           <Text style={styles.link}>{open ? t('Show the cheapest per store') : moreLabel}</Text>
         </Pressable>
       ) : null}
+      {prices.kind === 'similar' ? <SearchOnline entry={entry} /> : null}
     </View>
   );
 }
@@ -135,7 +153,7 @@ function EntryList({ field, title, hint, city, chains, rows }: {
               <Text style={styles.removeText}>×</Text>
             </Pressable>
           </Row>
-          <Prices prices={prices} />
+          <Prices entry={entry} prices={prices} />
         </View>
       ))}
     </Card>

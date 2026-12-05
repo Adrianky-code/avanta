@@ -2,7 +2,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { tidyName } from './names';
+import { tidyName as tidy } from './names';
+
+/** Spaces for reading the tests; the real output keeps a number and its unit together. */
+const tidyName = (s: string) => tidy(s).replace(/\u00A0/g, ' ');
 
 test('shouted names become sentence case; Latin brand words stay as written', () => {
   assert.equal(tidyName('КИСЕЛО МЛЯКО ВЕРЕЯ 2.9% 400ГР'), 'Кисело мляко верея 2.9% 400 г');
@@ -18,5 +21,17 @@ test('names already in normal case keep their case; units get a space', () => {
   assert.equal(tidyName('Верея Кисело мляко 2% 400 гр'), 'Верея Кисело мляко 2% 400 г');
   assert.equal(tidyName('Банани на кг'), 'Банани на кг');
   assert.equal(tidyName('Lacmi шоколад млечен 90г'), 'Lacmi шоколад млечен 90 г');
-  assert.equal(tidyName('ПРЯСНО МЛЯКО 3% 1Л  БУТИЛКА'), 'Прясно мляко 3% 1 л бутилка');
+  assert.equal(tidyName('ПРЯСНО МЛЯКО 3% 1Л  БУТИЛКА'), 'Прясно мляко 3% бутилка, 1 л');
+});
+
+test('a number stays with its unit; a size in the middle moves to the end', () => {
+  assert.equal(tidy('500ГР МЛЯНО КАФЕ'), 'Мляно кафе, 500\u00A0г');
+  assert.equal(tidyName('БЕЛЛА 120Г СЕЛСКА ВИТА Б-ЦА СИРЕНЕ 40БР'), 'Белла селска вита б-ца сирене 40 бр., 120 г');
+  assert.equal(tidyName('Банани на кг'), 'Банани на кг');
+});
+
+test('a bare unit at the end reads as the price basis', () => {
+  assert.equal(tidyName('ЗЕЛЕ БЯЛО КГ'), 'Зеле бяло на кг');
+  assert.equal(tidyName('Банани на кг'), 'Банани на кг');
+  assert.equal(tidyName('Лимони кг'), 'Лимони на кг');
 });

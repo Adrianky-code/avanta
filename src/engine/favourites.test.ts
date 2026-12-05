@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import feed from '@/data/bundled-feed.json';
 import type { ChainId, CityPrices, ProductRow } from '@/types';
 
-import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, suggest, typesOf } from './favourites';
+import { addEntry, entryWords, FAVOURITE_BONUS, OFTEN_BOUGHT_BONUS, foodTypeOf, likedItems, matchProducts, priceEntry, suggest, typesOf, textMatches } from './favourites';
 
 const gabrovo = JSON.parse((feed as unknown as { bundled: Record<string, string> }).bundled['14218']) as CityPrices;
 const chains: ChainId[] = ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico', 'burlex', 'kam'];
@@ -148,7 +148,7 @@ test('suggestions while typing: foods first, then products people can buy here, 
 test('adding an entry trims it and skips blanks and duplicates', () => {
   assert.deepEqual(addEntry(['Пиле'], '  пиле '), ['Пиле']);
   assert.deepEqual(addEntry([], '   '), []);
-  assert.deepEqual(addEntry(['Пиле'], ' кисело   мляко '), ['Пиле', 'кисело мляко']);
+  assert.deepEqual(addEntry(['Пиле'], ' кисело   мляко '), ['кисело мляко', 'Пиле']);
 });
 
 test('liked foods for the menu: favourites weigh more than most bought', () => {
@@ -157,4 +157,36 @@ test('liked foods for the menu: favourites weigh more than most bought', () => {
   assert.equal(liked.get('bananas'), OFTEN_BOUGHT_BONUS);
   assert.equal(liked.get('chicken_legs'), FAVOURITE_BONUS);
   assert.equal(liked.size, 4); // three chicken foods and bananas; chocolate isn't a catalog food
+});
+
+test('search bars: Latin or Cyrillic, abbreviations, any order, a forgiven typo', () => {
+  assert.ok(textMatches('mlyako kiselo', 'БАЛКАН КИС.МЛЯКО 400Г'));
+  assert.ok(textMatches('морков', 'Моркови на кг'));
+  assert.ok(textMatches('kafe tira', '500ГР МЛЯНО КАФЕ GOLD TIRA'));
+  assert.ok(textMatches('кашкавл', 'Кашкавал краве'));
+  assert.ok(!textMatches('кафе', 'Моркови на кг'));
+  assert.ok(textMatches('', 'anything'));
+  assert.ok(textMatches('3%', 'Прясно мляко 3%'));
+});
+
+test('one long word with a typo still matches, but not a different word', () => {
+  const rows: ProductRow[] = [['tmarket', 10, 'КАШКАВАЛ КРАВЕ 400Г', 6.5, null, null], ['tmarket', 1, 'Хляб Бял ТРОЯН 650 гр', 1.2, null, null]];
+  const r = priceEntry('кашавал', rows, null, ['tmarket']);
+  assert.equal(r.kind, 'products');
+  assert.equal(r.kind === 'products' && r.fuzzy, true);
+  assert.equal(priceEntry('Траяна', rows, null, ['tmarket']).kind, 'none');
+});
+
+test('a typo of a full word beats an abbreviation that only looks alike; chat Latin works', () => {
+  const rows: ProductRow[] = [['kaufland', 10, 'КАШКАВАЛ КРАВЕ 400Г', 6.5, null, null], ['kaufland', 23, 'БЕБЕЛАН ПЮРЕ КАШ ЯБ. 190Г', 1, null, null], ['kaufland', 1, 'Бял хляб 650 г', 1.1, null, null]];
+  const r = priceEntry('кашавал', rows, null, ['kaufland']);
+  assert.deepEqual(r.kind === 'products' && r.best.map((x) => x[2]), ['КАШКАВАЛ КРАВЕ 400Г']);
+  assert.ok(textMatches('hlqb', 'Бял хляб 650 г'));
+  assert.ok(textMatches('6okolad', 'Шоколад млечен'));
+  assert.ok(!textMatches('кашкавал', 'Каша овесена'));
+});
+
+test('a short brand alone is not "corrected" into another word', () => {
+  const rows: ProductRow[] = [['kam', 29, 'Траен варен-пушен колбас', 2.04, null, null]];
+  assert.equal(priceEntry('Траяна', rows, null, ['kam']).kind, 'none');
 });

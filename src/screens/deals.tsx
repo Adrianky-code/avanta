@@ -5,6 +5,7 @@ import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Card, ChainDot, Chip, ChipRow, Divider, Field, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CATALOG, CHAINS, type CatalogItem } from '@/data/catalog';
+import { textMatches } from '@/engine/favourites';
 import { tidyName } from '@/engine/names';
 import { bestPerChain, effectivePrice, formatEuro, type ChainBest } from '@/engine/pricing';
 import { freshnessLabel } from '@/services/feed';
@@ -79,8 +80,7 @@ export function Deals() {
 
   const compare = useMemo(() => {
     if (!city) return [];
-    const q = query.trim().toLowerCase();
-    return CATALOG.filter((i) => !q || i.en.toLowerCase().includes(q) || i.bg.toLowerCase().includes(q))
+    return CATALOG.filter((i) => textMatches(query, `${i.bg} ${i.en}`))
       .map((item) => ({ item, rows: bestPerChain(city, chains, item) }))
       .filter((r) => r.rows.length);
   }, [city, chains, query]);
@@ -90,13 +90,13 @@ export function Deals() {
     const labels = new Map<string, string>();
     for (const i of CATALOG) for (const c of i.cats) labels.set(String(c), nameOf(i));
     const out: Promo[] = [];
-    const q = query.trim().toLowerCase();
     for (const chain of chains) {
       for (const [cat, offers] of Object.entries(city.prices[chain] ?? {})) {
         for (const offer of offers) {
           if (offer.pp == null) continue;
-          if (q && !offer.n.toLowerCase().includes(q)) continue;
-          out.push({ chain, offer, off: 1 - offer.pp / offer.p, label: labels.get(cat) ?? '' });
+          const label = labels.get(cat) ?? '';
+          if (query.trim() && !textMatches(query, `${offer.n} ${label}`)) continue;
+          out.push({ chain, offer, off: 1 - offer.pp / offer.p, label });
         }
       }
     }
@@ -114,7 +114,7 @@ export function Deals() {
         <Chip label={t('Promotions')} selected={mode === 'promos'} onPress={() => setMode('promos')} />
         <Chip label={t('Favourites')} selected={mode === 'favs'} onPress={() => setMode('favs')} />
       </ChipRow>
-      {mode !== 'favs' ? <Field placeholder={mode === 'compare' ? t('Search food (e.g. eggs, ориз)') : t('Search promotions')} value={query} onChangeText={setQuery} autoCorrect={false} /> : null}
+      {mode !== 'favs' ? <Field placeholder={mode === 'compare' ? t('Search food (e.g. eggs, ориз)') : t('Search promotions (e.g. coffee, sirene)')} value={query} onChangeText={setQuery} autoCorrect={false} /> : null}
 
       {loading && !city ? <LoadingRow label={t('Loading prices…')} /> : null}
 
@@ -122,7 +122,7 @@ export function Deals() {
         <Favourites city={city} />
       ) : mode === 'compare' ? (
         <Card>
-          {compare.length === 0 ? <Body muted>{t('No matches.')}</Body> : null}
+          {compare.length === 0 ? <Body muted>{t('No matches. For brands and any product, use Favourites.')}</Body> : null}
           {compare.map((r, i) => (
             <View key={r.item.id}>
               {i ? <Divider /> : null}
@@ -133,7 +133,7 @@ export function Deals() {
         </Card>
       ) : (
         <Card>
-          {promos.length === 0 ? <Body muted>{t('No promotions reported at your stores.')}</Body> : null}
+          {promos.length === 0 ? <Body muted>{query.trim() ? t('No promotions match “{q}” at your stores right now.', { q: query.trim() }) : t('No promotions reported at your stores.')}</Body> : null}
           {promos.map((p, i) => (
             <View key={`${p.chain}-${p.offer.n}-${i}`}>
               {i ? <Divider /> : null}

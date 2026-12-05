@@ -26,12 +26,17 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
   const inner = <View style={styles.screenInner}>{children}</View>;
   if (!scroll) return <View style={[styles.screen, { paddingTop: insets.top }]}>{inner}</View>;
   return (
-    <ScrollView
-      style={styles.screen}
-      contentContainerStyle={{ paddingTop: insets.top + Spacing.md + (tabs ? WEB_TAB_BAR : 0), paddingBottom: insets.bottom + 110 }}
-      keyboardShouldPersistTaps="handled">
-      {inner}
-    </ScrollView>
+    <View style={styles.screen}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={{ paddingTop: insets.top + Spacing.md + (tabs ? WEB_TAB_BAR : 0), paddingBottom: insets.bottom + 110 }}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag">
+        {inner}
+      </ScrollView>
+      {/* content scrolls under the clock and battery; keep them readable */}
+      {insets.top ? <View pointerEvents="none" style={[styles.statusBar, { height: insets.top }]} /> : null}
+    </View>
   );
 }
 
@@ -117,7 +122,7 @@ export function Field(props: TextInputProps & { label?: string }) {
   return (
     <View style={{ gap: Spacing.xs }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput placeholderTextColor={Colors.textMuted} style={[styles.input, style]} {...rest} />
+      <TextInput placeholderTextColor={Colors.textMuted} clearButtonMode="while-editing" style={[styles.input, style]} {...rest} />
     </View>
   );
 }
@@ -156,6 +161,7 @@ const styles = StyleSheet.create({
   back: { minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start' },
   backText: { fontSize: 17, fontWeight: '600', color: Colors.forest },
   screen: { flex: 1, backgroundColor: Colors.cream },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: Colors.cream, opacity: 0.94 },
   screenInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', paddingHorizontal: Spacing.lg, gap: Spacing.lg },
   title: { fontSize: 30, fontWeight: '700', color: Colors.forest, letterSpacing: -0.5 },
   heading: { fontSize: 18, fontWeight: '700', color: Colors.text },
