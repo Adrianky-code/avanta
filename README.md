@@ -55,6 +55,15 @@ npm run build:web-demo   # writes web-demo/, which runs from any static host or 
 
 All routes are bundled into one script and paths are relative. In the browser there's no store map; "Use my location" picks the nearest town once the feed has town centres, or you pick your city; distances and directions need the phone app.
 
+### GitHub Pages
+
+`.github/workflows/pages.yml` runs `scripts/build-pages.mjs` on every push to `main` that changes the app, and publishes the result to the `gh-pages` branch:
+
+- https://adrianky-code.github.io/avanta/ : the web app
+- https://adrianky-code.github.io/avanta/privacy.html : the privacy policy, made from `PRIVACY.md`. Use this URL in the stores
+
+Once, in Settings → Pages: "Deploy from a branch", branch `gh-pages`, folder `/ (root)`.
+
 ## Release builds
 
 The app id is `app.avanta.grocery` and the icons and splash in `assets/images` are final. Store setup that is already done:

@@ -46,3 +46,4 @@ feed/
 # single-file web demo build
 web-demo/
 scripts/brand/fonts/
+/pages/
