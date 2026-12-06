@@ -222,3 +222,19 @@ test('ended offers are not shown', () => {
   ];
   assert.deepEqual(offersFor('Траяна', offers, ['kaufland', 'lidl'], '2026-12-06').map((r) => r[0]), ['lidl']);
 });
+
+test('a short Latin word in a name is not an abbreviation; words split across products are not a match', () => {
+  const rows: ProductRow[] = [
+    ['kaufland', 69, 'Шоколад ROSHEN milk bubble 80гр', 1.2, null, null],
+    ['kaufland', 69, 'Шоколад MILKA млечен 100г', 1.9, null, null],
+    ['kaufland', 7, 'БАЛКАН КИС.МЛЯКО 400Г', 1, null, null],
+  ];
+  const r = priceEntry('шоколад милка', rows, null, ['kaufland']);
+  assert.ok(r.kind === 'products' && r.best.every((x) => /MILKA/.test(x[2])));
+  const split: ProductRow[] = [
+    ['kaufland', 66, 'Обикновени бисквити 150 г', 0.9, null, null],
+    ['kaufland', 11, 'Кашкавал от краве мляко Траяна', 9, null, null],
+  ];
+  const s = priceEntry('Бисквити Траяна', split, null, ['kaufland']);
+  assert.equal(s.kind, 'similar');
+});

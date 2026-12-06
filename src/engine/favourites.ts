@@ -29,16 +29,23 @@ function skeleton(word: string): string {
     .replace(/ia/g, 'e');
 }
 
-/** The words of an entry or product name that count for matching, with their original spelling. */
-function tokens(text: string): { raw: string; key: string }[] {
+/**
+ * The words of an entry or product name that count for matching, with their original spelling.
+ * In a product name, a short Latin word ("milk", "BIO") is a brand or an English word, never an
+ * abbreviation of a Bulgarian one like "КИС": it is marked so "Милка" doesn't find "ROSHEN milk".
+ */
+function tokens(text: string, name = false): { raw: string; key: string }[] {
   return text
     // chat Latin writes ш as 6 and ч as 4 ("6okolad", "4ai")
     .replace(/(?<=[a-z])6|6(?=[a-z])/gi, 'sh')
     .replace(/(?<=[a-z])4|4(?=[a-z])/gi, 'ch')
     .split(/[^a-zA-Zа-яА-ЯёЁ0-9]+/)
     .filter((w) => w.length >= 3 && !/\d/.test(w) && !STOP.has(w.toLowerCase()))
-    .map((raw) => ({ raw, key: skeleton(raw.toLowerCase()) }));
+    .map((raw) => ({ raw, key: skeleton(raw.toLowerCase()) + (name && raw.length <= 4 && /^[a-z]+$/i.test(raw) ? '~' : '') }));
 }
+
+/** Words of a product or offer name (see `tokens`). */
+const nameWords = (text: string): string[] => tokens(text, true).map((t) => t.key);
 
 /** Words for matching: no numbers or units, one spelling for both scripts. */
 export const entryWords = (text: string): string[] => tokens(text).map((t) => t.key);
@@ -46,6 +53,8 @@ export const entryWords = (text: string): string[] => tokens(text).map((t) => t.
 /** `short` is the start of `long`, or both are forms of one word ("кисело"/"кисели", "пилешко"/"пилешки"). */
 function startsOrStem(short: string, long: string) {
   if (long.startsWith(short)) return true;
+  // a marked short Latin word only matches as typed (or typed in part)
+  if (long.endsWith('~') || short.endsWith('~')) return false;
   let i = 0;
   while (i < short.length && short[i] === long[i]) i++;
   // five-letter words of the same length may differ in the last letter ("яйце"/"яйца", "вафла"/"вафли");
@@ -73,7 +82,7 @@ function oneOff(a: string, b: string) {
   return a.slice(i + 1) === b.slice(i + 1) || a.slice(i) === b.slice(i + 1) || a.slice(i + 1) === b.slice(i);
 }
 /** A typo (one letter, after the first three), also of a word typed in part. */
-const typoOf = (a: string, b: string) => a.length >= 4 && b.length >= 4 && (oneOff(a, b) || (b.length > a.length && oneOff(a, b.slice(0, a.length))));
+const typoOf = (a: string, b: string) => !b.endsWith('~') && a.length >= 4 && b.length >= 4 && (oneOff(a, b) || (b.length > a.length && oneOff(a, b.slice(0, a.length))));
 const nearMatch = (a: string, b: string) => wordMatch(a, b) || typoOf(a, b);
 /** For one word alone, abbreviations are too short to judge a typo against ("кашавал" isn't "КАШ"). */
 const nearFull = (a: string, b: string) => startsOrStem(a, b) || typoOf(a, b);
@@ -98,7 +107,7 @@ function today() {
 const rowWords = new WeakMap<ProductRow[], string[][]>();
 function wordsOf(rows: ProductRow[]) {
   let w = rowWords.get(rows);
-  if (!w) rowWords.set(rows, (w = rows.map((r) => entryWords(r[2]))));
+  if (!w) rowWords.set(rows, (w = rows.map((r) => nameWords(r[2]))));
   return w;
 }
 
@@ -152,11 +161,11 @@ const bestAndAll = (matches: ProductRow[]) => {
   return { best, all: [...top, ...best.filter((r) => !top.includes(r))], count: matches.length };
 };
 
-const nameWords = new WeakMap<object, string[][]>();
+const listWords = new WeakMap<object, string[][]>();
 /** Words of each name in a list, worked out once per list. */
-function wordsOfList<T>(list: T[], name: (x: T) => string): string[][] {
-  let w = nameWords.get(list);
-  if (!w) { w = list.map((x) => entryWords(name(x))); nameWords.set(list, w); }
+function wordsOfList<T>(list: T[], name: (x: T) => string, split: (text: string) => string[] = entryWords): string[][] {
+  let w = listWords.get(list);
+  if (!w) { w = list.map((x) => split(name(x))); listWords.set(list, w); }
   return w;
 }
 
@@ -167,7 +176,7 @@ function wordsOfList<T>(list: T[], name: (x: T) => string): string[][] {
 export function offersFor(entry: string, rows: OfferRow[] | null, chains: ChainId[], on = today()): OfferRow[] {
   const words = entryWords(entry);
   if (!rows || !words.length) return [];
-  const names = wordsOfList(rows, (r) => r[1]);
+  const names = wordsOfList(rows, (r) => r[1], nameWords);
   const wanted = new Set(chains);
   const seen = new Set<string>();
   return rows
@@ -198,7 +207,7 @@ export function ebagFor(entry: string, index: EbagIndex | null, limit = 3): Ebag
 export function textMatches(query: string, name: string): boolean {
   const words = entryWords(query);
   if (!words.length) return !query.trim() || name.toLowerCase().includes(query.trim().toLowerCase());
-  const names = entryWords(name);
+  const names = nameWords(name);
   if (covers(words, names)) return true;
   const longWord = isLongWord(query);
   return (longWord || words.some((w) => names.some((n) => startsOrStem(w, n)))) && covers(words, names, longWord ? nearFull : nearMatch);
@@ -217,13 +226,15 @@ export function suggest(text: string, rows: ProductRow[] | null, chains: ChainId
   };
   for (const item of CATALOG) {
     const name = cyrillic ? item.bg : item.en;
-    if (covers(words, entryWords(name))) add(name, 1000);
+    // catalog names are whole words: "milka" isn't "Milk"
+    if (covers(words, entryWords(name), startsOrStem)) add(name, 1000);
   }
   if (rows) {
     const names = wordsOf(rows);
     const wanted = new Set(chains);
     rows.forEach((r, i) => {
-      if (!wanted.has(r[0]) || !covers(words, names[i])) return;
+      // one word alone suggests whole words only: "кашавал" shouldn't offer baby food labelled "каш."
+      if (!wanted.has(r[0]) || !covers(words, names[i], words.length > 1 ? wordMatch : startsOrStem)) return;
       const label = tidyName(r[2])
         .replace(/,?\s*(№\s*)?\d[\d.,]*\s*(%|кг|г|мл|л|бр\.?)?/gi, ' ')
         .replace(/№|\/|#/g, ' ')
@@ -302,7 +313,8 @@ export function priceEntry(entry: string, rows: ProductRow[] | null, city: CityP
   if (rows) {
     const { matches, missing } = closestProducts(entry, rows, chains);
     const kept = dropStrays(matches);
-    if (kept.length) return missing.length ? { kind: 'similar', ...bestAndAll(kept), missing } : found(kept, true);
+    // every word is somewhere, but never all in one product ("бисквити" and a "Траяна" cheese): still not found
+    if (kept.length) return { kind: 'similar', ...bestAndAll(kept), missing: missing.length ? missing : [entry.trim()] };
   }
   return { kind: 'none' };
 }
