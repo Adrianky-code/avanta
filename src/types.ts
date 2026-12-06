@@ -105,7 +105,8 @@ export type FeedIndex = {
   source: string;
   generatedAt: string;
   chains: Record<ChainId, string>;
-  cities: { ekatte: string; name: string | null; chains: ChainId[] }[];
+  /** `lat`/`lon`: the town centre, when the feed found it on the map. */
+  cities: { ekatte: string; name: string | null; chains: ChainId[]; lat?: number; lon?: number }[];
 };
 
 export type Store = {

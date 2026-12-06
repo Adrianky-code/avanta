@@ -1,8 +1,9 @@
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 
 import { newId } from '@/engine/budget';
 import type { Purchase } from '@/types';
+
+import { readJson, writeJson } from './storage';
 
 export const PURCHASES_KEY = 'avanta:purchases:v1';
 
@@ -20,13 +21,23 @@ export function PurchasesProvider({ children }: { children: ReactNode }) {
   const [purchases, setPurchases] = useState<Purchase[]>([]);
 
   useEffect(() => {
-    AsyncStorage.getItem(PURCHASES_KEY).then((raw) => raw && setPurchases(JSON.parse(raw)));
+    // a purchase logged before the saved ones finished loading is kept, and the merged list saved
+    readJson<Purchase[]>(PURCHASES_KEY).then((stored) => {
+      if (!Array.isArray(stored) || !stored.length) return;
+      setPurchases((prev) => {
+        if (!prev.length) return stored;
+        const ids = new Set(stored.map((p) => p.id));
+        const merged = [...stored, ...prev.filter((p) => !ids.has(p.id))];
+        writeJson(PURCHASES_KEY, merged);
+        return merged;
+      });
+    });
   }, []);
 
   const save = useCallback((update: (prev: Purchase[]) => Purchase[]) => {
     setPurchases((prev) => {
       const next = update(prev);
-      AsyncStorage.setItem(PURCHASES_KEY, JSON.stringify(next));
+      writeJson(PURCHASES_KEY, next);
       return next;
     });
   }, []);

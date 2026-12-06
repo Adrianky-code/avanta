@@ -41,6 +41,10 @@ jobs:
           osmium tags-filter /tmp/bg.osm.pbf nwr/shop=supermarket,convenience -o /tmp/shops.osm.pbf
           osmium export /tmp/shops.osm.pbf -f geojsonseq --geometry-types=point,polygon --add-unique-id=type_id -o /tmp/shops.geojsonseq
           node scripts/build-stores.mjs /tmp/shops.geojsonseq /tmp/feed/stores.json
+          # town centres, so the app can find the user's town from GPS when the phone has no geocoder
+          osmium tags-filter /tmp/bg.osm.pbf n/place=city,town,village -o /tmp/places.osm.pbf
+          osmium export /tmp/places.osm.pbf -f geojsonseq -o /tmp/places.geojsonseq
+          node scripts/add-town-centres.mjs /tmp/places.geojsonseq /tmp/feed/index.json
       # eBag's product index (one sitemap request) for Favourites that КЗП doesn't list
       - name: eBag product index
         continue-on-error: true

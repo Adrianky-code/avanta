@@ -5,7 +5,8 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { ALLERGENS, APPLIANCES, CHAINS, CHAIN_IDS, FOOD_TAGS, PRIORITIES } from '@/data/catalog';
 import { weeklyBudget } from '@/engine/list';
 import { cityHasPrices } from '@/services/feed';
-import { locate, matchCity } from '@/services/location';
+import { locate } from '@/services/location';
+import { matchCity, nearestCity } from '@/services/towns';
 import { formatKm } from '@/services/stores';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
@@ -33,11 +34,18 @@ export function LanguageEditor() {
 export function BudgetEditor() {
   const { profile, update } = useProfile();
   const [text, setText] = useState(String(profile.budget.amount));
+  // switching weekly/daily keeps the same money: €70 a week becomes €10 a day, not €70 a day
+  const setPeriod = (period: 'week' | 'day') => {
+    if (period === profile.budget.period) return;
+    const amount = period === 'day' ? Math.round((profile.budget.amount / 7) * 2) / 2 || 0.5 : Math.round(profile.budget.amount * 7 * 100) / 100;
+    setText(String(amount));
+    update({ budget: { period, amount } });
+  };
   return (
     <View style={s.section}>
       <ChipRow>
-        <Chip label={t('Weekly')} selected={profile.budget.period === 'week'} onPress={() => update({ budget: { ...profile.budget, period: 'week' } })} />
-        <Chip label={t('Daily')} selected={profile.budget.period === 'day'} onPress={() => update({ budget: { ...profile.budget, period: 'day' } })} />
+        <Chip label={t('Weekly')} selected={profile.budget.period === 'week'} onPress={() => setPeriod('week')} />
+        <Chip label={t('Daily')} selected={profile.budget.period === 'day'} onPress={() => setPeriod('day')} />
       </ChipRow>
       <Field
         label={profile.budget.period === 'day' ? t('Budget per day (€)') : t('Budget per week (€)')}
@@ -73,8 +81,9 @@ export function LocationEditor() {
     setMessage(null);
     try {
       const { coords, cityName } = await locate();
-      const found = index ? matchCity(cityName, index) : null;
-      const city = found && cityHasPrices(found.ekatte) ? found : null;
+      const named = index ? matchCity(cityName, index) : null;
+      // no place name from the phone, or a village near town: the nearest town with prices
+      const city = (named && cityHasPrices(named.ekatte) ? named : null) ?? (index ? nearestCity(coords, index, cityHasPrices) : null);
       update({ location: { ...coords, ekatte: city?.ekatte }, ...(city && { city }) });
       if (!city) {
         setMessage(cityName ? t('No price data found for “{city}”. Pick the nearest city below.', { city: cityName }) : t('Pick your city below.'));

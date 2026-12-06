@@ -9,6 +9,7 @@ import { findStores } from '@/services/stores';
 import type { CityPrices, FeedIndex, Store } from '@/types';
 
 import { useProfile } from './profile';
+import { readJson, writeJson } from './storage';
 import { t } from '@/i18n';
 
 type Ctx = {
@@ -52,7 +53,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
-    AsyncStorage.getItem(CHECKED_KEY).then((raw) => raw && setChecked(JSON.parse(raw)));
+    readJson<Record<string, boolean>>(CHECKED_KEY).then((stored) => stored && setChecked((prev) => ({ ...stored, ...prev })));
   }, []);
 
   useEffect(() => {
@@ -109,7 +110,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     if (profile.onboarded && !profile.planStart) update({ planStart: isoDate() });
   }, [profile.onboarded, profile.planStart, update]);
 
-  const plan = useMemo(() => (city && chains.length ? planWeek(profile, city, chains) : null), [profile, city, chains]);
+  const plan = useMemo(() => (city && chains.length ? planWeek(profile, city, chains, stores) : null), [profile, city, chains, stores]);
 
   const recommendation = useMemo(
     () =>
@@ -135,12 +136,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!city) return;
     const key = `avanta:prices:${city.ekatte}`;
-    AsyncStorage.getItem(key).then((raw) => {
-      const stored = raw ? (JSON.parse(raw) as { prev: PriceSnapshot | null; cur: PriceSnapshot | null }) : { prev: null, cur: null };
+    let live = true;
+    readJson<{ prev: PriceSnapshot | null; cur: PriceSnapshot | null }>(key).then((saved) => {
+      const stored = saved ?? { prev: null, cur: null };
       const next = stored.cur?.date === city.date ? stored : { prev: stored.cur, cur: snapshot(city) };
-      if (next !== stored) AsyncStorage.setItem(key, JSON.stringify(next));
-      setSnapshots(next);
+      if (next !== stored) writeJson(key, next);
+      if (live) setSnapshots(next);
     });
+    return () => { live = false; };
   }, [city]);
 
   const drops = useMemo(() => {
@@ -152,14 +155,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const toggleChecked = useCallback((id: string) => {
     setChecked((prev) => {
       const next = { ...prev, [id]: !prev[id] };
-      AsyncStorage.setItem(CHECKED_KEY, JSON.stringify(next));
+      writeJson(CHECKED_KEY, next);
       return next;
     });
   }, []);
 
   const clearChecked = useCallback(() => {
     setChecked({});
-    AsyncStorage.removeItem(CHECKED_KEY);
+    AsyncStorage.removeItem(CHECKED_KEY).catch(() => {});
   }, []);
 
   const refresh = useCallback(() => {

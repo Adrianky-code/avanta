@@ -35,17 +35,14 @@ export function extraTripCost(chain: ChainId, stores: Store[], travel: Travel, b
   return base + (nearest ? nearest.distanceKm * 2 * PER_KM[travel] : 0);
 }
 
-function buildPlan(
-  lines: ListLine[],
-  city: CityPrices,
-  chains: ChainId[],
-  dislikes: string[],
-  tripCost: number,
-): Plan {
-  const planLines = lines.map((line) => {
+/** Each line priced at each chain once, so the store combinations below only add numbers up. */
+type PriceTable = Map<ChainId, PricedItem | null>[];
+
+function buildPlan(lines: ListLine[], table: PriceTable, chains: ChainId[], tripCost: number): Plan {
+  const planLines = lines.map((line, i) => {
     let best: PricedItem | null = null;
     for (const c of chains) {
-      const p = priceAt(city, c, line.item, line.needed, dislikes);
+      const p = table[i].get(c) ?? null;
       if (p && (!best || p.cost < best.cost)) best = p;
     }
     return { line, priced: best };
@@ -60,11 +57,13 @@ function buildPlan(
  * A split only wins when its savings beat the extra trip. Missing items count as a heavy penalty,
  * so a store that lacks half the list doesn't win on price.
  */
+export type ShopOptions = { dislikes: string[]; stores: Store[]; travel: Travel; extraStoreCost: number };
+
 export function recommend(
   lines: ListLine[],
   city: CityPrices,
   chains: ChainId[],
-  opts: { dislikes: string[]; stores: Store[]; travel: Travel; extraStoreCost: number },
+  opts: ShopOptions,
 ): Recommendation | null {
   const priced = chains.filter((c) => city.prices[c]);
   // `stores` holds the shops within the user's search radius: once they're known, a chain with none
@@ -75,8 +74,9 @@ export function recommend(
   const MISSING_PENALTY = 15;
   const rank = (p: Plan) => p.practicalTotal + p.missing * MISSING_PENALTY;
 
+  const table: PriceTable = lines.map((l) => new Map(usable.map((c) => [c, priceAt(city, c, l.item, l.needed, opts.dislikes)])));
   const singleStore = usable
-    .map((c) => buildPlan(lines, city, [c], opts.dislikes, 0))
+    .map((c) => buildPlan(lines, table, [c], 0))
     .sort((a, b) => rank(a) - rank(b));
 
   let bestSplit: Plan | undefined;
@@ -88,7 +88,7 @@ export function recommend(
         extraTripCost(a, opts.stores, opts.travel, opts.extraStoreCost),
         extraTripCost(b, opts.stores, opts.travel, opts.extraStoreCost),
       );
-      const plan = buildPlan(lines, city, [a, b], opts.dislikes, trip);
+      const plan = buildPlan(lines, table, [a, b], trip);
       // a "split" where one store gets nothing isn't a split
       const used = new Set(plan.lines.map((l) => l.priced?.chain));
       if (used.size < 2) continue;

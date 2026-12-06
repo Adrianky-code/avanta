@@ -3,6 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 
 import type { ChainId, Profile } from '@/types';
 
+import { readJson, writeJson } from './storage';
+
 const KEY = 'avanta:profile:v1';
 
 export const DEFAULT_PROFILE: Profile = {
@@ -52,22 +54,22 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(KEY)
-      .then((raw) => raw && setProfile(migrateProfile(JSON.parse(raw))))
+    readJson<Partial<Profile>>(KEY)
+      .then((saved) => saved && typeof saved === 'object' && setProfile(migrateProfile(saved)))
       .finally(() => setReady(true));
   }, []);
 
   const update = useCallback((patch: Partial<Profile>) => {
     setProfile((prev) => {
       const next = { ...prev, ...patch };
-      AsyncStorage.setItem(KEY, JSON.stringify(next));
+      writeJson(KEY, next);
       return next;
     });
   }, []);
 
   const reset = useCallback(() => {
     // everything Avanta saved on this device: profile, list ticks, spending, cached prices
-    AsyncStorage.getAllKeys().then((keys) => AsyncStorage.multiRemove(keys.filter((k) => k.startsWith('avanta:'))));
+    AsyncStorage.getAllKeys().then((keys) => AsyncStorage.multiRemove(keys.filter((k) => k.startsWith('avanta:')))).catch(() => {});
     setProfile(DEFAULT_PROFILE);
   }, []);
 

@@ -7,7 +7,7 @@ import { ITEM_BY_ID } from '@/data/catalog';
 import { RECIPES } from '@/data/recipes';
 import type { CityPrices, Profile } from '@/types';
 
-import { cheapestTotal, exclusionReason, weeklyBudget } from './list';
+import { exclusionReason, weeklyBudget } from './list';
 import { recommend } from './optimize';
 import { candidatesFor, dayNutrition, planWeek, todayIndex } from './planner';
 import { priceAt } from './pricing';
@@ -213,10 +213,13 @@ test('premium meals use only part of what the week saves', () => {
   assert.equal(treats.length, 2, 'two treats placed');
   assert.ok(treats.every((m) => m.slot === 'lunch' || m.slot === 'dinner'));
   assert.ok(Math.abs(treats[0].day - treats[1].day) >= 2, 'spread over the week');
-  const saved = 90 - cheapestTotal(without.lines, sofia, base.chains, []);
+  const shop = (plan: typeof without) => recommend(plan.lines, sofia, base.chains, { dislikes: [], stores: [], travel: base.travel, extraStoreCost: base.extraStoreCost })!.best.productTotal;
+  const saved = 90 - shop(without);
   assert.ok(Math.abs(plan.treats.allowance - saved / 2) < 1e-9, 'half of what the week saves');
-  assert.ok(plan.treats.cost > 0 && plan.treats.cost <= plan.treats.allowance + 1e-9, `extra ${plan.treats.cost}`);
+  // can be 0: the treat may use food already on the list, or tip the shop to a cheaper pair of stores
+  assert.ok(plan.treats.cost >= 0 && plan.treats.cost <= plan.treats.allowance + 1e-9, `extra ${plan.treats.cost}`);
   assert.equal(plan.overBudget, false);
+  assert.ok(shop(plan) <= 90, 'the recommended shop stays within budget');
 });
 
 test('premium meals never push the week over budget', () => {

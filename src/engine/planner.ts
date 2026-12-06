@@ -1,9 +1,10 @@
 import { ITEM_BY_ID, type CatalogItem } from '@/data/catalog';
 import { RECIPES, RECIPE_BY_ID, SLOT_ORDER, type Recipe } from '@/data/recipes';
-import type { ChainId, CityPrices, MealSlot, Priority, Profile } from '@/types';
+import type { ChainId, CityPrices, MealSlot, Priority, Profile, Store } from '@/types';
 
 import { likedItems } from './favourites';
-import { allowedItems, cheapestTotal, itemScore, RANK_WEIGHTS, weeklyBudget, type ExclusionReason, type ListLine } from './list';
+import { recommend } from './optimize';
+import { allowedItems, itemScore, RANK_WEIGHTS, weeklyBudget, type ExclusionReason, type ListLine } from './list';
 import { formatDate, nameOf } from '@/i18n';
 
 export const DAYS = 7;
@@ -249,19 +250,22 @@ function toLines(meals: PlannedMeal[], ctx: Ctx) {
  * Plan a week of meals and derive the shopping list from it.
  * Meals are chosen slot by slot for priorities, variety, ingredient reuse, freshness and cost.
  * If the list costs more than the budget, the week is re-planned with more weight on cost.
+ * The cost is what the recommended store (or two) would charge, the same total Home shows,
+ * so pass the stores near the user when they're known.
  */
-export function planWeek(p: Profile, city: CityPrices, chains: ChainId[]): WeekPlan {
+export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores: Store[] = []): WeekPlan {
   const { allowed, excluded } = allowedItems(p, city, chains);
   const facts: Record<string, RecipeFacts> = {};
   for (const r of RECIPES) if (feasible(r, p, allowed)) facts[r.id] = recipeFacts(r, allowed);
 
   const budget = weeklyBudget(p);
   const servingsPerWeek = Math.max(1, p.meals.length * DAYS * Math.max(1, p.household));
-  const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: budget / servingsPerWeek, liked: likedItems(p) };
+  const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: Math.max(budget, 1) / servingsPerWeek, liked: likedItems(p) };
 
   const priced = (meals: PlannedMeal[]): Priced => {
     const { lines, fromPantry, usage } = toLines(meals, ctx);
-    return { meals, lines, fromPantry, usage, total: cheapestTotal(lines, city, chains, p.dislikes) };
+    const rec = recommend(lines, city, chains, { dislikes: p.dislikes, stores, travel: p.travel, extraStoreCost: p.extraStoreCost });
+    return { meals, lines, fromPantry, usage, total: rec?.best.productTotal ?? 0 };
   };
   const weights = [1.5, 4, 10, 25];
   let result!: Priced;
@@ -273,10 +277,15 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[]): WeekP
     }
   }
   const placed = result.meals.filter(isTreat).length;
-  return { ...result, excluded, budget, overBudget: true, cheaperMeals: true, facts, treats: { wanted: p.treats ?? 0, placed, cost: 0, allowance: 0 } };
+  return { ...result, excluded, budget, overBudget: true, cheaperMeals: true, facts, treats: { wanted: wantedTreats(p), placed, cost: 0, allowance: 0 } };
 }
 
 type Priced = { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number };
+
+/** 0–3, whatever was saved. */
+function wantedTreats(p: Profile) {
+  return Math.max(0, Math.min(3, Math.round(Number(p.treats) || 0)));
+}
 
 function isTreat(m: PlannedMeal) {
   return !!(m.recipe?.premium && !m.leftover && !m.skipped);
@@ -303,7 +312,7 @@ function isWeekend(planStart: string | undefined, day: number) {
  * Each swap must keep the whole shop within that share; the user's own picks count towards the number asked for.
  */
 function addTreats(ctx: Ctx, base: Priced, budget: number, priced: (meals: PlannedMeal[]) => Priced): { plan: Priced; treats: TreatInfo } {
-  const wanted = Math.max(0, Math.min(3, ctx.profile.treats ?? 0));
+  const wanted = wantedTreats(ctx.profile);
   const allowance = Math.max(0, budget - base.total) * TREAT_SHARE;
   const premium = RECIPES.filter((r) => r.premium && ctx.facts[r.id]);
   const priorities = ctx.profile.priorities.length ? ctx.profile.priorities : (['balanced'] as Priority[]);

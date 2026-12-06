@@ -31,7 +31,7 @@ function Welcome() {
     <View style={{ gap: Spacing.lg }}>
       <LanguageEditor />
       {[
-        [t('Real prices'), t('Daily prices that Lidl, Kaufland, BILLA, T MARKET and Fantastico report to the Consumer Protection Commission (КЗП).')],
+        [t('Real prices'), t('Daily prices that Lidl, Kaufland, BILLA, T MARKET, Fantastico, CBA (Бурлекс) and KAM report to the Consumer Protection Commission (КЗП).')],
         [t('Your budget'), t('A weekly list that fits what you want to spend.')],
         [t('Fewer trips'), t('A second store only when the savings are worth the trip.')],
       ].map(([h, b]) => (
@@ -67,7 +67,8 @@ export function Onboarding() {
 
   return (
     <View style={{ flex: 1, backgroundColor: Colors.cream }}>
-      <Screen tabs={false}>
+      {/* a new key per step starts each step at the top */}
+      <Screen tabs={false} key={step}>
         <View style={styles.progress}>
           {STEPS.map((_, i) => (
             <View key={i} style={[styles.progressDot, i <= step && { backgroundColor: Colors.forest }]} />
