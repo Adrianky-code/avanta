@@ -15,7 +15,7 @@ import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
 import { getLang, nameOf, t } from '@/i18n';
 
-function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: WeekPlan; unitCost: Record<string, number>; people: number }) {
+function MealCard({ meal, plan, unitCost, people, liked }: { meal: PlannedMeal; plan: WeekPlan; unitCost: Record<string, number>; people: number; liked: boolean }) {
   const { profile, update } = useProfile();
   const [swapping, setSwapping] = useState(false);
   const key = `${meal.day}:${meal.slot}`;
@@ -59,7 +59,7 @@ function MealCard({ meal, plan, unitCost, people }: { meal: PlannedMeal; plan: W
         onPress={() => router.push({ pathname: '/recipe/[id]', params: { id: recipe.id, portions: String(meal.leftover ? people : portions) } })}
         accessibilityRole="button"
         accessibilityHint={t('Opens the recipe')}>
-        <Text style={styles.recipeName}>{nameOf(recipe)}</Text>
+        <Text style={styles.recipeName}>{liked ? '♥ ' : ''}{nameOf(recipe)}</Text>
         {getLang() === 'en' ? <Body muted style={{ fontSize: 14 }}>{recipe.bg}</Body> : null}
         <Body muted style={{ fontSize: 13, marginTop: 4 }}>
           {meal.leftover ? t('Cooked yesterday · reheat') : t('{n} min', { n: recipe.minutes })} · {t('{amount} per serving', { amount: formatEuro(cost) })} · {t('{n} g protein', { n: facts.protein })}
@@ -289,7 +289,7 @@ export function Meals() {
       </Body>
 
       {meals.map((m) => (
-        <MealCard key={`${m.day}:${m.slot}`} meal={m} plan={plan} unitCost={unitCost} people={people} />
+        <MealCard key={`${m.day}:${m.slot}`} meal={m} plan={plan} unitCost={unitCost} people={people} liked={!!m.recipe && (profile.likedRecipes ?? []).includes(m.recipe.id)} />
       ))}
 
       <CookFromHome plan={plan} people={people} />

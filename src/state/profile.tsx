@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 
 import { ALLERGENS, APPLIANCES, CHAIN_IDS, FOOD_TAGS } from '@/data/catalog';
 import { maxBudget } from '@/engine/budget';
+import { RECIPES } from '@/data/recipes';
 import type { ChainId, Diet, MealSlot, Priority, Profile, Travel } from '@/types';
 
 import { readJson, writeJson } from './storage';
@@ -29,6 +30,7 @@ export const DEFAULT_PROFILE: Profile = {
   favourites: [],
   oftenBought: [],
   treats: 0,
+  likedRecipes: [],
 };
 
 type Ctx = {
@@ -102,6 +104,7 @@ function sanitize(saved: Partial<Profile>): Profile {
     favourites: texts(s.favourites),
     oftenBought: texts(s.oftenBought),
     treats: Math.round(numberIn(s.treats, 0, 3, 0)),
+    likedRecipes: listOf(s.likedRecipes, RECIPES.map((r) => r.id), []),
     ...(s.lang === 'bg' || s.lang === 'en' ? { lang: s.lang } : {}),
   };
 }

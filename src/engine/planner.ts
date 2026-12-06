@@ -75,7 +75,12 @@ type Ctx = {
   budgetPerServing: number;
   /** Catalog foods the user likes, with their score bonus per ingredient. */
   liked: Map<string, number>;
+  /** Recipes the user marked as liked. */
+  likedRecipes: Set<string>;
 };
+
+/** A liked recipe scores this much more, and may be cooked once more a week than others. */
+export const LIKED_RECIPE_BONUS = 2;
 
 /** A recipe is possible when the kitchen can make it and every required ingredient is allowed. */
 function feasible(r: Recipe, p: Profile, allowed: Ctx['allowed']) {
@@ -157,9 +162,12 @@ function score(r: Recipe, slot: MealSlot, day: number, s: State, ctx: Ctx, costW
   }
   // foods the user likes lead the menu: once per recipe, so one common food doesn't take over the week
   total += liked;
+  // recipes the user liked come back more often: a bonus, and a softer repeat penalty
+  const likedRecipe = ctx.likedRecipes.has(r.id);
+  if (likedRecipe) total += LIKED_RECIPE_BONUS;
   // variety
   const uses = s.uses[r.id] ?? 0;
-  total -= 2.5 * uses;
+  total -= (likedRecipe ? 1.5 : 2.5) * uses;
   if (s.lastDay[r.id] === day) total -= 6;
   if (s.lastDay[r.id] === day - 1) total -= 3;
   // fresh meat and fish early in the week (hard rule from day 5, see planOnce)
@@ -212,7 +220,7 @@ function planOnce(ctx: Ctx, costWeight: number): PlannedMeal[] {
           let best = -Infinity;
           for (const r of RECIPES) {
             if (!r.slots.includes(slot) || !ctx.facts[r.id] || r.premium) continue;
-            if ((state.cooks[r.id] ?? 0) >= MAX_USES[slot]) continue;
+            if ((state.cooks[r.id] ?? 0) >= MAX_USES[slot] + (ctx.likedRecipes.has(r.id) ? 1 : 0)) continue;
             if (strictFresh && usesFresh(r, ctx)) continue;
             const sc = score(r, slot, day, state, ctx, costWeight);
             if (sc > best) { best = sc; recipe = r; }
@@ -275,7 +283,7 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores
 
   const budget = weeklyBudget(p);
   const servingsPerWeek = Math.max(1, p.meals.length * DAYS * Math.max(1, p.household));
-  const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: Math.max(budget, 1) / servingsPerWeek, liked: likedItems(p) };
+  const ctx: Ctx = { profile: p, allowed, facts, budgetPerServing: Math.max(budget, 1) / servingsPerWeek, liked: likedItems(p), likedRecipes: new Set(p.likedRecipes ?? []) };
 
   const priced = (meals: PlannedMeal[]): Priced => {
     const { lines, fromPantry, usage } = toLines(meals, ctx);
@@ -350,6 +358,7 @@ function addTreats(ctx: Ctx, base: Priced, budget: number, priced: (meals: Plann
         let score = priorities.reduce((sum, pr, i) => sum + RANK_WEIGHTS[i] * f.fit[pr], 0);
         score += Math.max(0, ...f.ingredients.filter((i) => !i.optional).map((i) => ctx.liked.get(i.item.id) ?? 0));
         if (m.slot === 'dinner') score += 2;
+        if (ctx.likedRecipes.has(r.id)) score += LIKED_RECIPE_BONUS;
         if (isWeekend(ctx.profile.planStart, m.day)) score += 1.5;
         score -= (0.5 * f.costPerServing) / Math.max(0.5, ctx.budgetPerServing);
         options.push({ index, recipe: r, score });

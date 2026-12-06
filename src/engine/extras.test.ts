@@ -149,6 +149,7 @@ test('a damaged saved profile keeps its valid settings and drops the rest', asyn
     mealOverrides: { '2:dinner': 'skip', 'x': 'y', '3:lunch': 7 },
     planStart: 'yesterday',
     treats: 9,
+    likedRecipes: ['kyufte_shopska', 'no_such_dish', 3],
     city: { ekatte: '14218', name: 'Габрово' },
     location: { lat: 'a', lon: 2 },
   } as never);
@@ -162,10 +163,11 @@ test('a damaged saved profile keeps its valid settings and drops the rest', asyn
   assert.deepEqual(p.mealOverrides, { '2:dinner': 'skip' });
   assert.equal(p.planStart, undefined);
   assert.equal(p.treats, 0);
+  assert.deepEqual(p.likedRecipes, ['kyufte_shopska']);
   assert.deepEqual(p.city, { ekatte: '14218', name: 'Габрово' });
   assert.equal(p.location, undefined);
   // a sound profile comes back unchanged
-  const good = { ...DEFAULT_PROFILE, onboarded: true, planStart: '2026-12-01', city: { ekatte: '14218', name: 'Габрово' }, location: { lat: 42.87, lon: 25.32, ekatte: '14218' }, lang: 'bg' as const, treats: 2 };
+  const good = { ...DEFAULT_PROFILE, onboarded: true, planStart: '2026-12-01', city: { ekatte: '14218', name: 'Габрово' }, location: { lat: 42.87, lon: 25.32, ekatte: '14218' }, lang: 'bg' as const, treats: 2, likedRecipes: ['protein_bowl'] };
   assert.deepEqual(migrateProfile(good), good);
 });
 

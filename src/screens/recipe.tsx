@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { BackButton, Badge, Body, Card, ChainDot, Divider, Heading, Row, Screen, Title } from '@/components/ui';
+import { BackButton, Badge, Body, Card, ChainDot, Chip, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { APPLIANCES, CHAINS, ITEM_BY_ID } from '@/data/catalog';
 import { RECIPE_BY_ID, SLOT_LABEL, stepsOf } from '@/data/recipes';
@@ -13,11 +13,14 @@ import { getLang, nameOf, t, tn } from '@/i18n';
 
 export function RecipeScreen() {
   const { id, portions: portionsParam } = useLocalSearchParams<{ id: string; portions?: string }>();
-  const { profile } = useProfile();
+  const { profile, update } = useProfile();
   const { plan, unitCost, recommendation } = useData();
   const recipe = RECIPE_BY_ID[id];
   const facts = plan?.facts[recipe?.id ?? ''];
   const portions = Math.min(50, Math.max(1, parseInt(portionsParam ?? '', 10) || profile.household || 1));
+
+  const likedRecipes = profile.likedRecipes ?? [];
+  const liked = !!recipe && likedRecipes.includes(recipe.id);
 
   if (!recipe || !plan || !facts) {
     return (
@@ -39,6 +42,16 @@ export function RecipeScreen() {
         <Text style={styles.slots}>{recipe.slots.map((s) => SLOT_LABEL[s]).join(' · ')}{recipe.premium ? ` · ${t('★ Premium')}` : ''}</Text>
         <Title>{nameOf(recipe)}</Title>
         {getLang() === 'en' ? <Body muted>{recipe.bg}</Body> : null}
+      </View>
+      <View style={{ gap: 4 }}>
+        <Row>
+          <Chip
+            label={liked ? t('♥ You like this') : t('♡ I like this')}
+            selected={liked}
+            onPress={() => update({ likedRecipes: liked ? likedRecipes.filter((x) => x !== recipe.id) : [...likedRecipes, recipe.id] })}
+          />
+        </Row>
+        {liked ? <Body muted style={{ fontSize: 13 }}>{t('Avanta plans this dish more often, as long as it fits your food choices, kitchen and budget.')}</Body> : null}
       </View>
 
       <Row style={{ flexWrap: 'wrap', gap: Spacing.sm }}>

@@ -56,6 +56,8 @@ export type Profile = {
   oftenBought: string[];
   /** Premium meals a week (0–3), paid for from part of what the budget saves. */
   treats?: number;
+  /** Recipes the user marked as liked: planned more often, still within diet, kitchen and budget. */
+  likedRecipes?: string[];
   /** Interface language; follows the phone until chosen. */
   lang?: 'bg' | 'en';
 };

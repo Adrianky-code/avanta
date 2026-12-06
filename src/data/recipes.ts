@@ -34,6 +34,8 @@ export type Recipe = {
 const STOVE: Appliance[] = ['stove_electric', 'stove_gas'];
 const OVEN: Appliance[] = ['oven', 'airfryer'];
 const MAIN: MealSlot[] = ['lunch', 'dinner'];
+/** A grill pan on the stove, an outdoor or electric grill, or an air fryer. */
+const GRILLED: Appliance[] = ['stove_electric', 'stove_gas', 'airfryer', 'grill'];
 
 /** Salt, pepper, spices and water are assumed to be in every kitchen. */
 export const RECIPES: Recipe[] = [
@@ -145,6 +147,16 @@ export const RECIPES: Recipe[] = [
     id: 'banana_pancakes', en: 'Banana pancakes', bg: 'Бананови палачинки', slots: ['breakfast'], minutes: 15, needs: STOVE,
     ingredients: [{ item: 'bananas', qty: 0.15 }, { item: 'eggs', qty: 2 }, { item: 'flour', qty: 0.03 }, { item: 'oil', qty: 0.005 }, { item: 'yogurt', qty: 0.08, optional: true }],
     steps: ['Mash the banana with a fork and whisk in the eggs and flour.', 'Heat a drop of oil in a pan over medium heat.', 'Spoon in small pancakes and cook about 2 minutes per side.', 'Serve with a spoon of yogurt.'],
+  },
+  {
+    id: 'chicken_omelette', en: 'Omelette with chicken', bg: 'Омлет с пилешко', slots: ['breakfast'], minutes: 15, needs: [...STOVE, 'multicooker'],
+    ingredients: [{ item: 'eggs', qty: 3 }, { item: 'chicken_breast', qty: 0.07 }, { item: 'tomatoes', qty: 0.08, optional: true }, { item: 'white_cheese', qty: 0.03, optional: true }, { item: 'oil', qty: 0.005 }],
+    steps: ['Dice the chicken and fry it in a little oil, 5 minutes.', 'Beat the eggs with salt and pour over the chicken.', 'Add diced tomato and crumbled sirene and cook on low heat with a lid until set.'],
+  },
+  {
+    id: 'protein_pancakes', en: 'Cottage cheese protein pancakes', bg: 'Протеинови палачинки с извара', slots: ['breakfast'], minutes: 20, needs: STOVE,
+    ingredients: [{ item: 'eggs', qty: 2 }, { item: 'cottage_cheese', qty: 0.15 }, { item: 'flour', qty: 0.035 }, { item: 'oil', qty: 0.005 }, { item: 'bananas', qty: 0.1, optional: true }],
+    steps: ['Mix the eggs, cottage cheese and flour into a thick batter; mash in half the banana if you like.', 'Heat a pan with a drop of oil.', 'Cook small pancakes, 2 minutes a side.', 'Serve with the rest of the banana.'],
   },
   // ---------- lunch & dinner ----------
   {
@@ -413,7 +425,85 @@ export const RECIPES: Recipe[] = [
     ingredients: [{ item: 'trout', qty: 0.3 }, { item: 'butter', qty: 0.02 }, { item: 'lemons', qty: 0.04 }, { item: 'garlic', qty: 0.004 }, { item: 'potatoes', qty: 0.25 }],
     steps: ['Boil the potatoes in salted water.', 'Pat the fish dry, season and fry in half the butter, skin side first, 4 minutes per side.', 'Add the rest of the butter, crushed garlic and lemon juice and spoon it over the fish for a minute.', 'Serve with the potatoes and the butter sauce.'],
   },
+  // ---------- restaurant and grill classics, high-protein plates ----------
+  {
+    id: 'chicken_steak_salad', en: 'Grilled chicken steak with salad', bg: 'Пилешка пържола на скара със салата', slots: MAIN, minutes: 25, needs: GRILLED,
+    ingredients: [{ item: 'chicken_breast', qty: 0.22 }, { item: 'tomatoes', qty: 0.15 }, { item: 'cucumbers', qty: 0.12 }, { item: 'olive_oil', qty: 0.015 }, { item: 'bread', qty: 0.08 }, { item: 'lemons', qty: 0.02, optional: true }],
+    steps: ['Flatten the chicken breast a little and season with salt, pepper and a drop of oil.', 'Cook in a hot grill pan, grill or air fryer, 5–6 minutes a side, until no longer pink inside.', 'Rest 3 minutes, then slice.', 'Serve with a tomato and cucumber salad dressed with olive oil and lemon, and bread.'],
+  },
+  {
+    id: 'kyufte_shopska', en: 'Grilled kyufte with shopska salad', bg: 'Кюфтета на скара с шопска салата', slots: MAIN, minutes: 30, needs: GRILLED,
+    ingredients: [{ item: 'mince', qty: 0.18 }, { item: 'onions', qty: 0.03 }, { item: 'tomatoes', qty: 0.15 }, { item: 'cucumbers', qty: 0.1 }, { item: 'white_cheese', qty: 0.04 }, { item: 'bread', qty: 0.06 }, { item: 'oil', qty: 0.01, optional: true }],
+    steps: ['Mix the mince with finely grated onion, salt, pepper, cumin and savory; knead well and chill 10 minutes if you can.', 'Shape into flat oval kyufteta.', 'Grill in a hot grill pan, grill or air fryer, 4–5 minutes a side.', 'Serve with a salad of tomato, cucumber and onion topped with grated sirene, and bread.'],
+  },
+  {
+    id: 'pork_steak', en: 'Pork neck steak with potatoes', bg: 'Свинска пържола с картофи', slots: MAIN, minutes: 40, needs: GRILLED,
+    ingredients: [{ item: 'pork', qty: 0.2 }, { item: 'potatoes', qty: 0.25 }, { item: 'oil', qty: 0.015 }, { item: 'garlic', qty: 0.005, optional: true }, { item: 'tomatoes', qty: 0.1, optional: true }],
+    steps: ['Season the pork with salt, pepper and a little oil; leave it while the potatoes cook.', 'Cut the potatoes into wedges, toss with oil and salt and cook in the oven or air fryer, 25–30 minutes (or fry them).', 'Cook the steak in a very hot pan or grill, 4–5 minutes a side.', 'Rub the potatoes with crushed garlic and serve with the steak and a tomato salad.'],
+  },
+  {
+    id: 'chicken_skewers', en: 'Chicken skewers with rice', bg: 'Пилешки шишчета с ориз', slots: MAIN, minutes: 35, needs: GRILLED,
+    ingredients: [{ item: 'chicken_breast', qty: 0.18 }, { item: 'onions', qty: 0.05 }, { item: 'rice', qty: 0.07 }, { item: 'oil', qty: 0.015 }, { item: 'carrots', qty: 0.04, optional: true }, { item: 'yogurt', qty: 0.05, optional: true }],
+    steps: ['Cut the chicken into cubes; mix with salt, paprika, a little oil and yogurt if you have it.', 'Thread onto skewers with pieces of onion.', 'Cook the rice with grated carrot, 1 part rice to 2 parts salted water, 15–18 minutes.', 'Grill or fry the skewers, turning, 12–15 minutes, and serve on the rice.'],
+  },
+  {
+    id: 'chicken_kavarma', en: 'Chicken kavarma', bg: 'Пилешка кавърма', slots: MAIN, minutes: 35, needs: COOK,
+    ingredients: [{ item: 'chicken_breast', qty: 0.18 }, { item: 'onions', qty: 0.08 }, { item: 'mushrooms', qty: 0.06 }, { item: 'tomatoes', qty: 0.1 }, { item: 'oil', qty: 0.015 }, { item: 'bread', qty: 0.06 }, { item: 'eggs', qty: 1, optional: true }],
+    steps: ['Cut the chicken into strips and fry in oil until golden.', 'Add the sliced onion and mushrooms; cook 5 minutes.', 'Add the diced tomato, salt, paprika and savory; simmer 10 minutes.', 'If you like, crack an egg on top for the last 3 minutes. Serve hot with bread.'],
+  },
+  {
+    id: 'mixed_grill', en: 'Mixed grill with fries', bg: 'Мешана скара с картофки', slots: MAIN, minutes: 40, needs: GRILLED,
+    ingredients: [{ item: 'pork', qty: 0.12 }, { item: 'mince', qty: 0.1 }, { item: 'potatoes', qty: 0.22 }, { item: 'oil', qty: 0.02 }, { item: 'onions', qty: 0.02 }, { item: 'lyutenitsa', qty: 0.03, optional: true }],
+    steps: ['Season the pork with salt and pepper; mix the mince with grated onion, salt, cumin and savory and shape into kyufteta.', 'Cut the potatoes into sticks and fry or bake them with a little oil.', 'Grill the pork and the kyufteta in a hot pan or grill, 4–5 minutes a side.', 'Serve together with lyutenitsa.'],
+  },
+  {
+    id: 'protein_bowl', en: 'Protein bowl: chicken, rice and beans', bg: 'Протеинова купа с пиле, ориз и боб', slots: MAIN, minutes: 25, needs: COOK,
+    ingredients: [{ item: 'chicken_breast', qty: 0.17 }, { item: 'rice', qty: 0.06 }, { item: 'canned_beans', qty: 0.12 }, { item: 'tomatoes', qty: 0.1 }, { item: 'cucumbers', qty: 0.08 }, { item: 'olive_oil', qty: 0.01 }, { item: 'lemons', qty: 0.02, optional: true }],
+    steps: ['Cook the rice in salted water, 15–18 minutes.', 'Season the chicken and cook it in a hot pan, 5–6 minutes a side; slice.', 'Rinse the beans; dice the tomato and cucumber.', 'Fill a bowl with rice, beans, vegetables and chicken; dress with olive oil and lemon.'],
+  },
+  {
+    id: 'grilled_mackerel', en: 'Grilled mackerel with potatoes', bg: 'Скумрия на скара с картофи', slots: MAIN, minutes: 35, needs: GRILLED,
+    ingredients: [{ item: 'mackerel', qty: 0.25 }, { item: 'potatoes', qty: 0.22 }, { item: 'olive_oil', qty: 0.015 }, { item: 'lemons', qty: 0.03 }, { item: 'garlic', qty: 0.005, optional: true }],
+    steps: ['Boil the potatoes in salted water until soft, about 20 minutes.', 'Clean the fish if needed, pat dry, season with salt and brush with oil.', 'Grill or pan-fry 5–6 minutes a side, or cook in the air fryer at 200 °C for 15 minutes.', 'Dress the potatoes with olive oil, garlic and parsley, and serve with lemon.'],
+  },
+  {
+    id: 'chicken_guvecheta', en: 'Chicken and mushroom clay-pot bake', bg: 'Гювече с пиле и гъби', slots: MAIN, minutes: 40, needs: ['oven', 'airfryer'],
+    ingredients: [{ item: 'chicken_breast', qty: 0.15 }, { item: 'mushrooms', qty: 0.08 }, { item: 'tomatoes', qty: 0.1 }, { item: 'kashkaval', qty: 0.03 }, { item: 'eggs', qty: 1 }, { item: 'oil', qty: 0.01 }, { item: 'bread', qty: 0.06 }],
+    steps: ['Cut the chicken, mushrooms and tomato into pieces and fry briefly in oil with salt and paprika.', 'Put it in an oven dish or clay pot and bake at 200 °C for 15 minutes.', 'Crack the egg on top, add the grated kashkaval and bake 5–7 minutes more.', 'Serve with bread.'],
+  },
+  {
+    id: 'chicken_sach', en: 'Chicken sach with vegetables', bg: 'Пилешки сач със зеленчуци', slots: MAIN, minutes: 30, needs: COOK,
+    ingredients: [{ item: 'chicken_breast', qty: 0.18 }, { item: 'mushrooms', qty: 0.06 }, { item: 'onions', qty: 0.05 }, { item: 'carrots', qty: 0.05 }, { item: 'tomatoes', qty: 0.08 }, { item: 'oil', qty: 0.02 }, { item: 'bread', qty: 0.06 }],
+    steps: ['Cut the chicken into strips and the vegetables into pieces.', 'Fry the chicken in a wide hot pan until golden; take it out.', 'Fry the onion, carrot and mushrooms 5 minutes, add the tomato, then the chicken; season with salt, pepper and paprika.', 'Cook 5 minutes more and serve in the pan with bread.'],
+  },
+  {
+    id: 'pork_schnitzel', en: 'Pork schnitzel with potatoes', bg: 'Свински шницел с картофи', slots: MAIN, minutes: 40, needs: STOVE,
+    ingredients: [{ item: 'pork_fillet', qty: 0.16 }, { item: 'eggs', qty: 1 }, { item: 'flour', qty: 0.03 }, { item: 'oil', qty: 0.03 }, { item: 'potatoes', qty: 0.22 }, { item: 'lemons', qty: 0.02, optional: true }],
+    steps: ['Boil the potatoes in salted water, about 20 minutes, then mash or dress with oil.', 'Slice the pork thinly and beat it flat; season with salt and pepper.', 'Coat in flour, then in beaten egg, and fry in hot oil 3–4 minutes a side until golden.', 'Serve with the potatoes and a slice of lemon.'],
+  },
+  {
+    id: 'chicken_bites', en: 'Crispy chicken bites with potatoes', bg: 'Пилешки хапки с картофки', slots: MAIN, minutes: 35, needs: [...STOVE, 'airfryer'],
+    ingredients: [{ item: 'chicken_breast', qty: 0.18 }, { item: 'eggs', qty: 1 }, { item: 'flour', qty: 0.04 }, { item: 'oil', qty: 0.03 }, { item: 'potatoes', qty: 0.2 }, { item: 'yogurt', qty: 0.08, optional: true }, { item: 'garlic', qty: 0.003, optional: true }],
+    steps: ['Cut the chicken into bites and season with salt and paprika.', 'Coat in flour, then beaten egg, then flour again.', 'Fry in hot oil, or cook in the air fryer at 200 °C with a little oil, 12–15 minutes, with the potato sticks.', 'Serve with a garlic yogurt dip.'],
+  },
+  {
+    id: 'sirene_pane', en: 'Breaded sirene with salad', bg: 'Сирене пане със салата', slots: MAIN, minutes: 20, needs: STOVE,
+    ingredients: [{ item: 'white_cheese', qty: 0.12 }, { item: 'eggs', qty: 1 }, { item: 'flour', qty: 0.03 }, { item: 'oil', qty: 0.025 }, { item: 'tomatoes', qty: 0.15 }, { item: 'cucumbers', qty: 0.1 }, { item: 'bread', qty: 0.05, optional: true }],
+    steps: ['Cut the sirene into thick slices and pat dry.', 'Coat in flour, then beaten egg, then flour again.', 'Fry in hot oil, about 1 minute a side, until golden.', 'Serve straight away with a tomato and cucumber salad.'],
+  },
+  {
+    id: 'meatball_soup', en: 'Meatball soup (supa topcheta)', bg: 'Супа топчета', slots: ['lunch'], minutes: 45, needs: BOIL,
+    ingredients: [{ item: 'mince', qty: 0.1 }, { item: 'rice', qty: 0.02 }, { item: 'potatoes', qty: 0.12 }, { item: 'carrots', qty: 0.04 }, { item: 'onions', qty: 0.03 }, { item: 'bread', qty: 0.08 }, { item: 'yogurt', qty: 0.05, optional: true }, { item: 'eggs', qty: 1, optional: true }],
+    steps: ['Mix the mince with the rice, salt and savory and roll into small balls.', 'Boil diced potato, carrot and onion in salted water for 10 minutes.', 'Add the meatballs one by one and simmer 20 minutes.', 'Off the heat, stir in yogurt beaten with an egg, if you like. Serve with bread.'],
+  },
+  {
+    id: 'lentil_egg_salad', en: 'Lentil salad with eggs', bg: 'Салата с леща и яйца', slots: ['lunch'], minutes: 30, needs: BOIL,
+    ingredients: [{ item: 'lentils', qty: 0.07 }, { item: 'eggs', qty: 2 }, { item: 'tomatoes', qty: 0.1 }, { item: 'cucumbers', qty: 0.08 }, { item: 'onions', qty: 0.02 }, { item: 'olive_oil', qty: 0.015 }, { item: 'lemons', qty: 0.02, optional: true }],
+    steps: ['Boil the lentils in water until tender but whole, 20–25 minutes; drain and cool.', 'Hard-boil the eggs, 9 minutes, and cut into quarters.', 'Dice the tomato, cucumber and onion.', 'Mix everything with olive oil, lemon, salt and pepper.'],
+  },
   // ---------- snacks ----------
+  { id: 'snezhanka', en: 'Snezhanka (yogurt and cucumber salad)', bg: 'Салата Снежанка', slots: ['snack'], minutes: 10, ingredients: [{ item: 'yogurt', qty: 0.2 }, { item: 'cucumbers', qty: 0.12 }, { item: 'garlic', qty: 0.003, optional: true }], steps: ['Strain the yogurt in a sieve for a thicker salad if you have time.', 'Dice the cucumber and mix it in with crushed garlic, salt and dill.'] },
+  { id: 'protein_snack', en: 'Cottage cheese and boiled egg', bg: 'Извара с варено яйце', slots: ['snack'], minutes: 10, needs: [...STOVE, 'multicooker'], ingredients: [{ item: 'cottage_cheese', qty: 0.12 }, { item: 'eggs', qty: 1 }], steps: ['Hard-boil the egg, 9 minutes.', 'Serve with the cottage cheese, salt and pepper.'] },
   { id: 'apple', en: 'Apple', bg: 'Ябълка', slots: ['snack'], minutes: 1, ingredients: [{ item: 'apples', qty: 0.18 }], steps: ['Wash and eat.'] },
   { id: 'banana', en: 'Banana', bg: 'Банан', slots: ['snack'], minutes: 1, ingredients: [{ item: 'bananas', qty: 0.15 }], steps: ['Peel and eat.'] },
   { id: 'orange', en: 'Orange', bg: 'Портокал', slots: ['snack'], minutes: 2, ingredients: [{ item: 'oranges', qty: 0.2 }], steps: ['Peel and eat.'] },

@@ -266,3 +266,18 @@ test('"Tastier" picks richer everyday meals and plans premium ones from the savi
   assert.equal(tasty.overBudget, false);
   assert.ok(tasty.recommendation!.best.productTotal <= 70);
 });
+
+test('a liked recipe comes back more often, but never against the diet or the budget', () => {
+  const profile = { ...base, budget: { period: 'week' as const, amount: 70 }, priorities: ['balanced' as const] };
+  const count = (p: ReturnType<typeof planWeek>, id: string) => p.meals.filter((m) => m.recipe?.id === id && !m.leftover).length;
+  const plain = planWeek(profile, sofia, base.chains);
+  // a dish the plain plan barely uses
+  const pick = ['chicken_steak_salad', 'kyufte_shopska', 'protein_bowl', 'chicken_sach'].sort((a, b) => count(plain, a) - count(plain, b))[0];
+  const liked = planWeek({ ...profile, likedRecipes: [pick] }, sofia, base.chains);
+  assert.ok(count(liked, pick) >= 2, `${pick}: ${count(plain, pick)} → ${count(liked, pick)}`);
+  assert.ok(count(liked, pick) > count(plain, pick));
+  assert.equal(liked.overBudget, false);
+  // a liked meat dish stays out of a vegetarian week
+  const veg = planWeek({ ...profile, diet: 'vegetarian', likedRecipes: [pick] }, sofia, base.chains);
+  assert.equal(count(veg, pick), 0);
+});

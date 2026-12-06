@@ -1,4 +1,5 @@
 import { useState, type ComponentType } from 'react';
+import { router } from 'expo-router';
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { openLink } from '@/services/open-link';
 
@@ -16,16 +17,36 @@ import {
   travelLabel,
 } from '@/components/preferences';
 import { ALLERGENS, FOOD_TAGS, PRIORITIES } from '@/data/catalog';
-import { SLOT_LABEL } from '@/data/recipes';
+import { RECIPE_BY_ID, SLOT_LABEL } from '@/data/recipes';
 import { formatEuro } from '@/engine/pricing';
-import { BackButton, Body, Button, Card, Heading, Row, Screen, Title } from '@/components/ui';
+import { BackButton, Body, Button, Card, Chip, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { PRIVACY_URL } from '@/constants/links';
 import { weeklyBudget } from '@/engine/list';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
-import { formatDate, getLang, t, tn } from '@/i18n';
+import { formatDate, getLang, nameOf, t, tn } from '@/i18n';
 import { usePurchases } from '@/state/purchases';
+
+/** Recipes the user marked with "I like this" on the recipe page. */
+function LikedRecipesEditor() {
+  const { profile, update } = useProfile();
+  const liked = (profile.likedRecipes ?? []).filter((id) => RECIPE_BY_ID[id]);
+  if (!liked.length) return <Body muted style={{ fontSize: 14 }}>{t('Open a recipe and tap “I like this”. Avanta then plans it more often.')}</Body>;
+  return (
+    <View style={{ gap: Spacing.sm }}>
+      <Body muted style={{ fontSize: 14 }}>{t('Planned more often, as long as they fit your food choices, kitchen and budget.')}</Body>
+      {liked.map((id) => (
+        <Row key={id} style={{ justifyContent: 'space-between' }}>
+          <Pressable onPress={() => router.push({ pathname: '/recipe/[id]', params: { id } })} accessibilityRole="button" style={{ flex: 1 }}>
+            <Text style={styles.likedName}>♥ {nameOf(RECIPE_BY_ID[id])}</Text>
+          </Pressable>
+          <Chip label={t('Remove')} onPress={() => update({ likedRecipes: liked.filter((x) => x !== id) })} />
+        </Row>
+      ))}
+    </View>
+  );
+}
 
 function Section({ title, summary, Editor }: { title: string; summary: string; Editor: ComponentType }) {
   const [open, setOpen] = useState(false);
@@ -93,6 +114,11 @@ export function Settings() {
         Editor={FoodEditor}
       />
       <Section title={t('Meals at home')} summary={profile.meals.map((m) => SLOT_LABEL[m]).join(', ')} Editor={MealsEditor} />
+      <Section
+        title={t('Liked recipes')}
+        summary={(profile.likedRecipes ?? []).length ? tn((profile.likedRecipes ?? []).length, '{n} recipe', '{n} recipes') : t('None yet')}
+        Editor={LikedRecipesEditor}
+      />
       <Section title={t('Priorities')} summary={profile.priorities.map((p) => PRIORITIES.find((x) => x.id === p)!.label).join(' › ') || t('None')} Editor={PrioritiesEditor} />
       <Section
         title={t('Getting to the shops')}
@@ -118,5 +144,6 @@ export function Settings() {
 }
 
 const styles = StyleSheet.create({
+  likedName: { fontSize: 15, fontWeight: '600', color: Colors.forest },
   chevron: { fontSize: 24, color: Colors.forest, width: 24, textAlign: 'center' },
 });
