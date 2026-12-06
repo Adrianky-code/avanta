@@ -51,7 +51,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Avanta uses your location to find supermarkets and prices near you. Only a rounded location is sent.",
+          "locationWhenInUsePermission": "Avanta uses your location to find supermarkets and prices near you. It usually stays on your phone.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": false,

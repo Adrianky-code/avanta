@@ -1,4 +1,6 @@
 {
-  "CFBundleDisplayName": "Avanta",
-  "NSLocationWhenInUseUsageDescription": "Avanta uses your location to find supermarkets and prices near you. Only a rounded location is sent."
+  "ios": {
+    "CFBundleDisplayName": "Avanta",
+    "NSLocationWhenInUseUsageDescription": "Avanta uses your location to find supermarkets and prices near you. It usually stays on your phone."
+  }
 }
