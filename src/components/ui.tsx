@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react';
+import { createContext, useCallback, useContext, useRef, type ComponentRef, type ReactNode } from 'react';
 import {
+  Keyboard,
   Platform,
   Pressable,
   ScrollView,
@@ -21,15 +22,38 @@ import { t } from '@/i18n';
 /** On web, native tabs render as a floating bar at the top. */
 const WEB_TAB_BAR = Platform.OS === 'web' ? 64 : 0;
 
+/** Lets a text field inside a Screen scroll itself above the keyboard. */
+const RevealContext = createContext<((field: ComponentRef<typeof View> | null) => void) | null>(null);
+
+/** Space kept above a focused field, so its label and the text around it stay in view. */
+const REVEAL_MARGIN = 120;
+
 export function Screen({ children, scroll = true, tabs = true }: { children: ReactNode; scroll?: boolean; tabs?: boolean }) {
   const insets = useSafeAreaInsets();
-  const inner = <View style={styles.screenInner}>{children}</View>;
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const innerRef = useRef<ComponentRef<typeof View>>(null);
+  const top = insets.top + Spacing.md + (tabs ? WEB_TAB_BAR : 0);
+  // a focused field low on the screen would sit under the keyboard: scroll it near the top once the keyboard is up
+  const reveal = useCallback((field: ComponentRef<typeof View> | null) => {
+    const go = () => {
+      const inner = innerRef.current;
+      if (!field || !inner || !scrollRef.current) return;
+      field.measureLayout(inner, (_x: number, y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, top + y - REVEAL_MARGIN), animated: true }), () => {});
+    };
+    if (Platform.OS === 'web') return go();
+    const sub = Keyboard.addListener('keyboardDidShow', () => { sub.remove(); go(); });
+    // the keyboard may already be up (moving from one field to the next)
+    setTimeout(() => { sub.remove(); go(); }, 350);
+  }, [top]);
+  const inner = <View ref={innerRef} style={styles.screenInner}>{children}</View>;
   if (!scroll) return <View style={[styles.screen, { paddingTop: insets.top }]}>{inner}</View>;
   return (
+    <RevealContext.Provider value={reveal}>
     <View style={styles.screen}>
       <ScrollView
+        ref={scrollRef}
         style={styles.screen}
-        contentContainerStyle={{ paddingTop: insets.top + Spacing.md + (tabs ? WEB_TAB_BAR : 0), paddingBottom: insets.bottom + 110 }}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 110 }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag">
@@ -38,6 +62,7 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
       {/* content scrolls under the clock and battery; keep them readable */}
       {insets.top ? <View pointerEvents="none" style={[styles.statusBar, { height: insets.top }]} /> : null}
     </View>
+    </RevealContext.Provider>
   );
 }
 
@@ -119,11 +144,20 @@ export function ChipRow({ children }: { children: ReactNode }) {
 }
 
 export function Field(props: TextInputProps & { label?: string }) {
-  const { label, style, ...rest } = props;
+  const { label, style, onFocus, ...rest } = props;
+  const reveal = useContext(RevealContext);
+  const box = useRef<ComponentRef<typeof View>>(null);
   return (
-    <View style={{ gap: Spacing.xs }}>
+    <View ref={box} style={{ gap: Spacing.xs }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput accessibilityLabel={label ?? rest.placeholder} placeholderTextColor={Colors.textMuted} clearButtonMode="while-editing" style={[styles.input, style]} {...rest} />
+      <TextInput
+        accessibilityLabel={label ?? rest.placeholder}
+        placeholderTextColor={Colors.textMuted}
+        clearButtonMode="while-editing"
+        style={[styles.input, style]}
+        onFocus={(e) => { reveal?.(box.current); onFocus?.(e); }}
+        {...rest}
+      />
     </View>
   );
 }

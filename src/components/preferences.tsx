@@ -19,6 +19,9 @@ import { getLang, msg, t, tn } from '@/i18n';
 import { formatEuro } from '@/engine/pricing';
 import { ApplianceIcon } from '@/components/appliance-icon';
 
+/** Premium meals a week when "Tastier" is switched on. */
+const TASTY_TREATS = 2;
+
 const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
 export function LanguageEditor() {
@@ -287,8 +290,13 @@ export function FoodEditor() {
 
 export function PrioritiesEditor() {
   const { profile, update } = useProfile();
-  const tap = (id: Priority) =>
-    update({ priorities: profile.priorities.includes(id) ? profile.priorities.filter((p) => p !== id) : [...profile.priorities, id] });
+  const tap = (id: Priority) => {
+    const on = !profile.priorities.includes(id);
+    const priorities = on ? [...profile.priorities, id] : profile.priorities.filter((p) => p !== id);
+    // "Tastier" also plans premium meals from the savings (2 a week unless more were chosen); off turns them off
+    if (id === 'tasty') update({ priorities, treats: on ? Math.max(profile.treats ?? 0, TASTY_TREATS) : 0 });
+    else update({ priorities });
+  };
   return (
     <View style={s.section}>
       <Body muted>{t('Tap in order of importance. Tap again to remove.')}</Body>
@@ -304,6 +312,14 @@ export function PrioritiesEditor() {
           </Pressable>
         );
       })}
+      {profile.priorities.includes('tasty') ? (
+        <View style={s.notice}>
+          <Text style={s.noticeTitle}>{t('★ Costs a little more')}</Text>
+          <Body style={{ fontSize: 14 }}>
+            {t('Avanta picks richer dishes and plans up to {n} premium meals a week (trout, beef, pork tenderloin). They use at most half of what your budget saves, so you save less, but the week never goes over budget. Change the number on Home.', { n: profile.treats || TASTY_TREATS })}
+          </Body>
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -371,6 +387,8 @@ export function LoadingRow({ label }: { label: string }) {
 }
 
 const s = StyleSheet.create({
+  notice: { gap: 4, padding: Spacing.md, borderRadius: Radius.md, backgroundColor: Colors.goldLight },
+  noticeTitle: { fontSize: 14, fontWeight: '700', color: '#7A5B1E' },
   section: { gap: Spacing.md },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: Spacing.sm },
   tile: {

@@ -240,3 +240,29 @@ test('premium recipes can be picked by hand', () => {
   const options = candidatesFor('dinner', plan, base);
   assert.ok(options.some((r) => r.premium), 'swap list offers premium recipes');
 });
+
+test('every recipe is a real portion for one adult', () => {
+  // light dishes served with bread on the side, and plain vegetable dishes
+  const light = new Set(['chicken_salad', 'eggs_panagyurski', 'carrot_sticks']);
+  const ranges = { breakfast: [250, 650], main: [400, 950], snack: [80, 350] } as const;
+  for (const r of RECIPES) {
+    if (light.has(r.id)) continue;
+    const kcal = r.ingredients.filter((i) => !i.optional).reduce((s, i) => s + ITEM_BY_ID[i.item].kcal * i.qty, 0);
+    const kind = r.slots.includes('lunch') || r.slots.includes('dinner') ? 'main' : r.slots[0] === 'snack' ? 'snack' : 'breakfast';
+    const [lo, hi] = ranges[kind];
+    assert.ok(kcal >= lo && kcal <= hi, `${r.id}: ${Math.round(kcal)} kcal for a ${kind}`);
+  }
+});
+
+test('"Tastier" picks richer everyday meals and plans premium ones from the savings', () => {
+  const plain = planWeek({ ...base, budget: { period: 'week', amount: 70 }, priorities: ['balanced'] }, sofia, base.chains);
+  const tasty = planWeek({ ...base, budget: { period: 'week', amount: 70 }, priorities: ['tasty', 'balanced'], treats: 2 }, sofia, base.chains);
+  const richness = (p: typeof plain) => {
+    const cooked = p.meals.filter((m) => m.recipe && !m.leftover && !m.recipe.premium && (m.slot === 'lunch' || m.slot === 'dinner'));
+    return cooked.reduce((s, m) => s + p.facts[m.recipe!.id].fit.tasty, 0) / cooked.length;
+  };
+  assert.ok(richness(tasty) > richness(plain), `${richness(tasty)} vs ${richness(plain)}`);
+  assert.ok(tasty.treats.placed >= 1);
+  assert.equal(tasty.overBudget, false);
+  assert.ok(tasty.recommendation!.best.productTotal <= 70);
+});

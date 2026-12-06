@@ -47,7 +47,8 @@ export const COOK: Appliance[] = ['stove_electric', 'stove_gas', 'oven', 'airfry
 export const BOIL: Appliance[] = ['stove_electric', 'stove_gas', 'multicooker'];
 export const ROAST: Appliance[] = ['oven', 'airfryer', 'multicooker'];
 
-const f = (quick: number, healthy: number, protein: number, balanced: number) => ({ quick, healthy, protein, balanced });
+// `tasty` is filled in below from TASTY
+const f = (quick: number, healthy: number, protein: number, balanced: number) => ({ quick, healthy, protein, balanced, tasty: 1 });
 
 export const CATALOG: CatalogItem[] = [
   // protein
@@ -105,6 +106,18 @@ export const CATALOG: CatalogItem[] = [
   { id: 'olive_oil', en: 'Olive oil', bg: 'Зехтин', cats: [43], unit: 'l', perPersonWeek: 0.1, group: 'pantry', tags: [], allergens: [], fit: f(1, 3, 0, 2), kcal: 8100, protein: 0 },
 ];
 
+/**
+ * 0–3: how much an ingredient lifts a dish (better cuts, fish, real cheese and butter, olive oil,
+ * herbs and aromatics). Everything else counts 1; plain staples count 0.
+ */
+const TASTY: Record<string, number> = {
+  beef: 3, pork_fillet: 3, trout: 3,
+  whole_chicken: 2, pork: 2, chicken_legs: 2, kashkaval: 2, white_cheese: 2, butter: 2, olive_oil: 2,
+  mushrooms: 2, garlic: 2, lyutenitsa: 2, filo: 2, lemons: 2,
+  rice: 0, pasta: 0, bread: 0, oil: 0, flour: 0, canned_beans: 0, potatoes: 0, milk: 0,
+};
+for (const item of CATALOG) item.fit.tasty = TASTY[item.id] ?? 1;
+
 export const ITEM_BY_ID = Object.fromEntries(CATALOG.map((i) => [i.id, i]));
 
 /** `short` fits under an icon on a small tile. */
@@ -146,4 +159,5 @@ export const PRIORITIES: { id: Priority; label: string; hint: string }[] = [
   { id: 'healthy', get label() { return t('Healthy'); }, get hint() { return t('Fresh, minimally processed'); } },
   { id: 'protein', get label() { return t('High protein'); }, get hint() { return t('Protein-rich basics'); } },
   { id: 'balanced', get label() { return t('Balanced'); }, get hint() { return t('Variety across food groups'); } },
+  { id: 'tasty', get label() { return t('Tastier'); }, get hint() { return t('Richer dishes and better products, paid from part of what you save'); } },
 ];

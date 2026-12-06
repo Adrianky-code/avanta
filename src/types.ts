@@ -13,7 +13,7 @@ export type Appliance =
   | 'fridge'
   | 'freezer';
 
-export type Priority = 'quick' | 'healthy' | 'protein' | 'balanced';
+export type Priority = 'quick' | 'healthy' | 'protein' | 'balanced' | 'tasty';
 export type Diet = 'omnivore' | 'pescatarian' | 'vegetarian' | 'vegan';
 /** Strict exclusions: an item carrying one of these is never suggested. */
 export type Allergen = 'gluten' | 'lactose' | 'egg' | 'fish';

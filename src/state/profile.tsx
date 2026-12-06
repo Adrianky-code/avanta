@@ -52,7 +52,7 @@ export function migrateProfile(saved: Partial<Profile>): Profile {
 }
 
 const DIETS: Diet[] = ['omnivore', 'pescatarian', 'vegetarian', 'vegan'];
-const PRIORITY_IDS: Priority[] = ['quick', 'healthy', 'protein', 'balanced'];
+const PRIORITY_IDS: Priority[] = ['quick', 'healthy', 'protein', 'balanced', 'tasty'];
 const TRAVEL: Travel[] = ['walk', 'transit', 'car'];
 const SLOTS: MealSlot[] = ['breakfast', 'lunch', 'snack', 'dinner'];
 const RADII: Profile['radiusKm'][] = [2, 5, 10, 20];

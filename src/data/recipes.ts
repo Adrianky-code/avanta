@@ -46,12 +46,12 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'yogurt_banana', en: 'Yogurt with banana', bg: 'Кисело мляко с банан', slots: ['breakfast'], minutes: 3,
-    ingredients: [{ item: 'yogurt', qty: 0.25 }, { item: 'bananas', qty: 0.12 }],
+    ingredients: [{ item: 'yogurt', qty: 0.3 }, { item: 'bananas', qty: 0.15 }],
     steps: ['Slice the banana into a bowl.', 'Add the yogurt. A little honey or cinnamon is nice if you have it.'],
   },
   {
     id: 'izvara_apple', en: 'Cottage cheese with apple', bg: 'Извара с ябълка', slots: ['breakfast'], minutes: 5,
-    ingredients: [{ item: 'cottage_cheese', qty: 0.15 }, { item: 'apples', qty: 0.15 }],
+    ingredients: [{ item: 'cottage_cheese', qty: 0.2 }, { item: 'apples', qty: 0.15 }],
     steps: ['Grate or dice the apple.', 'Mix it into the cottage cheese. Add cinnamon if you like.'],
   },
   {
@@ -61,7 +61,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'veg_omelette', en: 'Vegetable omelette', bg: 'Омлет със зеленчуци', slots: ['breakfast'], minutes: 15, needs: [...STOVE, 'multicooker'],
-    ingredients: [{ item: 'eggs', qty: 2 }, { item: 'tomatoes', qty: 0.08 }, { item: 'mushrooms', qty: 0.05, optional: true }, { item: 'white_cheese', qty: 0.03, optional: true }, { item: 'oil', qty: 0.01 }],
+    ingredients: [{ item: 'eggs', qty: 3 }, { item: 'tomatoes', qty: 0.08 }, { item: 'mushrooms', qty: 0.05, optional: true }, { item: 'white_cheese', qty: 0.03, optional: true }, { item: 'oil', qty: 0.01 }],
     steps: ['Dice the tomato and slice the mushrooms.', 'Soften the vegetables in the oil for 3–4 minutes.', 'Pour in the beaten eggs, crumble the cheese on top.', 'Cook on low heat with a lid until set.'],
   },
   {
@@ -82,13 +82,13 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'tomato_bread', en: 'Bread with tomato and olive oil', bg: 'Хляб с домат и зехтин', slots: ['breakfast'], minutes: 5,
-    ingredients: [{ item: 'bread', qty: 0.08 }, { item: 'tomatoes', qty: 0.12 }, { item: 'olive_oil', qty: 0.01, optional: true }, { item: 'cucumbers', qty: 0.08, optional: true }],
+    ingredients: [{ item: 'bread', qty: 0.12 }, { item: 'tomatoes', qty: 0.12 }, { item: 'olive_oil', qty: 0.01, optional: true }, { item: 'cucumbers', qty: 0.08, optional: true }],
     steps: ['Toast the bread if you can.', 'Rub or top it with ripe tomato, drizzle with olive oil and add salt.'],
   },
   {
-    id: 'fruit_bowl', en: 'Fruit bowl', bg: 'Плодова купа', slots: ['breakfast', 'snack'], minutes: 5,
-    ingredients: [{ item: 'apples', qty: 0.12 }, { item: 'bananas', qty: 0.1 }, { item: 'oranges', qty: 0.12, optional: true }],
-    steps: ['Chop the fruit into a bowl.', 'Squeeze a little orange or lemon juice over it so the apple stays fresh.'],
+    id: 'fruit_bowl', en: 'Fruit bowl with yogurt', bg: 'Плодова купа с кисело мляко', slots: ['breakfast', 'snack'], minutes: 5,
+    ingredients: [{ item: 'apples', qty: 0.15 }, { item: 'bananas', qty: 0.15 }, { item: 'yogurt', qty: 0.15 }, { item: 'oranges', qty: 0.12, optional: true }],
+    steps: ['Chop the fruit into a bowl.', 'Squeeze a little orange or lemon juice over it so the apple stays fresh.', 'Spoon the yogurt on top.'],
   },
   {
     id: 'milk_bread', en: 'Milk with buttered bread', bg: 'Мляко с филийка с масло', slots: ['breakfast'], minutes: 3,
@@ -122,7 +122,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'eggs_panagyurski', en: 'Panagyurishte-style eggs', bg: 'Яйца по панагюрски', slots: ['breakfast', 'lunch'], minutes: 15, needs: BOIL,
-    ingredients: [{ item: 'eggs', qty: 2 }, { item: 'yogurt', qty: 0.15 }, { item: 'garlic', qty: 0.004 }, { item: 'butter', qty: 0.01, optional: true }, { item: 'bread', qty: 0.06, optional: true }],
+    ingredients: [{ item: 'eggs', qty: 3 }, { item: 'yogurt', qty: 0.2 }, { item: 'garlic', qty: 0.004 }, { item: 'butter', qty: 0.01, optional: true }, { item: 'bread', qty: 0.06, optional: true }],
     steps: ['Mix the yogurt with crushed garlic and salt and spread it in a plate.', 'Poach the eggs in barely simmering water with a splash of vinegar, 3–4 minutes.', 'Lay the eggs on the yogurt.', 'Melt the butter with paprika, pour over and serve with bread.'],
   },
   {
@@ -136,6 +136,16 @@ export const RECIPES: Recipe[] = [
     steps: ['Grate the apples and mix with cinnamon (and a little sugar if you like).', 'Spread filling on each sheet of filo, roll it up and coil the rolls in an oiled dish.', 'Brush with oil or melted butter and bake at 180°C for 30 minutes.'],
   },
 
+  {
+    id: 'omelette_kashkaval', en: 'Omelette with kashkaval', bg: 'Омлет с кашкавал', slots: ['breakfast'], minutes: 10, needs: [...STOVE, 'multicooker'],
+    ingredients: [{ item: 'eggs', qty: 3 }, { item: 'kashkaval', qty: 0.04 }, { item: 'butter', qty: 0.01 }, { item: 'tomatoes', qty: 0.08, optional: true }],
+    steps: ['Whisk the eggs with a pinch of salt.', 'Melt the butter in a pan over medium heat and pour in the eggs.', 'When the bottom has set, grate the kashkaval over one half and fold the omelette.', 'Cook one more minute and serve with sliced tomato.'],
+  },
+  {
+    id: 'banana_pancakes', en: 'Banana pancakes', bg: 'Бананови палачинки', slots: ['breakfast'], minutes: 15, needs: STOVE,
+    ingredients: [{ item: 'bananas', qty: 0.15 }, { item: 'eggs', qty: 2 }, { item: 'flour', qty: 0.03 }, { item: 'oil', qty: 0.005 }, { item: 'yogurt', qty: 0.08, optional: true }],
+    steps: ['Mash the banana with a fork and whisk in the eggs and flour.', 'Heat a drop of oil in a pan over medium heat.', 'Spoon in small pancakes and cook about 2 minutes per side.', 'Serve with a spoon of yogurt.'],
+  },
   // ---------- lunch & dinner ----------
   {
     id: 'chicken_rice', en: 'Chicken with rice and carrots', bg: 'Пиле с ориз и моркови', slots: MAIN, minutes: 35, needs: BOIL, batch: true,
@@ -149,7 +159,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'chicken_salad', en: 'Warm chicken salad', bg: 'Салата с пилешко', slots: MAIN, minutes: 20, needs: COOK,
-    ingredients: [{ item: 'chicken_breast', qty: 0.15 }, { item: 'tomatoes', qty: 0.15 }, { item: 'cucumbers', qty: 0.15 }, { item: 'olive_oil', qty: 0.01, optional: true }, { item: 'lemons', qty: 0.02, optional: true }, { item: 'bread', qty: 0.05, optional: true }],
+    ingredients: [{ item: 'chicken_breast', qty: 0.2 }, { item: 'tomatoes', qty: 0.15 }, { item: 'cucumbers', qty: 0.15 }, { item: 'olive_oil', qty: 0.015 }, { item: 'lemons', qty: 0.02, optional: true }, { item: 'bread', qty: 0.05, optional: true }],
     steps: ['Season the chicken and cook in a pan, grill or air fryer for 6–7 minutes per side.', 'Chop the tomatoes and cucumbers.', 'Slice the chicken over the salad, dress with olive oil, lemon and salt.'],
   },
   {
@@ -189,7 +199,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'bean_soup', en: 'Bean soup (bob chorba)', bg: 'Боб чорба', slots: MAIN, minutes: 120, needs: BOIL, batch: true,
-    ingredients: [{ item: 'beans', qty: 0.08 }, { item: 'onions', qty: 0.05 }, { item: 'carrots', qty: 0.05 }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.01 }, { item: 'bread', qty: 0.05, optional: true }],
+    ingredients: [{ item: 'beans', qty: 0.1 }, { item: 'onions', qty: 0.05 }, { item: 'carrots', qty: 0.05 }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.01 }, { item: 'bread', qty: 0.05, optional: true }],
     steps: ['Soak the beans overnight, then drain.', 'Cover with fresh water and simmer for about 60 minutes until almost soft.', 'Add chopped onion, carrot, tomatoes and oil. Cook 30 minutes more.', 'Season with salt, dry mint (джоджен) and paprika.'],
   },
   {
@@ -199,7 +209,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'bean_salad', en: 'Quick bean salad', bg: 'Бърза салата с боб', slots: MAIN, minutes: 10,
-    ingredients: [{ item: 'canned_beans', qty: 0.2 }, { item: 'tomatoes', qty: 0.1 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'olive_oil', qty: 0.01, optional: true }, { item: 'bread', qty: 0.05, optional: true }],
+    ingredients: [{ item: 'canned_beans', qty: 0.3 }, { item: 'tomatoes', qty: 0.1 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'olive_oil', qty: 0.015 }, { item: 'bread', qty: 0.05, optional: true }],
     steps: ['Drain and rinse the beans.', 'Mix with chopped tomato and thinly sliced onion.', 'Dress with olive oil, vinegar or lemon, and salt.'],
   },
   {
@@ -209,7 +219,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'mushroom_rice', en: 'Mushroom rice', bg: 'Ориз с гъби', slots: MAIN, minutes: 35, needs: BOIL, batch: true,
-    ingredients: [{ item: 'rice', qty: 0.08 }, { item: 'mushrooms', qty: 0.12 }, { item: 'onions', qty: 0.04 }, { item: 'carrots', qty: 0.04, optional: true }, { item: 'oil', qty: 0.015 }],
+    ingredients: [{ item: 'rice', qty: 0.09 }, { item: 'mushrooms', qty: 0.12 }, { item: 'onions', qty: 0.04 }, { item: 'carrots', qty: 0.04, optional: true }, { item: 'oil', qty: 0.015 }],
     steps: ['Fry the onion, carrot and sliced mushrooms in the oil for 5 minutes.', 'Add the rice and stir for a minute.', 'Add twice its volume of hot water and salt. Cover and simmer 18 minutes.'],
   },
   {
@@ -229,7 +239,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'mish_mash', en: 'Mish-mash', bg: 'Миш-маш', slots: MAIN, minutes: 20, needs: [...STOVE, 'multicooker'],
-    ingredients: [{ item: 'eggs', qty: 2 }, { item: 'tomatoes', qty: 0.15 }, { item: 'white_cheese', qty: 0.05 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'oil', qty: 0.01 }, { item: 'bread', qty: 0.05, optional: true }],
+    ingredients: [{ item: 'eggs', qty: 3 }, { item: 'tomatoes', qty: 0.15 }, { item: 'white_cheese', qty: 0.05 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'oil', qty: 0.01 }, { item: 'bread', qty: 0.05, optional: true }],
     steps: ['Soften the chopped onion and tomatoes in the oil.', 'Add the crumbled sirene and let it melt.', 'Stir in the beaten eggs and cook until just set. Serve with bread.'],
   },
   {
@@ -249,12 +259,12 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'cabbage_rice', en: 'Cabbage with rice', bg: 'Зеле с ориз', slots: MAIN, minutes: 50, needs: [...BOIL, 'oven'], batch: true,
-    ingredients: [{ item: 'cabbage', qty: 0.3 }, { item: 'rice', qty: 0.05 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.015 }],
+    ingredients: [{ item: 'cabbage', qty: 0.3 }, { item: 'rice', qty: 0.07 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.015 }],
     steps: ['Soften the onion and shredded cabbage in the oil for 10 minutes.', 'Add the rice, tomatoes, paprika, salt and a cup of water.', 'Cook covered for 25 minutes (or bake at 180°C) until the rice is soft.'],
   },
   {
     id: 'tarator', en: 'Tarator with bread', bg: 'Таратор с хляб', slots: ['lunch'], minutes: 10,
-    ingredients: [{ item: 'yogurt', qty: 0.2 }, { item: 'cucumbers', qty: 0.15 }, { item: 'oil', qty: 0.005, optional: true }, { item: 'bread', qty: 0.06, optional: true }],
+    ingredients: [{ item: 'yogurt', qty: 0.25 }, { item: 'cucumbers', qty: 0.2 }, { item: 'oil', qty: 0.01 }, { item: 'bread', qty: 0.1 }],
     steps: ['Finely dice or grate the cucumber.', 'Whisk the yogurt with cold water until runny, add the cucumber, salt, dill and a drop of oil.', 'Chill and serve with bread.'],
   },
   {
@@ -269,7 +279,7 @@ export const RECIPES: Recipe[] = [
   },
   {
     id: 'chicken_soup', en: 'Chicken soup', bg: 'Пилешка супа', slots: MAIN, minutes: 50, needs: BOIL, batch: true,
-    ingredients: [{ item: 'chicken_legs', qty: 0.15 }, { item: 'carrots', qty: 0.05 }, { item: 'potatoes', qty: 0.1 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'pasta', qty: 0.02, optional: true }, { item: 'eggs', qty: 0.5, optional: true }, { item: 'yogurt', qty: 0.05, optional: true }, { item: 'lemons', qty: 0.01, optional: true }],
+    ingredients: [{ item: 'chicken_legs', qty: 0.2 }, { item: 'carrots', qty: 0.05 }, { item: 'potatoes', qty: 0.15 }, { item: 'onions', qty: 0.03, optional: true }, { item: 'pasta', qty: 0.02, optional: true }, { item: 'eggs', qty: 0.5, optional: true }, { item: 'yogurt', qty: 0.05, optional: true }, { item: 'lemons', qty: 0.01, optional: true }],
     steps: ['Simmer the chicken in salted water for 30 minutes, then take it out and pull the meat off the bones.', 'Add the diced carrot, potato and onion (and a handful of small pasta) and cook 15 minutes.', 'Return the meat. Whisk the egg with the yogurt, temper it with a ladle of broth and stir it in off the heat.', 'Add a squeeze of lemon and parsley.'],
   },
   {
@@ -343,6 +353,66 @@ export const RECIPES: Recipe[] = [
     steps: ['Brown the beef chunks in the oil, add the onion and a cup of water and simmer 60 minutes.', 'Add the sliced mushrooms and cook 20 minutes more, seasoning with pepper and thyme.', 'Cook the rice and serve the beef over it.'],
   },
 
+  {
+    id: 'potato_pancakes', en: 'Potato patties with yogurt', bg: 'Картофени кюфтета с кисело мляко', slots: MAIN, minutes: 35, needs: STOVE,
+    ingredients: [{ item: 'potatoes', qty: 0.3 }, { item: 'eggs', qty: 1 }, { item: 'flour', qty: 0.03 }, { item: 'white_cheese', qty: 0.04 }, { item: 'oil', qty: 0.02 }, { item: 'yogurt', qty: 0.1, optional: true }],
+    steps: ['Boil the potatoes until soft, drain and mash them.', 'Mix in the egg, flour, crumbled sirene, salt and pepper; shape into flat patties.', 'Fry in the oil about 3 minutes per side until golden.', 'Serve with yogurt.'],
+  },
+  {
+    id: 'chicken_yogurt', en: 'Chicken baked in yogurt and garlic', bg: 'Пиле с кисело мляко и чесън на фурна', slots: MAIN, minutes: 55, needs: ROAST,
+    ingredients: [{ item: 'chicken_legs', qty: 0.3 }, { item: 'yogurt', qty: 0.1 }, { item: 'garlic', qty: 0.005 }, { item: 'potatoes', qty: 0.25 }, { item: 'oil', qty: 0.01 }],
+    steps: ['Mix the yogurt with crushed garlic, paprika, salt and pepper.', 'Coat the chicken in it and leave for 10 minutes while you cut the potatoes into wedges.', 'Put everything in a dish, drizzle with oil and bake at 200 °C for 40–45 minutes until golden.'],
+  },
+  {
+    id: 'beans_oven', en: 'Oven-baked beans', bg: 'Боб на фурна', slots: MAIN, minutes: 100, needs: ['oven'], batch: true,
+    ingredients: [{ item: 'beans', qty: 0.1 }, { item: 'onions', qty: 0.06 }, { item: 'carrots', qty: 0.05 }, { item: 'canned_tomatoes', qty: 0.08 }, { item: 'lyutenitsa', qty: 0.03, optional: true }, { item: 'oil', qty: 0.02 }],
+    steps: ['Soak the beans overnight, then boil them in fresh water for about 50 minutes until soft.', 'Fry the chopped onion and carrot in the oil, add paprika, the tomatoes and lyutenitsa.', 'Mix with the beans and a little of their water in an oven dish.', 'Bake at 200 °C for 30 minutes until the top caramelises.'],
+  },
+  {
+    id: 'meatballs_tomato', en: 'Meatballs in tomato sauce with rice', bg: 'Кюфтета в доматен сос с ориз', slots: MAIN, minutes: 45, needs: BOIL, batch: true,
+    ingredients: [{ item: 'mince', qty: 0.15 }, { item: 'canned_tomatoes', qty: 0.12 }, { item: 'rice', qty: 0.07 }, { item: 'onions', qty: 0.03 }, { item: 'oil', qty: 0.01 }, { item: 'eggs', qty: 0.5, optional: true }],
+    steps: ['Mix the mince with grated onion, the egg, salt, pepper and cumin; shape small meatballs.', 'Brown them in the oil, then add the tomatoes and a glass of water and simmer 20 minutes.', 'Boil the rice meanwhile and serve the meatballs and sauce over it.'],
+  },
+  {
+    id: 'chicken_cabbage', en: 'Chicken with cabbage', bg: 'Пиле със зеле', slots: MAIN, minutes: 70, needs: [...BOIL, 'oven'], batch: true,
+    ingredients: [{ item: 'chicken_legs', qty: 0.25 }, { item: 'cabbage', qty: 0.3 }, { item: 'onions', qty: 0.04 }, { item: 'canned_tomatoes', qty: 0.05, optional: true }, { item: 'oil', qty: 0.015 }],
+    steps: ['Brown the chicken pieces in the oil and take them out.', 'Soften the chopped onion and shredded cabbage in the same pot with paprika and salt.', 'Put the chicken back on top, add the tomatoes and a little water and cook covered 45 minutes (or bake at 190 °C).'],
+  },
+  {
+    id: 'pork_skewers', en: 'Pork skewers with potatoes', bg: 'Свински шишчета с картофи', slots: MAIN, minutes: 50, needs: ['oven', 'airfryer', 'grill'],
+    ingredients: [{ item: 'pork', qty: 0.18 }, { item: 'onions', qty: 0.05 }, { item: 'potatoes', qty: 0.25 }, { item: 'oil', qty: 0.015 }, { item: 'tomatoes', qty: 0.1, optional: true }],
+    steps: ['Cut the pork into cubes and the onion into pieces; season with salt, pepper and savory.', 'Thread onto skewers, alternating meat and onion.', 'Cook in the oven, air fryer or grill with the potato wedges, turning once, 30–35 minutes.', 'Serve with a tomato salad.'],
+  },
+  {
+    id: 'fish_rice', en: 'Fish with rice and vegetables', bg: 'Риба с ориз и зеленчуци', slots: MAIN, minutes: 40, needs: COOK,
+    ingredients: [{ item: 'mackerel', qty: 0.2 }, { item: 'rice', qty: 0.07 }, { item: 'onions', qty: 0.04 }, { item: 'carrots', qty: 0.05 }, { item: 'oil', qty: 0.015 }, { item: 'lemons', qty: 0.02, optional: true }],
+    steps: ['Thaw the fish, season it with salt and lemon.', 'Soften the onion and carrot in the oil, stir in the rice and add twice its volume of water.', 'Lay the fish on top, cover and cook on low heat 20 minutes until the rice is done.'],
+  },
+  {
+    id: 'makaroni_furna', en: 'Baked macaroni with sirene', bg: 'Макарони на фурна със сирене', slots: MAIN, minutes: 45, needs: ['oven'], batch: true,
+    ingredients: [{ item: 'pasta', qty: 0.1 }, { item: 'white_cheese', qty: 0.06 }, { item: 'eggs', qty: 1 }, { item: 'milk', qty: 0.1 }, { item: 'butter', qty: 0.01 }],
+    steps: ['Boil the macaroni 2 minutes less than the packet says and drain.', 'Mix with the crumbled sirene and butter and spread in an oven dish.', 'Whisk the eggs with the milk and pour over.', 'Bake at 200 °C for 25 minutes until golden on top.'],
+  },
+  {
+    id: 'beef_goulash', en: 'Beef goulash', bg: 'Телешки гулаш', slots: MAIN, minutes: 110, needs: BOIL, premium: true, batch: true,
+    ingredients: [{ item: 'beef', qty: 0.2 }, { item: 'onions', qty: 0.08 }, { item: 'potatoes', qty: 0.2 }, { item: 'canned_tomatoes', qty: 0.08 }, { item: 'garlic', qty: 0.004 }, { item: 'oil', qty: 0.015 }],
+    steps: ['Cut the beef into cubes and brown it in the oil in batches.', 'Add plenty of sliced onion and cook until golden, then the garlic and a generous spoon of paprika.', 'Add the tomatoes and water to cover and simmer gently for 70 minutes.', 'Add the potato cubes and cook 25 minutes more, until the sauce is thick.'],
+  },
+  {
+    id: 'pork_fillet_kashkaval', en: 'Pork tenderloin with mushrooms and kashkaval', bg: 'Свинско филе с гъби и кашкавал', slots: MAIN, minutes: 45, needs: ['oven', 'airfryer'], premium: true,
+    ingredients: [{ item: 'pork_fillet', qty: 0.18 }, { item: 'mushrooms', qty: 0.08 }, { item: 'kashkaval', qty: 0.04 }, { item: 'potatoes', qty: 0.25 }, { item: 'butter', qty: 0.01 }, { item: 'oil', qty: 0.01 }],
+    steps: ['Cut the tenderloin into thick medallions, season and sear 2 minutes per side.', 'Soften the sliced mushrooms in the butter.', 'Put the medallions in a dish, top with the mushrooms and grated kashkaval, with potato wedges around them.', 'Bake at 200 °C for 25 minutes.'],
+  },
+  {
+    id: 'chicken_rolls', en: 'Chicken rolls with kashkaval', bg: 'Пилешки рулца с кашкавал', slots: MAIN, minutes: 40, needs: ['oven', 'airfryer'], premium: true,
+    ingredients: [{ item: 'chicken_breast', qty: 0.2 }, { item: 'kashkaval', qty: 0.04 }, { item: 'mushrooms', qty: 0.05, optional: true }, { item: 'rice', qty: 0.07 }, { item: 'butter', qty: 0.01 }, { item: 'oil', qty: 0.01 }],
+    steps: ['Cut the breast into thin slices and flatten them; season with salt, pepper and paprika.', 'Put a strip of kashkaval (and chopped mushrooms) on each and roll up; fix with a toothpick.', 'Brush with oil and bake at 200 °C for 25 minutes.', 'Serve with rice tossed in the butter.'],
+  },
+  {
+    id: 'trout_butter', en: 'Pan-fried fish in butter and lemon', bg: 'Риба в масло с лимон', slots: MAIN, minutes: 25, needs: STOVE, premium: true,
+    ingredients: [{ item: 'trout', qty: 0.3 }, { item: 'butter', qty: 0.02 }, { item: 'lemons', qty: 0.04 }, { item: 'garlic', qty: 0.004 }, { item: 'potatoes', qty: 0.25 }],
+    steps: ['Boil the potatoes in salted water.', 'Pat the fish dry, season and fry in half the butter, skin side first, 4 minutes per side.', 'Add the rest of the butter, crushed garlic and lemon juice and spoon it over the fish for a minute.', 'Serve with the potatoes and the butter sauce.'],
+  },
   // ---------- snacks ----------
   { id: 'apple', en: 'Apple', bg: 'Ябълка', slots: ['snack'], minutes: 1, ingredients: [{ item: 'apples', qty: 0.18 }], steps: ['Wash and eat.'] },
   { id: 'banana', en: 'Banana', bg: 'Банан', slots: ['snack'], minutes: 1, ingredients: [{ item: 'bananas', qty: 0.15 }], steps: ['Peel and eat.'] },
@@ -368,6 +438,11 @@ export const RECIPES: Recipe[] = [
     id: 'yogurt_apple', en: 'Yogurt with apple', bg: 'Кисело мляко с ябълка', slots: ['snack'], minutes: 3,
     ingredients: [{ item: 'yogurt', qty: 0.15 }, { item: 'apples', qty: 0.1 }],
     steps: ['Dice the apple into the yogurt. Cinnamon is nice.'],
+  },
+  {
+    id: 'sirene_tomato', en: 'Sirene with tomato', bg: 'Сирене с домат', slots: ['snack'], minutes: 3,
+    ingredients: [{ item: 'white_cheese', qty: 0.04 }, { item: 'tomatoes', qty: 0.12 }],
+    steps: ['Slice the tomato, crumble the sirene over it and add a drop of oil if you like.'],
   },
 ];
 

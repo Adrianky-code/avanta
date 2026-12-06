@@ -91,7 +91,7 @@ A separate code review of this pass found 6 issues:
 
 ## Tests that were run
 
-- `npm test`: 88 tests pass. They cover the engine on real Sofia prices, search, the budget maths, ended promos, amount parsing, damaged profile and purchase data, feed checks, i18n completeness, and the feed scripts.
+- `npm test`: 90 tests pass. They cover the engine on real Sofia prices, search, the budget maths, ended promos, amount parsing, damaged profile and purchase data, feed checks, i18n completeness, and the feed scripts.
 - `npx tsc --noEmit` and `npx expo lint`: clean.
 - Planner fuzz: 1380 random profiles across all towns (diets, allergies, budgets, household sizes, premium meals) → 0 problems, at most 7 ms per plan.
 - `scripts/e2e-journey.cjs` in Chromium, 35/35 checks:

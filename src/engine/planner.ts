@@ -109,8 +109,21 @@ function recipeFacts(r: Recipe, allowed: Ctx['allowed']): RecipeFacts {
       balanced: isMain
         ? ['protein', 'carbs', 'veg'].filter((g) => groups.has(g as never)).length
         : Math.min(3, groups.size + (groups.has('fruit') || groups.has('veg') ? 1 : 0)),
+      tasty: tastiness(r, ingredients),
     },
   };
+}
+
+/**
+ * 0–3. Premium dishes are 3. Others score on their two best ingredients, plus a little for slow
+ * cooking and for dishes with more going on; an everyday dish tops out at 2.
+ */
+function tastiness(r: Recipe, ingredients: { item: CatalogItem; optional?: boolean }[]) {
+  if (r.premium) return 3;
+  const best = ingredients.filter((i) => !i.optional).map((i) => i.item.fit.tasty).sort((a, b) => b - a);
+  const base = ((best[0] ?? 0) + (best[1] ?? 0)) / 2;
+  const extra = (r.minutes >= 40 ? 0.5 : 0) + (ingredients.length >= 5 ? 0.5 : 0);
+  return Math.min(2, Math.round(base + extra));
 }
 
 type State = {
