@@ -107,7 +107,7 @@ export function Deals() {
     <Screen>
       <View style={{ gap: 4 }}>
         <Title>{t('Prices')}</Title>
-        {city ? <Body muted>{freshnessLabel(city.date).text} · {profile.city?.name}</Body> : null}
+        {city ? <Body muted>{freshnessLabel(city, profile.chains).text} · {profile.city?.name}</Body> : null}
       </View>
       <ChipRow>
         <Chip label={t('Compare')} selected={mode === 'compare'} onPress={() => setMode('compare')} />

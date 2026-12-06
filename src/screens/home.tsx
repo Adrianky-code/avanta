@@ -22,7 +22,7 @@ export function Home() {
   const { city, citySource, loading, error, plan, recommendation: rec, stores, checked, startNewWeek, drops } = useData();
 
   const { purchases } = usePurchases();
-  const fresh = city ? freshnessLabel(city.date) : null;
+  const fresh = city ? freshnessLabel(city, profile.chains) : null;
   const total = rec?.best.productTotal ?? 0;
   const budget = plan?.budget ?? 0;
   const spent = summarizeWeek(purchases, profile.planStart, weekOf(new Date(), profile.planStart), budget).spent;

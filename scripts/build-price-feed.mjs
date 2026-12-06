@@ -151,24 +151,61 @@ function cityFromStore(chain, store) {
 }
 
 // ---------- main ----------
-async function latestDate() {
+/** Report dates listed on the open-data page, newest first. */
+async function listedDates() {
   const html = await (await fetch(`${SITE}/opendata`)).text();
-  const dates = [...html.matchAll(/opendata_files\/(\d{4}-\d{2}-\d{2})\.zip/g)].map((m) => m[1]).sort();
+  const dates = [...new Set([...html.matchAll(/opendata_files\/(\d{4}-\d{2}-\d{2})\.zip/g)].map((m) => m[1]))].sort().reverse();
   if (!dates.length) throw new Error('No open-data files listed on kolkostruva.bg/opendata');
-  return dates.at(-1);
+  return dates;
 }
 
-async function loadZip() {
-  if (args.zip) {
-    const date = args.date ?? (String(args.zip).match(/\d{4}-\d{2}-\d{2}/) ?? [])[0];
-    if (!date) throw new Error('--zip needs --date YYYY-MM-DD (or a date in the filename)');
-    return { date, bytes: new Uint8Array(readFileSync(args.zip)) };
-  }
-  const date = args.date ?? (await latestDate());
+async function download(date) {
   console.log(`Downloading ${date}…`);
   const res = await fetch(`${SITE}/opendata_files/${date}.zip`);
   if (!res.ok) throw new Error(`Download failed: HTTP ${res.status}`);
-  return { date, bytes: new Uint8Array(await res.arrayBuffer()) };
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/** How many earlier reports to search for a chain missing from the newest one. */
+const CARRY_DAYS = 3;
+
+/**
+ * The newest report, plus earlier ones for chains it lacks (a chain sometimes skips a day).
+ * Returns { date, reports: [{ date, bytes }] }, newest first.
+ */
+async function loadReports() {
+  if (args.zip) {
+    const date = args.date ?? (String(args.zip).match(/\d{4}-\d{2}-\d{2}/) ?? [])[0];
+    if (!date) throw new Error('--zip needs --date YYYY-MM-DD (or a date in the filename)');
+    const reports = [{ date, bytes: new Uint8Array(readFileSync(args.zip)) }];
+    for (const extra of String(args.older ?? '').split(',').filter(Boolean)) {
+      const d = (extra.match(/\d{4}-\d{2}-\d{2}/) ?? [])[0];
+      if (d) reports.push({ date: d, bytes: new Uint8Array(readFileSync(extra)) });
+    }
+    return { date, reports };
+  }
+  const dates = args.date ? [args.date] : await listedDates();
+  const reports = [{ date: dates[0], bytes: await download(dates[0]) }];
+  let missing = Object.keys(CHAINS).filter((k) => !zipChains(reports[0].bytes).has(k));
+  for (const d of dates.slice(1, 1 + CARRY_DAYS)) {
+    if (!missing.length) break;
+    console.log(`Not in ${dates[0]}: ${missing.map((k) => CHAINS[k].name).join(', ')}. Looking in ${d}.`);
+    const bytes = await download(d);
+    const has = zipChains(bytes);
+    if (missing.some((k) => has.has(k))) reports.push({ date: d, bytes });
+    missing = missing.filter((k) => !has.has(k));
+  }
+  for (const k of missing) console.log(`${CHAINS[k].name}: not reported in the last ${CARRY_DAYS + 1} reports, left out`);
+  return { date: dates[0], reports };
+}
+
+const chainOfFile = (name) => Object.keys(CHAINS).find((k) => CHAINS[k].file.test(name.split('/').pop()));
+
+/** Chains with a CSV in a ZIP, read from its file list only. */
+function zipChains(bytes) {
+  const found = new Set();
+  unzipSync(bytes, { filter: (f) => { const c = chainOfFile(f.name); if (c) found.add(c); return false; } });
+  return found;
 }
 
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -253,21 +290,37 @@ export function productRows(cityPrices, promoEnd) {
 }
 
 async function main() {
-  const { date, bytes } = await loadZip();
+  const { date, reports } = await loadReports();
   const promos = args.promos && existsSync(args.promos) ? JSON.parse(readFileSync(args.promos, 'utf8')) : null;
-  const promoEnd = promos ? promoMatcher(promos, date) : () => null;
   const promoStats = { promo: 0, dated: 0, brochure: 0 };
-  const files = unzipSync(bytes, {
-    filter: (f) => Object.values(CHAINS).some((c) => c.file.test(f.name.split('/').pop())),
-  });
+  /** The report day of each chain: the newest, or an earlier one for a chain that skipped it. */
+  const chainDate = {};
+  const files = [];
+  for (const report of reports) {
+    const got = unzipSync(report.bytes, { filter: (f) => { const c = chainOfFile(f.name); return !!c && !(c in chainDate); } });
+    const fresh = new Set();
+    for (const [path, data] of Object.entries(got)) {
+      const c = chainOfFile(path);
+      if (c in chainDate) continue; // two files of one chain (Fantastico) both count for this report
+      fresh.add(c);
+      files.push([path, data]);
+    }
+    for (const c of fresh) chainDate[c] = report.date;
+  }
+  const matchers = {};
+  const promoEnd = (chain, offer) => {
+    if (!promos) return null;
+    matchers[chain] ??= promoMatcher(promos, chainDate[chain] ?? date);
+    return matchers[chain](chain, offer);
+  };
+  const olderChains = Object.fromEntries(Object.entries(chainDate).filter(([, d]) => d !== date));
 
   /** cities[ekatte] = { name, prices: { chain: { cat: Map<code, offer> } } } */
   const cities = new Map();
   const cityNameVotes = new Map();
 
-  for (const [path, data] of Object.entries(files)) {
-    const fname = path.split('/').pop();
-    const chain = Object.keys(CHAINS).find((k) => CHAINS[k].file.test(fname));
+  for (const [path, data] of files) {
+    const chain = chainOfFile(path);
     const rows = parseCsv(strFromU8(data).replace(/^﻿/, ''));
     let kept = 0;
     for (const r of rows.slice(1)) {
@@ -305,7 +358,7 @@ async function main() {
       });
       kept++;
     }
-    console.log(`${CHAINS[chain].name}: ${kept} rows kept from ${rows.length - 1}`);
+    console.log(`${CHAINS[chain].name}: ${kept} rows kept from ${rows.length - 1}${chainDate[chain] !== date ? ` (report of ${chainDate[chain]})` : ''}`);
   }
 
   rmSync(OUT, { recursive: true, force: true });
@@ -348,7 +401,9 @@ async function main() {
     }
     const votes = cityNameVotes.get(ekatte);
     const name = votes ? [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
-    const doc = { date, ekatte, prices };
+    const older = Object.fromEntries(Object.keys(prices).filter((c) => olderChains[c]).map((c) => [c, olderChains[c]]));
+    // chainDates: chains whose prices come from an earlier report than `date`
+    const doc = { date, ekatte, prices, ...(Object.keys(older).length && { chainDates: older }) };
     writeFileSync(join(OUT, 'cities', `${ekatte}.json`), JSON.stringify(doc));
     writeFileSync(join(OUT, 'products', `${ekatte}.json`), JSON.stringify({ date, ekatte, rows: productRows(city.prices, promoEnd) }));
     index.push({ ekatte, name, chains: Object.keys(prices) });
@@ -362,6 +417,7 @@ async function main() {
     source: 'КЗП — Колко струва (kolkostruva.bg/opendata)',
     generatedAt: new Date().toISOString(),
     chains: Object.fromEntries(Object.entries(CHAINS).map(([k, v]) => [k, v.name])),
+    ...(Object.keys(olderChains).length && { chainDates: olderChains }),
     cities: index,
   };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(indexDoc));

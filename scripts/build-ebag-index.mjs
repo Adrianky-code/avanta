@@ -31,7 +31,14 @@ async function main() {
   const out = process.argv[2] ?? 'ebag.json';
   const res = await fetch(SITEMAP, { headers: { 'User-Agent': UA } });
   if (!res.ok) throw new Error(`${SITEMAP}: HTTP ${res.status}`);
-  const rows = ebagRows(await res.text());
+  const xml = await res.text();
+  if (!xml.trim()) {
+    // Since 6 Dec 2026 eBag answers Avanta's crawler with an empty sitemap (other agents get the full
+    // one). We take that as a no and don't disguise the request: the last index is kept instead.
+    console.log('eBag served an empty sitemap to Avanta: keeping the last index');
+    return;
+  }
+  const rows = ebagRows(xml);
   if (rows.length < 1000) throw new Error(`only ${rows.length} products: sitemap changed?`);
   writeFileSync(out, JSON.stringify({ generatedAt: new Date().toISOString(), rows }));
   console.log(`Wrote ${rows.length} eBag products to ${out}`);

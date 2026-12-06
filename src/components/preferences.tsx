@@ -7,7 +7,7 @@ import { maxBudget, parseEuro } from '@/engine/budget';
 import { weeklyBudget } from '@/engine/list';
 import { cityHasPrices } from '@/services/feed';
 import { locate } from '@/services/location';
-import { matchCity, nearestCity } from '@/services/towns';
+import { nearestCity } from '@/services/towns';
 import { formatKm } from '@/services/stores';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
@@ -90,13 +90,12 @@ export function LocationEditor() {
     setBusy(true);
     setMessage(null);
     try {
-      const { coords, cityName } = await locate();
-      const named = index ? matchCity(cityName, index) : null;
-      // no place name from the phone, or a village near town: the nearest town with prices
-      const city = (named && cityHasPrices(named.ekatte) ? named : null) ?? (index ? nearestCity(coords, index, cityHasPrices) : null);
+      const { coords } = await locate();
+      // the nearest town with prices, worked out on the phone from the feed's town centres
+      const city = index ? nearestCity(coords, index, cityHasPrices) : null;
       update({ location: { ...coords, ekatte: city?.ekatte }, ...(city && { city }) });
       if (!city) {
-        setMessage(cityName ? t('No price data found for “{city}”. Pick the nearest city below.', { city: cityName }) : t('Pick your city below.'));
+        setMessage(t('No town with prices found near you. Pick the nearest city below.'));
         setPicking(true);
       }
     } catch (e) {

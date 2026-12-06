@@ -1,6 +1,6 @@
 # Политика за поверителност на Avanta / Avanta Privacy Policy
 
-Последна промяна / Last updated: 4 декември 2026 / 4 December 2026
+Последна промяна / Last updated: 6 декември 2026 / 6 December 2026
 
 [Български](#български) · [English](#english)
 
@@ -53,7 +53,7 @@
 
 ### Разрешения
 
-- **Местоположение (само докато ползвате приложението).** По избор. Без него можете да изберете града си ръчно.
+- **Местоположение (само докато ползвате приложението).** По избор. Без него можете да изберете града си ръчно. Градът се определя на телефона по списъка с градове в ценовия файл; приложението не изпраща местоположението ви на Apple, Google или друга услуга за адреси.
 
 ### Колко дълго пазим данни
 
@@ -122,7 +122,7 @@ We don't sell or hand over data to anyone, because we never receive it.
 
 ### Permissions
 
-- **Location (while using the app).** Optional. Without it you can pick your town by hand.
+- **Location (while using the app).** Optional. Without it you can pick your town by hand. Your town is worked out on the phone from the list of towns in the price file; the app doesn't send your location to Apple, Google or any other address service.
 
 ### How long data is kept
 

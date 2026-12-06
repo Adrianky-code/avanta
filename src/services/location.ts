@@ -4,23 +4,18 @@ import { msg } from '@/i18n';
 
 export type Located = {
   coords: { lat: number; lon: number };
-  cityName: string | null;
 };
 
-/** Ask for permission and get the user's position and city name. Throws if permission is denied. */
+/**
+ * Ask for permission and get the user's position. Throws if permission is denied.
+ * No reverse geocoding: that would send the exact position to Apple or Google. The town is found
+ * on the phone from the feed's town centres.
+ */
 export async function locate(): Promise<Located> {
   const { status } = await Location.requestForegroundPermissionsAsync();
   if (status !== 'granted') throw new Error(msg('Location permission was not granted'));
   const pos =
     (await Location.getLastKnownPositionAsync({ maxAge: 10 * 60_000 })) ??
     (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));
-  const coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-  let cityName: string | null = null;
-  try {
-    const [place] = await Location.reverseGeocodeAsync({ latitude: coords.lat, longitude: coords.lon });
-    cityName = place?.city ?? place?.subregion ?? place?.region ?? null;
-  } catch {
-    // geocoding is best effort; the user can pick the city by hand
-  }
-  return { coords, cityName };
+  return { coords: { lat: pos.coords.latitude, lon: pos.coords.longitude } };
 }

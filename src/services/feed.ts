@@ -3,7 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import bundled from '@/data/bundled-feed.json';
 import { DEFAULT_FEED_URL } from '@/constants/links';
 import { fetchJson } from '@/services/http';
-import type { CityPrices, EbagIndex, FeedIndex, OfferList, ProductList, StoreList } from '@/types';
+import { CHAINS } from '@/data/catalog';
+import type { ChainId, CityPrices, EbagIndex, FeedIndex, OfferList, ProductList, StoreList } from '@/types';
 import { formatDate, t } from '@/i18n';
 
 /**
@@ -136,10 +137,26 @@ export function ageInDays(date: string) {
   return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86_400_000));
 }
 
-export function freshnessLabel(date: string) {
+const shortDate = (date: string) => formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' });
+
+/** The date of the town's prices, and a note for any of `chains` whose prices are from an earlier report. */
+export function freshnessLabel(city: Pick<CityPrices, 'date' | 'chainDates'>, chains: readonly ChainId[] = []) {
+  const { date } = city;
   const age = ageInDays(date);
-  const when = formatDate(new Date(`${date}T12:00:00`), { day: 'numeric', month: 'short' });
-  if (age <= 1) return { text: t('Official prices reported {date}', { date: when }), stale: false };
-  if (age <= 3) return { text: t('Official prices from {date} ({n} days old)', { date: when, n: age }), stale: false };
-  return { text: t('Prices from {date}: {n} days old, may be outdated', { date: when, n: age }), stale: true };
+  const when = shortDate(date);
+  const base =
+    age <= 1 ? { text: t('Official prices reported {date}', { date: when }), stale: false }
+    : age <= 3 ? { text: t('Official prices from {date} ({n} days old)', { date: when, n: age }), stale: false }
+    : { text: t('Prices from {date}: {n} days old, may be outdated', { date: when, n: age }), stale: true };
+  const older = chains.flatMap((c) => {
+    const d = city.chainDates?.[c];
+    return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d < date ? [{ chain: c, date: d }] : [];
+  });
+  if (!older.length) return base;
+  const oldest = older.reduce((a, b) => (b.date < a.date ? b : a)).date;
+  const note = t('{chains} didn’t report a newer day: its prices are from {date}.', {
+    chains: older.map((o) => CHAINS[o.chain].name).join(', '),
+    date: shortDate(oldest),
+  });
+  return { text: `${base.text}. ${note}`, stale: base.stale || ageInDays(oldest) > 3 };
 }

@@ -1,6 +1,6 @@
 # Production readiness
 
-Status on 6 December 2026, after the final engineering pass. The design was not changed. The only visible additions are an error line under amount fields, a "Something went wrong" screen, and confirmation before deleting on the web.
+Status on 6 December 2026, after the final engineering pass and a last check of data, privacy and usability (see "Final check" below). The design was not changed. The only visible additions are an error line under amount fields, a "Something went wrong" screen, and confirmation before deleting on the web.
 
 ## What Avanta is, technically
 
@@ -20,6 +20,20 @@ Status on 6 December 2026, after the final engineering pass. The design was not 
 - **No AI or LLM calls.** Meal planning and store choice are deterministic code in `src/engine/`.
 
 So the brief's sections on authentication, server databases, indexes, pagination and AI token costs don't apply. The matching risks were checked instead: data on the phone, the feed, and the planner's run time.
+
+## Final check (6 December 2026)
+
+| # | Finding | Status |
+|---|---|---|
+| F.1 | BILLA didn't send its prices to КЗП for 5 December (it did for 1–4 December). The feed dropped BILLA from every town, including Gabrovo | Fixed. When a chain is missing from the newest report, the feed takes its last report from up to 3 days before and marks the date. The app names the chain and its date ("BILLA didn't report a newer day: its prices are from 4 Dec") and calls them outdated after 3 days |
+| F.2 | The phone's place-name lookup sent the exact location to Apple or Google, while the privacy policy says it stays on the phone | Fixed. The town is found on the phone from the feed's town centres only. Privacy policy updated |
+| F.3 | eBag now answers Avanta's crawler with an empty sitemap (other agents get the full one), so the daily eBag index step failed | We take that as a no and don't disguise the request. The last index (5 December) is kept; new eBag products won't be found until eBag allows it again. Product pages opened from the phone still work |
+| F.4 | "Свинско филе" was priced from pork leg too, so the label promised more than the price | Fixed: "Свинско филе или бут" |
+| F.5 | Lidl reports its weekly offers to КЗП as the shelf price, without a promo flag, so they show no end date | Open: a data limit. The next day's report replaces them |
+| F.6 | No store in Gabrovo reports beef to КЗП | Open: a data limit. Beef dishes are left out there; the app says why |
+| F.7 | Privacy policy: name, address and contact email are still blank | Open: only the owner can fill them in |
+
+The offline snapshot in the app was rebuilt from the 5 December report, with BILLA from 4 December and promo end dates.
 
 ## Where each price comes from
 

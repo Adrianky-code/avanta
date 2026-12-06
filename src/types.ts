@@ -98,6 +98,8 @@ export type CityPrices = {
   date: string;
   ekatte: string;
   prices: Partial<Record<ChainId, Record<string, Offer[]>>>;
+  /** Chains whose prices come from an earlier report: the chain skipped the newer day(s). */
+  chainDates?: Partial<Record<ChainId, string>>;
 };
 
 export type FeedIndex = {
