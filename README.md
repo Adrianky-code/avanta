@@ -51,7 +51,7 @@ EXPO_PUBLIC_PRICE_FEED_URL=https://raw.githubusercontent.com/<owner>/<repo>/pric
 npm run build:web-demo   # writes web-demo/, which runs from any static host or sub-folder
 ```
 
-All routes are bundled into one script and paths are relative. In the browser there's no GPS or store map, so you pick your city; distances and directions need the phone app.
+All routes are bundled into one script and paths are relative. In the browser there's no store map; "Use my location" picks the nearest town once the feed has town centres, or you pick your city; distances and directions need the phone app.
 
 ## Release builds
 
@@ -82,6 +82,7 @@ Both stores ask for a privacy policy URL. Use [PRIVACY.md](PRIVACY.md) (Bulgaria
 - `index.json`: report date, source, list of cities and the chains in each
 - `cities/<ekatte>.json`: per chain and category, the 3 cheapest offers per unit (name, price, promo price, pack size)
 - `stores.json`: every supermarket of the supported chains in Bulgaria from OpenStreetMap (`scripts/build-stores.mjs`, needs `osmium`)
+- town centres in `index.json` (`lat`/`lon` per town, `scripts/add-town-centres.mjs`, from the same extract): when the phone can't name the place it's in (no geocoder, offline, browser), the app picks the nearest town with prices within 15 km
 - Shops missing from OpenStreetMap can be added by hand in `src/data/extra-stores.ts` (BILLA Terra Mall, CBA Хали and KAM Mall Габрово in Gabrovo); directions to them search by address.
 - `offers.json`: the chains' published offers still running (`[chain, name, price, oldPrice, from, to]`), from `scripts/collect-promos.mjs`.
 - `ebag.json`: eBag product ids and URL names from its public sitemap (`scripts/build-ebag-index.mjs`); no prices.
