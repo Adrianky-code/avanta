@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Logo } from '@/components/logo';
 import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, ChainDot, Chip, ChipRow, Divider, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
@@ -34,7 +35,7 @@ export function Home() {
     <Screen>
       <View style={{ gap: 4 }}>
         <Row style={{ justifyContent: 'space-between' }}>
-          <Text style={styles.brand}>Avanta</Text>
+          <Logo height={22} />
           <Pressable onPress={() => router.push('/settings')} accessibilityRole="button" style={styles.profile}>
             <Text style={styles.profileText}>{t('Profile')}</Text>
           </Pressable>
@@ -241,7 +242,6 @@ function TreatsCard({ treats, left, onChange }: { treats: WeekPlan['treats']; le
 
 const styles = StyleSheet.create({
   label: { fontSize: 13, fontWeight: '700', color: Colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.6, marginTop: Spacing.xs },
-  brand: { fontSize: 13, fontWeight: '800', letterSpacing: 3, color: Colors.gold, textTransform: 'uppercase' },
   big: { fontSize: 40, fontWeight: '700', color: Colors.white, letterSpacing: -1 },
   bigSmall: { fontSize: 24, fontWeight: '700', color: Colors.white },
   onDarkMuted: { color: '#C9D8CE', fontSize: 14 },

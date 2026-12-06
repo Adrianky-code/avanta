@@ -1,0 +1,14 @@
+{
+  "color": {
+    "forest": { "value": "#0F3D2E", "use": "Primary background for the logo, app icon, splash" },
+    "leaf": { "value": "#6BAF6A", "use": "The leaf in the symbol" },
+    "cream": { "value": "#FAF7EE", "use": "Symbol and wordmark on forest; light background" },
+    "gold": { "value": "#D6A035", "use": "Accent rules beside the tagline and in the horizontal logo. Not for small text on cream: contrast is too low" },
+    "white": { "value": "#FFFFFF", "use": "Monochrome white logo" }
+  },
+  "font": {
+    "logo": { "family": "Montserrat", "weight": 600, "note": "Wordmark and tagline are outlined in the SVGs, so no font is needed to show them" },
+    "ui": { "family": "Inter", "weight": 400 }
+  },
+  "tagline": "Spend smarter. Live better."
+}

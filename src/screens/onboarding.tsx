@@ -13,6 +13,7 @@ import {
   PrioritiesEditor,
   TravelEditor,
 } from '@/components/preferences';
+import { Logo } from '@/components/logo';
 import { Body, Button, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useProfile } from '@/state/profile';
@@ -74,7 +75,7 @@ export function Onboarding() {
             <View key={i} style={[styles.progressDot, i <= step && { backgroundColor: Colors.forest }]} />
           ))}
         </View>
-        {step === 0 ? <Text style={styles.brand}>Avanta</Text> : null}
+        {step === 0 ? <Logo height={34} /> : null}
         <Title>{t(current.title)}</Title>
         <Body muted>{t(current.subtitle)}</Body>
         {Editor ? <Editor /> : null}
@@ -95,7 +96,6 @@ export function Onboarding() {
 }
 
 const styles = StyleSheet.create({
-  brand: { fontSize: 15, fontWeight: '800', letterSpacing: 3, color: Colors.gold, textTransform: 'uppercase' },
   progress: { flexDirection: 'row', gap: 6 },
   progressDot: { flex: 1, height: 4, borderRadius: 2, backgroundColor: Colors.border },
   point: { gap: 4, padding: Spacing.lg, borderRadius: Radius.lg, backgroundColor: Colors.white, borderWidth: 1, borderColor: Colors.border },

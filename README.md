@@ -119,6 +119,10 @@ Behind a proxy, Node's fetch needs `NODE_USE_ENV_PROXY=1`.
 
 `.github/workflows/price-feed.yml` collects promo dates and builds the feed every morning and publishes the result to the `price-feed` branch. The repository must be public for `raw.githubusercontent.com` to serve it; otherwise host the folder anywhere static (GitHub Pages, Cloudflare R2, Supabase Storage).
 
+## Brand
+
+Logo, icons, colours and how to rebuild them: [`assets/brand/README.md`](assets/brand/README.md).
+
 ## Code map
 
 ```
