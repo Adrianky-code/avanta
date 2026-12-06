@@ -49,10 +49,13 @@ jobs:
       - name: eBag product index
         continue-on-error: true
         run: node scripts/build-ebag-index.mjs /tmp/feed/ebag.json
-      - name: Keep the last store list and eBag index if today's failed
+      - name: Keep the last store list, offers and eBag index if today's failed
         run: |
           if [ ! -f /tmp/feed/stores.json ] && git fetch -q origin price-feed; then
             git show origin/price-feed:stores.json > /tmp/feed/stores.json || rm -f /tmp/feed/stores.json
+          fi
+          if [ ! -f /tmp/feed/offers.json ] && git fetch -q origin price-feed; then
+            git show origin/price-feed:offers.json > /tmp/feed/offers.json || rm -f /tmp/feed/offers.json
           fi
           if [ ! -f /tmp/feed/ebag.json ] && git fetch -q origin price-feed; then
             git show origin/price-feed:ebag.json > /tmp/feed/ebag.json || rm -f /tmp/feed/ebag.json

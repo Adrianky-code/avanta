@@ -46,9 +46,13 @@ export const entryWords = (text: string): string[] => tokens(text).map((t) => t.
 /** `short` is the start of `long`, or both are forms of one word ("кисело"/"кисели", "пилешко"/"пилешки"). */
 function startsOrStem(short: string, long: string) {
   if (long.startsWith(short)) return true;
-  if (short.length < 6 || long.length < 6) return false;
   let i = 0;
-  while (short[i] === long[i]) i++;
+  while (i < short.length && short[i] === long[i]) i++;
+  // five-letter words of the same length may differ in the last letter ("яйце"/"яйца", "вафла"/"вафли");
+  // not "масло"/"маслини" or "Траен"/"Траяна"
+  const min = Math.min(short.length, long.length);
+  if (min === 5) return short.length === long.length && i >= 4;
+  if (min < 6) return false;
   // only the ending differs: at most the last two letters of the shorter word
   return i >= Math.max(5, Math.min(short.length, long.length) - 2);
 }
@@ -78,6 +82,18 @@ const covers = (words: string[], name: string[], match = wordMatch) => words.len
 
 export const effective = (r: ProductRow) => r[4] ?? r[3];
 
+/** One word of 7+ letters ("кашавал"): a typo in it is safe to forgive. Sizes and numbers don't count. */
+function isLongWord(text: string) {
+  const toks = tokens(text);
+  return toks.length === 1 && toks[0].raw.length >= 7;
+}
+
+/** Today as YYYY-MM-DD, local time. */
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 /** Each product list's names split into words once, not on every entry and every render. */
 const rowWords = new WeakMap<ProductRow[], string[][]>();
 function wordsOf(rows: ProductRow[]) {
@@ -97,7 +113,7 @@ export function matchProducts(entry: string, rows: ProductRow[], chains: ChainId
   const wanted = new Set(chains);
   // a typo is forgiven next to a word that matches as typed ("кисело мляко балкнн", not "Траяна" → "Троя"),
   // or in one long word ("кашавал")
-  const longWord = words.length === 1 && entry.trim().length >= 7;
+  const longWord = isLongWord(entry);
   const match = typos ? (longWord ? nearFull : nearMatch) : fullWords ? startsOrStem : wordMatch;
   const anchored = (name: string[]) => !typos || longWord || words.some((w) => name.some((n) => startsOrStem(w, n)));
   return rows
@@ -144,15 +160,18 @@ function wordsOfList<T>(list: T[], name: (x: T) => string): string[][] {
   return w;
 }
 
-/** Chain offers (brochures, nationwide) with every word of the entry, at the user's chains, cheapest first. */
-export function offersFor(entry: string, rows: OfferRow[] | null, chains: ChainId[]): OfferRow[] {
+/**
+ * Chain offers (brochures, nationwide) with every word of the entry, at the user's chains, cheapest first.
+ * Offers that have ended are left out, even from an old saved copy.
+ */
+export function offersFor(entry: string, rows: OfferRow[] | null, chains: ChainId[], on = today()): OfferRow[] {
   const words = entryWords(entry);
   if (!rows || !words.length) return [];
   const names = wordsOfList(rows, (r) => r[1]);
   const wanted = new Set(chains);
   const seen = new Set<string>();
   return rows
-    .filter((r, i) => wanted.has(r[0]) && covers(words, names[i]))
+    .filter((r, i) => wanted.has(r[0]) && (!r[5] || r[5] >= on) && covers(words, names[i]))
     .sort((a, b) => a[2] - b[2])
     // one chain often lists the same offer under two names
     .filter((r) => { const k = `${r[0]}|${r[2]}|${r[5]}`; return !seen.has(k) && seen.add(k); });
@@ -181,7 +200,7 @@ export function textMatches(query: string, name: string): boolean {
   if (!words.length) return !query.trim() || name.toLowerCase().includes(query.trim().toLowerCase());
   const names = entryWords(name);
   if (covers(words, names)) return true;
-  const longWord = words.length === 1 && query.trim().length >= 7;
+  const longWord = isLongWord(query);
   return (longWord || words.some((w) => names.some((n) => startsOrStem(w, n)))) && covers(words, names, longWord ? nearFull : nearMatch);
 }
 
@@ -271,8 +290,9 @@ export function priceEntry(entry: string, rows: ProductRow[] | null, city: CityP
     ({ kind: 'products', ...bestAndAll(matches), item: foodTypeOf(entry, matches), ...(fuzzy && { fuzzy: true }) });
   // Exact words first (abbreviated names like "КИС.МЛЯКО" included). When only abbreviations match
   // ("кашавал" → "КАШ"), a typo of a full word ("кашкавал") is the likelier meaning.
+  // Several words: abbreviations are what they mean ("кисело мляко" → "КИС.МЛЯКО").
   const exact = run(false);
-  if (exact.length && run(false, true).length) return found(exact, false);
+  if (exact.length && (entryWords(entry).length > 1 || run(false, true).length)) return found(exact, false);
   const typo = run(true);
   if (typo.length) return found(typo, true);
   if (exact.length) return found(exact, false);

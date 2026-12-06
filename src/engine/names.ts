@@ -4,6 +4,8 @@ const UNIT: Record<string, string> = { кг: 'кг', kg: 'кг', гр: 'г', gr:
 const NBSP = '\u00A0';
 const SIZE = /(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|gr|мл|ml|бр|br|г|g|л|l)\.?(?=[\s,)/]|$)/gi;
 const LEADING_SIZE = /^(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|gr|мл|ml|г|g|л|l)\.?\s+/i;
+/** "6 X 1.5 Л": a multipack's count and size move together. */
+const MULTI_SIZE = /(?:^|\s)(\d+)\s*[xхXХ*×]\s*(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|gr|мл|ml|г|g|л|l)\.?(?=[\s,]|$)/i;
 const MID_SIZE = /\s(\d+(?:[.,]\d+)?)\s*(кг|kg|гр|gr|мл|ml|г|g|л|l)\.?\s+(?=\S*[a-zа-я]{2})/i;
 
 /**
@@ -16,8 +18,12 @@ export function tidyName(raw: string): string {
   let s = raw.replace(/\s+/g, ' ').trim();
   let size = '';
   // a weight or volume at the start or in the middle ("БЕЛЛА 120Г СЕЛСКА ВИТА") moves to the end
-  const lead = s.match(LEADING_SIZE) ?? s.match(MID_SIZE);
-  if (lead) {
+  const multi = s.match(MULTI_SIZE);
+  const lead = multi ? null : (s.match(LEADING_SIZE) ?? s.match(MID_SIZE));
+  if (multi) {
+    size = `${multi[1]}${NBSP}×${NBSP}${multi[2]}${NBSP}${UNIT[multi[3].toLowerCase()]}`;
+    s = (s.slice(0, multi.index) + ' ' + s.slice(multi.index! + multi[0].length)).replace(/\s+/g, ' ').trim();
+  } else if (lead) {
     size = `${lead[1]}${NBSP}${UNIT[lead[2].toLowerCase()]}`;
     s = (s.slice(0, lead.index) + ' ' + s.slice(lead.index! + lead[0].length)).replace(/\s+/g, ' ').trim();
   }

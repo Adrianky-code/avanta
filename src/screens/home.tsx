@@ -222,7 +222,9 @@ function TreatsCard({ treats, left, onChange }: { treats: WeekPlan['treats']; le
       </ChipRow>
       {placed ? (
         <Body style={{ fontWeight: '600' }}>
-          {tn(placed, '{n} premium meal planned · +{amount}', '{n} premium meals planned · +{amount}', { amount: formatEuro(cost) })}
+          {cost >= 0.01
+            ? tn(placed, '{n} premium meal planned · +{amount}', '{n} premium meals planned · +{amount}', { amount: formatEuro(cost) })
+            : tn(placed, '{n} premium meal planned', '{n} premium meals planned')}
         </Body>
       ) : null}
       {placed && left > 0 ? <Body muted style={{ fontSize: 14 }}>{t('You still save {amount} this week. Look for ★ on the Meals tab.', { amount: formatEuro(left) })}</Body> : null}

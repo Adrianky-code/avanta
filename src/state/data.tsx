@@ -53,7 +53,16 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
-    readJson<Record<string, boolean>>(CHECKED_KEY).then((stored) => stored && setChecked((prev) => ({ ...stored, ...prev })));
+    readJson<Record<string, boolean>>(CHECKED_KEY).then((stored) => {
+      if (!stored) return;
+      setChecked((prev) => {
+        if (!Object.keys(prev).length) return stored;
+        // a tick made while loading is kept, and the merged ticks saved
+        const merged = { ...stored, ...prev };
+        writeJson(CHECKED_KEY, merged);
+        return merged;
+      });
+    });
   }, []);
 
   useEffect(() => {

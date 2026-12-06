@@ -265,7 +265,9 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores
   const priced = (meals: PlannedMeal[]): Priced => {
     const { lines, fromPantry, usage } = toLines(meals, ctx);
     const rec = recommend(lines, city, chains, { dislikes: p.dislikes, stores, travel: p.travel, extraStoreCost: p.extraStoreCost });
-    return { meals, lines, fromPantry, usage, total: rec?.best.productTotal ?? 0 };
+    // what the recommended stores don't sell still has to be bought somewhere: count it at its cheapest price
+    const elsewhere = (rec?.best.lines ?? []).reduce((s, l) => s + (l.priced ? 0 : (allowed.get(l.line.item.id)?.unitCost ?? 0) * l.line.needed), 0);
+    return { meals, lines, fromPantry, usage, total: (rec?.best.productTotal ?? 0) + elsewhere, missing: rec?.best.missing ?? 0 };
   };
   const weights = [1.5, 4, 10, 25];
   let result!: Priced;
@@ -280,7 +282,7 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores
   return { ...result, excluded, budget, overBudget: true, cheaperMeals: true, facts, treats: { wanted: wantedTreats(p), placed, cost: 0, allowance: 0 } };
 }
 
-type Priced = { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number };
+type Priced = { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number; missing: number };
 
 /** 0–3, whatever was saved. */
 function wantedTreats(p: Profile) {
@@ -342,7 +344,8 @@ function addTreats(ctx: Ctx, base: Priced, budget: number, priced: (meals: Plann
     let next: Priced | null = null;
     for (const o of options.slice(0, 40)) {
       const candidate = priced(withTreat(plan.meals, o.index, o.recipe));
-      if (candidate.total - base.total <= allowance) { next = candidate; break; }
+      // a treat must be one the user's stores can sell
+      if (candidate.total - base.total <= allowance && candidate.missing <= plan.missing) { next = candidate; break; }
     }
     if (!next) break;
     plan = next;

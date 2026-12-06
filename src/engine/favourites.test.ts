@@ -204,3 +204,21 @@ test('brochure offers and eBag products for what КЗП does not list', () => {
   assert.deepEqual(ebagFor('Бисквити Траяна', index).map((r) => r[0]), [6076, 1]);
   assert.deepEqual(ebagFor('кашкавал', index), []);
 });
+
+test('five-letter word forms, abbreviations with several words, sizes typed', () => {
+  assert.ok(textMatches('яйце', 'Яйца М 10 бр'));
+  assert.ok(textMatches('вафли', 'Вафла Боровец'));
+  assert.ok(!textMatches('масло', 'Маслини Каламата'));
+  assert.ok(!textMatches('ориз 1кг', 'Орич'), 'a size does not make a short word "long"');
+  const rows: ProductRow[] = [['kaufland', 7, 'БАЛКАН КИС.МЛЯКО 400Г', 1, null, null]];
+  const r = priceEntry('кисело мляко', rows, null, ['kaufland']);
+  assert.ok(r.kind === 'products' && !r.fuzzy, 'abbreviated names are exact matches');
+});
+
+test('ended offers are not shown', () => {
+  const offers: OfferRow[] = [
+    ['kaufland', 'Траяна бисквити', 1.59, 2.27, null, '2026-12-01'],
+    ['lidl', 'Траяна бисквити', 1.49, null, null, '2026-12-13'],
+  ];
+  assert.deepEqual(offersFor('Траяна', offers, ['kaufland', 'lidl'], '2026-12-06').map((r) => r[0]), ['lidl']);
+});

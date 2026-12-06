@@ -35,3 +35,7 @@ test('a bare unit at the end reads as the price basis', () => {
   assert.equal(tidyName('Банани на кг'), 'Банани на кг');
   assert.equal(tidyName('Лимони кг'), 'Лимони на кг');
 });
+
+test('a multipack keeps its count with its size', () => {
+  assert.equal(tidyName('ВОДА ДЕВИН 6 X 1.5 Л ОПАКОВКА'), 'Вода девин опаковка, 6 × 1.5 л');
+});

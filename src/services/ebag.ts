@@ -45,6 +45,9 @@ export function ebagPrice(id: number, slug: string): Promise<EbagPrice | null> {
       }
     })();
     memo.set(id, p);
+    // a failed lookup is tried again next time, not remembered for the whole session
+    const mine = p;
+    mine.then((v) => { if (!v && memo.get(id) === mine) memo.delete(id); });
   }
   return p;
 }

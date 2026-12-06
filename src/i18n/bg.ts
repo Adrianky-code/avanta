@@ -241,6 +241,8 @@ export const BG: Record<string, string> = {
   "{n} items not available at these stores.": "{n} продукта не се предлагат в тези магазини.",
   "{n} premium meal planned · +{amount}": "{n} премиум ястие в менюто · +{amount}",
   "{n} premium meals planned · +{amount}": "{n} премиум ястия в менюто · +{amount}",
+  "{n} premium meal planned": "{n} премиум ястие в менюто",
+  "{n} premium meals planned": "{n} премиум ястия в менюто",
   "{amount} by weight": "{amount} на тегло",
   "Promo, was {amount}": "Промоция, беше {amount}",
   "Pack size estimated": "Приблизителна разфасовка",
