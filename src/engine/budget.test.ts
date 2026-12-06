@@ -88,3 +88,23 @@ test('month report: spending, savings and pace against the monthly share of the 
   assert.deepEqual(reportMonths(purchases, now), [{ year: 2026, month: 11 }, { year: 2026, month: 10 }]);
   assert.deepEqual(reportMonths([], now), []);
 });
+
+test('receipt totals: plain amounts only, within limits', async () => {
+  const { parseEuro, MAX_EXPENSE } = await import('./budget');
+  assert.equal(parseEuro('24,50'), 24.5);
+  assert.equal(parseEuro(' 24.5 '), 24.5);
+  assert.equal(parseEuro('24 €'), 24);
+  assert.equal(parseEuro('7'), 7);
+  for (const bad of ['', '0', '0,00', '-5', '12abc', '1.2.3', '12,345', 'abc', String(MAX_EXPENSE + 1), '1e3', 'Infinity']) {
+    assert.equal(parseEuro(bad), null, bad);
+  }
+  assert.equal(parseEuro(String(MAX_EXPENSE)), MAX_EXPENSE);
+});
+
+test('damaged saved purchases are left out of the totals', async () => {
+  const { validPurchases } = await import('./budget');
+  const ok = { id: 'a', date: '2026-12-01T10:00:00.000Z', chain: 'lidl', amount: 20 };
+  const kept = validPurchases([ok, { ...ok, id: 'b', amount: 'x' }, { ...ok, id: 'c', chain: 'aldi' }, { ...ok, id: 'd', date: 'soon' }, null, { ...ok, id: 'e', chain: 'other', saved: 1.5 }]);
+  assert.deepEqual(kept.map((p) => p.id), ['a', 'e']);
+  assert.deepEqual(validPurchases({ not: 'a list' }), []);
+});

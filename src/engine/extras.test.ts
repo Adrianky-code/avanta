@@ -112,3 +112,70 @@ test('new chains are found by name, and old profiles get them', async () => {
   assert.deepEqual(migrateProfile({ chains: ['lidl', 'kaufland', 'billa', 'tmarket', 'fantastico'] }).chains.slice(-2), ['burlex', 'kam']);
   assert.deepEqual(migrateProfile({ chains: ['lidl'] }).chains, ['lidl']);
 });
+
+test('ended promos fall back to the shelf price; running ones stay', async () => {
+  const { withoutEndedPromos, rowsWithoutEndedPromos, priceAt } = await import('./pricing');
+  const { ITEM_BY_ID } = await import('@/data/catalog');
+  const rice = ITEM_BY_ID.rice;
+  const cat = String(rice.cats[0]);
+  const city = {
+    date: '2026-12-01',
+    ekatte: '1',
+    prices: {
+      lidl: { [cat]: [{ n: 'Ориз 1 кг', p: 2, pp: 1.2, pe: '2026-12-03', q: 1, u: rice.unit }] },
+      billa: { [cat]: [{ n: 'Ориз 1 кг', p: 2.1, pp: 1.5, pe: '2026-12-09', q: 1, u: rice.unit }] },
+    },
+  };
+  const now = withoutEndedPromos(city, '2026-12-06');
+  assert.equal(priceAt(now, 'lidl', rice, 1)!.cost, 2);
+  assert.equal(priceAt(now, 'lidl', rice, 1)!.promo, false);
+  assert.equal(priceAt(now, 'billa', rice, 1)!.cost, 1.5);
+  // on the promo's last day it still counts, and nothing is copied when nothing ended
+  assert.equal(withoutEndedPromos(city, '2026-12-03'), city);
+  const rows: import('@/types').ProductRow[] = [['lidl', 1, 'a', 2, 1, '2026-12-03'], ['billa', 1, 'b', 3, 2, '2026-12-09', 1], ['kam', 1, 'c', 4, null, null]];
+  assert.deepEqual(rowsWithoutEndedPromos(rows, '2026-12-06').map((r) => r[4]), [null, 2, null]);
+});
+
+test('a damaged saved profile keeps its valid settings and drops the rest', async () => {
+  const { migrateProfile, DEFAULT_PROFILE } = await import('@/state/profile');
+  const p = migrateProfile({
+    onboarded: true,
+    budget: { period: 'month', amount: Number.NaN },
+    household: 'two',
+    allergies: ['gluten', 'peanut', 'fish', 'gluten'],
+    chains: 'lidl',
+    diet: 'keto',
+    dislikes: ['маслини', 5, ''],
+    mealOverrides: { '2:dinner': 'skip', 'x': 'y', '3:lunch': 7 },
+    planStart: 'yesterday',
+    treats: 9,
+    city: { ekatte: '14218', name: 'Габрово' },
+    location: { lat: 'a', lon: 2 },
+  } as never);
+  assert.equal(p.onboarded, true);
+  assert.deepEqual(p.budget, DEFAULT_PROFILE.budget);
+  assert.equal(p.household, 1);
+  assert.deepEqual(p.allergies, ['gluten', 'fish']);
+  assert.deepEqual(p.chains, DEFAULT_PROFILE.chains);
+  assert.equal(p.diet, 'omnivore');
+  assert.deepEqual(p.dislikes, ['маслини']);
+  assert.deepEqual(p.mealOverrides, { '2:dinner': 'skip' });
+  assert.equal(p.planStart, undefined);
+  assert.equal(p.treats, 0);
+  assert.deepEqual(p.city, { ekatte: '14218', name: 'Габрово' });
+  assert.equal(p.location, undefined);
+  // a sound profile comes back unchanged
+  const good = { ...DEFAULT_PROFILE, onboarded: true, planStart: '2026-12-01', city: { ekatte: '14218', name: 'Габрово' }, location: { lat: 42.87, lon: 25.32, ekatte: '14218' }, lang: 'bg' as const, treats: 2 };
+  assert.deepEqual(migrateProfile(good), good);
+});
+
+test('saved budgets are kept within what the budget field accepts', async () => {
+  const { migrateProfile } = await import('@/state/profile');
+  const { maxBudget, parseEuro } = await import('./budget');
+  assert.deepEqual(migrateProfile({ budget: { period: 'day', amount: 12.345 } }).budget, { period: 'day', amount: 12.35 });
+  // a daily amount above the daily limit falls back to the default week's share
+  assert.deepEqual(migrateProfile({ budget: { period: 'day', amount: 2000 } }).budget, { period: 'day', amount: 9 });
+  assert.deepEqual(migrateProfile({ budget: { period: 'week', amount: 2000 } }).budget, { period: 'week', amount: 2000 });
+  // the largest daily budget, switched to weekly, is still one the field accepts
+  assert.equal(parseEuro(String(maxBudget('day') * 7), maxBudget('week')), 7000);
+});

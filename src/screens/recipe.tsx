@@ -17,7 +17,7 @@ export function RecipeScreen() {
   const { plan, unitCost, recommendation } = useData();
   const recipe = RECIPE_BY_ID[id];
   const facts = plan?.facts[recipe?.id ?? ''];
-  const portions = Math.max(1, parseInt(portionsParam ?? '', 10) || profile.household || 1);
+  const portions = Math.min(50, Math.max(1, parseInt(portionsParam ?? '', 10) || profile.household || 1));
 
   if (!recipe || !plan || !facts) {
     return (

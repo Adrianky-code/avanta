@@ -19,17 +19,25 @@ const BUNDLED = bundled as unknown as Bundled;
 
 export type FeedSource = 'live' | 'cache' | 'bundled';
 
+const isRecord = (x: unknown): x is Record<string, unknown> => !!x && typeof x === 'object' && !Array.isArray(x);
+const isDay = (x: unknown) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x);
+export const isIndex = (d: unknown): d is FeedIndex => isRecord(d) && isDay(d.date) && Array.isArray(d.cities);
+export const isCity = (d: unknown, ekatte: string): d is CityPrices =>
+  isRecord(d) && isDay(d.date) && d.ekatte === ekatte && isRecord(d.prices);
+
 const getJson = <T>(url: string) => fetchJson<T>(url, { headers: { 'Cache-Control': 'no-cache' } });
 
 /**
  * Downloads `load`, keeping a copy for offline use. A storage error (full disk, oversized row)
  * never throws away fresh data and never fails the call: it just means no offline copy.
- * `fits` rejects a cached copy that is for something else (e.g. another town).
+ * `fits` checks the shape of what arrived, and that a cached copy is for the same thing (e.g. the
+ * same town): a damaged or unexpected download is treated like a failed one, and the saved copy is used.
  */
 async function cached<T>(key: string, load: () => Promise<T>, fits: (d: T) => boolean = () => true): Promise<{ data: T; source: FeedSource } | null> {
   let data: T;
   try {
     data = await load();
+    if (!fits(data)) throw new Error(`Unexpected data for ${key}`);
   } catch {
     try {
       const raw = await AsyncStorage.getItem(key);
@@ -56,7 +64,7 @@ function remember<T>(memo: Map<string, Promise<T | null>>, key: string, load: ()
 
 export async function loadIndex(): Promise<{ data: FeedIndex; source: FeedSource }> {
   if (FEED_URL) {
-    const r = await cached('feed:index', () => getJson<FeedIndex>(`${FEED_URL}/index.json`));
+    const r = await cached('feed:index', () => getJson<FeedIndex>(`${FEED_URL}/index.json`), isIndex);
     // if the daily feed stopped, prices built into a newer app version win
     if (r && r.data.date >= BUNDLED.date) return r;
   }
@@ -65,7 +73,7 @@ export async function loadIndex(): Promise<{ data: FeedIndex; source: FeedSource
 
 export async function loadCity(ekatte: string): Promise<{ data: CityPrices; source: FeedSource } | null> {
   if (FEED_URL) {
-    const r = await cached(`feed:city:${ekatte}`, () => getJson<CityPrices>(`${FEED_URL}/cities/${ekatte}.json`));
+    const r = await cached(`feed:city:${ekatte}`, () => getJson<CityPrices>(`${FEED_URL}/cities/${ekatte}.json`), (d) => isCity(d, ekatte));
     if (r && (r.data.date >= BUNDLED.date || !BUNDLED.bundled[ekatte])) return r;
   }
   const b = BUNDLED.bundled[ekatte];
@@ -82,7 +90,7 @@ const downloads = new Map<string, Promise<unknown>>();
 export function loadProducts(ekatte: string): Promise<ProductList | null> {
   if (!FEED_URL) return Promise.resolve(null);
   return remember(downloads as Map<string, Promise<ProductList | null>>, `products:${ekatte}`, () =>
-    cached('feed:products', () => getJson<ProductList>(`${FEED_URL}/products/${ekatte}.json`), (d) => d.ekatte === ekatte).then((r) => r?.data ?? null),
+    cached('feed:products', () => getJson<ProductList>(`${FEED_URL}/products/${ekatte}.json`), (d) => isRecord(d) && d.ekatte === ekatte && Array.isArray(d.rows)).then((r) => r?.data ?? null),
   );
 }
 
@@ -90,7 +98,7 @@ export function loadProducts(ekatte: string): Promise<ProductList | null> {
 export function loadStoreList(): Promise<StoreList | null> {
   if (!FEED_URL) return Promise.resolve(null);
   return remember(downloads as Map<string, Promise<StoreList | null>>, 'stores', () =>
-    cached('feed:stores', () => getJson<StoreList>(`${FEED_URL}/stores.json`), (d) => Array.isArray(d.stores)).then((r) => r?.data ?? null),
+    cached('feed:stores', () => getJson<StoreList>(`${FEED_URL}/stores.json`), (d) => isRecord(d) && Array.isArray(d.stores)).then((r) => r?.data ?? null),
   );
 }
 
@@ -98,7 +106,7 @@ export function loadStoreList(): Promise<StoreList | null> {
 export function loadOffers(): Promise<OfferList | null> {
   if (!FEED_URL) return Promise.resolve(null);
   return remember(downloads as Map<string, Promise<OfferList | null>>, 'offers', () =>
-    cached('feed:offers', () => getJson<OfferList>(`${FEED_URL}/offers.json`), (d) => Array.isArray(d.rows)).then((r) => r?.data ?? null),
+    cached('feed:offers', () => getJson<OfferList>(`${FEED_URL}/offers.json`), (d) => isRecord(d) && Array.isArray(d.rows)).then((r) => r?.data ?? null),
   );
 }
 
@@ -106,7 +114,7 @@ export function loadOffers(): Promise<OfferList | null> {
 export function loadEbagIndex(): Promise<EbagIndex | null> {
   if (!FEED_URL) return Promise.resolve(null);
   return remember(downloads as Map<string, Promise<EbagIndex | null>>, 'ebag', () =>
-    cached('feed:ebag', () => getJson<EbagIndex>(`${FEED_URL}/ebag.json`), (d) => Array.isArray(d.rows)).then((r) => r?.data ?? null),
+    cached('feed:ebag', () => getJson<EbagIndex>(`${FEED_URL}/ebag.json`), (d) => isRecord(d) && Array.isArray(d.rows)).then((r) => r?.data ?? null),
   );
 }
 

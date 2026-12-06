@@ -3,7 +3,7 @@ import { RECIPES, RECIPE_BY_ID, SLOT_ORDER, type Recipe } from '@/data/recipes';
 import type { ChainId, CityPrices, MealSlot, Priority, Profile, Store } from '@/types';
 
 import { likedItems } from './favourites';
-import { recommend } from './optimize';
+import { recommend, type Recommendation } from './optimize';
 import { allowedItems, itemScore, RANK_WEIGHTS, weeklyBudget, type ExclusionReason, type ListLine } from './list';
 import { formatDate, nameOf } from '@/i18n';
 
@@ -37,6 +37,8 @@ export type RecipeFacts = {
 
 export type WeekPlan = {
   meals: PlannedMeal[];
+  /** Where to buy the list: the same recommendation the plan's total was checked against. */
+  recommendation: Recommendation | null;
   lines: ListLine[];
   excluded: ExclusionReason[];
   budget: number;
@@ -267,7 +269,7 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores
     const rec = recommend(lines, city, chains, { dislikes: p.dislikes, stores, travel: p.travel, extraStoreCost: p.extraStoreCost });
     // what the recommended stores don't sell still has to be bought somewhere: count it at its cheapest price
     const elsewhere = (rec?.best.lines ?? []).reduce((s, l) => s + (l.priced ? 0 : (allowed.get(l.line.item.id)?.unitCost ?? 0) * l.line.needed), 0);
-    return { meals, lines, fromPantry, usage, total: (rec?.best.productTotal ?? 0) + elsewhere, missing: rec?.best.missing ?? 0 };
+    return { meals, recommendation: rec, lines, fromPantry, usage, total: (rec?.best.productTotal ?? 0) + elsewhere, missing: rec?.best.missing ?? 0 };
   };
   const weights = [1.5, 4, 10, 25];
   let result!: Priced;
@@ -282,7 +284,7 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores
   return { ...result, excluded, budget, overBudget: true, cheaperMeals: true, facts, treats: { wanted: wantedTreats(p), placed, cost: 0, allowance: 0 } };
 }
 
-type Priced = { meals: PlannedMeal[]; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number; missing: number };
+type Priced = { meals: PlannedMeal[]; recommendation: Recommendation | null; lines: ListLine[]; fromPantry: ListLine[]; usage: Record<string, string[]>; total: number; missing: number };
 
 /** 0–3, whatever was saved. */
 function wantedTreats(p: Profile) {

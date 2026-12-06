@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { openLink } from '@/services/open-link';
 
 import { LoadingRow } from '@/components/preferences';
 import { Badge, Body, Button, Card, ChainDot, Divider, Field, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
-import { estimateShop } from '@/engine/budget';
+import { estimateShop, MAX_EXPENSE, parseEuro } from '@/engine/budget';
 import { directionsUrl, storeOrder } from '@/engine/extras';
 import type { PlanLine, Recommendation } from '@/engine/optimize';
 import { tidyName } from '@/engine/names';
@@ -80,7 +81,8 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
   const items = (ticked.length ? ticked : lines).map((l) => l.line.item.id);
   const est = estimateShop(rec, chain, items);
   const [amount, setAmount] = useState('');
-  const value = parseFloat(amount.replace(',', '.'));
+  const value = parseEuro(amount);
+  const invalid = amount.trim() !== '' && value == null;
 
   if (logged != null) {
     return (
@@ -95,7 +97,7 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
       <Button
         label={t('Log this shop')}
         variant="secondary"
-        onPress={() => { setAmount(est.estimated.toFixed(2)); setOpen(true); }}
+        onPress={() => { setAmount(est.estimated > 0 ? est.estimated.toFixed(2) : ''); setOpen(true); }}
         style={{ marginTop: Spacing.md }}
       />
     );
@@ -103,6 +105,7 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
   return (
     <View style={{ gap: Spacing.sm, marginTop: Spacing.md }}>
       <Field label={t('Receipt total (€)')} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} selectTextOnFocus />
+      {invalid ? <Body style={styles.error}>{t('Enter an amount between {min} and {max}.', { min: formatEuro(0.01), max: formatEuro(MAX_EXPENSE, 0) })}</Body> : null}
       <Body muted style={{ fontSize: 13 }}>
         {ticked.length ? tn(ticked.length, '{n} ticked item', '{n} ticked items') : tn(lines.length, 'The {n} item', 'All {n} items')}, {t('estimated {amount}.', { amount: formatEuro(est.estimated) })}
       </Body>
@@ -110,10 +113,11 @@ function LogShop({ chain, rec }: { chain: ChainId; rec: Recommendation }) {
         <Button label={t('Cancel')} variant="secondary" onPress={() => setOpen(false)} style={{ flex: 1 }} />
         <Button
           label={t('Save')}
-          disabled={!(value > 0)}
+          disabled={value == null}
           style={{ flex: 2 }}
           onPress={() => {
-            const amt = Math.round(value * 100) / 100;
+            if (value == null) return;
+            const amt = value;
             add({ date: new Date().toISOString(), chain, amount: amt, estimated: est.estimated, saved: est.saved, items });
             for (const id of items) if (!checked[id]) toggleChecked(id);
             setLogged(amt);
@@ -168,7 +172,7 @@ export function List() {
                   {nearest ? (
                     <>
                       <Body muted style={{ fontSize: 14 }}>{nearest.address ?? nearest.name} · {formatKm(nearest.distanceKm)}</Body>
-                      <Text style={styles.link} onPress={() => Linking.openURL(directionsUrl(nearest, profile.travel))} accessibilityRole="link">
+                      <Text style={styles.link} onPress={() => openLink(directionsUrl(nearest, profile.travel))} accessibilityRole="link">
                         {t('Directions')} →
                       </Text>
                     </>
@@ -258,4 +262,5 @@ const styles = StyleSheet.create({
   have: { fontSize: 13, color: Colors.forest, fontWeight: '600' },
   stop: { fontSize: 12, fontWeight: '700', color: Colors.gold, textTransform: 'uppercase', letterSpacing: 0.8 },
   link: { color: Colors.forest, fontWeight: '600', fontSize: 15 },
+  error: { color: Colors.danger, fontSize: 13 },
 });

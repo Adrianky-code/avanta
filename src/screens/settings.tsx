@@ -1,5 +1,6 @@
 import { useState, type ComponentType } from 'react';
-import { Alert, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { openLink } from '@/services/open-link';
 
 import {
   BudgetEditor,
@@ -51,14 +52,18 @@ function Section({ title, summary, Editor }: { title: string; summary: string; E
 export function Settings() {
   const { profile, reset: resetProfile } = useProfile();
   const { clear: clearPurchases } = usePurchases();
+  const { index, refresh, clearChecked } = useData();
   const reset = () => {
     resetProfile();
     clearPurchases();
+    clearChecked();
   };
-  const { index, refresh } = useData();
 
   const confirmReset = () => {
-    if (Platform.OS === 'web') return reset();
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`${t('Start over?')}\n${t('This deletes everything Avanta saved on this phone: preferences, list and spending.')}`)) reset();
+      return;
+    }
     Alert.alert(t('Start over?'), t('This deletes everything Avanta saved on this phone: preferences, list and spending.'), [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Start over'), style: 'destructive', onPress: reset },
@@ -106,7 +111,7 @@ export function Settings() {
         <Button label={t('Refresh prices & stores')} variant="secondary" onPress={refresh} />
       </Card>
 
-      <Button label={t('Privacy policy')} variant="ghost" onPress={() => Linking.openURL(PRIVACY_URL)} />
+      <Button label={t('Privacy policy')} variant="ghost" onPress={() => openLink(PRIVACY_URL)} />
       <Button label={t('Start over')} variant="ghost" onPress={confirmReset} />
     </Screen>
   );

@@ -31,6 +31,7 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
         style={styles.screen}
         contentContainerStyle={{ paddingTop: insets.top + Spacing.md + (tabs ? WEB_TAB_BAR : 0), paddingBottom: insets.bottom + 110 }}
         keyboardShouldPersistTaps="handled"
+        automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag">
         {inner}
       </ScrollView>
@@ -122,7 +123,7 @@ export function Field(props: TextInputProps & { label?: string }) {
   return (
     <View style={{ gap: Spacing.xs }}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
-      <TextInput placeholderTextColor={Colors.textMuted} clearButtonMode="while-editing" style={[styles.input, style]} {...rest} />
+      <TextInput accessibilityLabel={label ?? rest.placeholder} placeholderTextColor={Colors.textMuted} clearButtonMode="while-editing" style={[styles.input, style]} {...rest} />
     </View>
   );
 }

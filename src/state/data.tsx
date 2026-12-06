@@ -2,14 +2,16 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { priceDrops, snapshot, type PriceDrop, type PriceSnapshot } from '@/engine/extras';
-import { recommend } from '@/engine/optimize';
+import type { recommend } from '@/engine/optimize';
 import { isoDate, planWeek } from '@/engine/planner';
+import { withoutEndedPromos } from '@/engine/pricing';
 import { forgetDownloads, loadCity, loadIndex, type FeedSource } from '@/services/feed';
 import { findStores } from '@/services/stores';
 import type { CityPrices, FeedIndex, Store } from '@/types';
 
 import { useProfile } from './profile';
 import { readJson, writeJson } from './storage';
+import { useToday } from './today';
 import { t } from '@/i18n';
 
 type Ctx = {
@@ -42,7 +44,10 @@ const CHECKED_KEY = 'avanta:checked';
 export function DataProvider({ children }: { children: ReactNode }) {
   const { profile, update } = useProfile();
   const [index, setIndex] = useState<FeedIndex | null>(null);
-  const [city, setCity] = useState<CityPrices | null>(null);
+  const [loadedCity, setCity] = useState<CityPrices | null>(null);
+  const today = useToday();
+  // a promo price is dropped the day after it ends, also while the app stays open
+  const city = useMemo(() => (loadedCity ? withoutEndedPromos(loadedCity, today) : null), [loadedCity, today]);
   const [citySource, setCitySource] = useState<FeedSource | null>(null);
   const [foundStores, setStores] = useState<Store[]>([]);
   const [storesError, setStoresError] = useState<string | null>(null);
@@ -121,18 +126,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const plan = useMemo(() => (city && chains.length ? planWeek(profile, city, chains, stores) : null), [profile, city, chains, stores]);
 
-  const recommendation = useMemo(
-    () =>
-      plan && city
-        ? recommend(plan.lines, city, chains, {
-            dislikes: profile.dislikes,
-            stores,
-            travel: profile.travel,
-            extraStoreCost: profile.extraStoreCost,
-          })
-        : null,
-    [plan, city, chains, profile.dislikes, profile.travel, profile.extraStoreCost, stores],
-  );
+  // worked out by the planner with the same stores and settings: not computed twice
+  const recommendation = plan?.recommendation ?? null;
 
   const unitCost = useMemo(() => {
     const out: Record<string, number> = {};
@@ -156,10 +151,11 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [city]);
 
   const drops = useMemo(() => {
-    if (!snapshots.prev || !snapshots.cur || !plan) return [];
+    if (!snapshots.prev || !city || !plan) return [];
     const ids = [...plan.lines, ...plan.fromPantry].map((l) => l.item.id);
-    return priceDrops(snapshots.prev, snapshots.cur, ids, chains);
-  }, [snapshots, plan, chains]);
+    // against today's prices (ended promos dropped), not the copy saved when the report came in
+    return priceDrops(snapshots.prev, snapshot(city), ids, chains);
+  }, [snapshots, city, plan, chains]);
 
   const toggleChecked = useCallback((id: string) => {
     setChecked((prev) => {

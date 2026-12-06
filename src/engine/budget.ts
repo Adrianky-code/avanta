@@ -1,3 +1,4 @@
+import { CHAIN_IDS } from '@/data/catalog';
 import type { ChainId, Purchase } from '@/types';
 
 import type { Recommendation } from './optimize';
@@ -169,6 +170,41 @@ export function reportMonths(purchases: Purchase[], now = new Date()) {
     out.push({ year: d.getFullYear(), month: d.getMonth() });
   }
   return out;
+}
+
+const CHAIN_OR_OTHER = new Set<string>([...CHAIN_IDS, 'other']);
+
+/** Saved purchases that can be counted: a damaged entry is left out rather than turning totals into NaN. */
+export function validPurchases(saved: unknown): Purchase[] {
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(
+    (p): p is Purchase =>
+      !!p && typeof p === 'object' &&
+      typeof p.id === 'string' &&
+      typeof p.date === 'string' && !Number.isNaN(Date.parse(p.date)) &&
+      typeof p.amount === 'number' && Number.isFinite(p.amount) && p.amount >= 0 &&
+      CHAIN_OR_OTHER.has(p.chain) &&
+      (p.estimated == null || Number.isFinite(p.estimated)) &&
+      (p.saved == null || Number.isFinite(p.saved)),
+  );
+}
+
+/** Largest budget accepted, in €: a week's; a day's is a seventh of it. */
+export const MAX_WEEKLY_BUDGET = 7000;
+export const maxBudget = (period: 'day' | 'week') => (period === 'day' ? MAX_WEEKLY_BUDGET / 7 : MAX_WEEKLY_BUDGET);
+
+/** Largest single expense accepted, in €: catches a slipped decimal point (2450 for 24,50). */
+export const MAX_EXPENSE = 2000;
+
+/**
+ * A receipt total typed by the user ("24,50", "24.5", "24 €"), in €, or null when it isn't a
+ * plain amount above zero and at most `max`. "12abc" or "1.2.3" are refused, not read as 12 or 1.2.
+ */
+export function parseEuro(text: string, max = MAX_EXPENSE): number | null {
+  const s = text.trim().replace(/\s*€$/, '').replace(/^€\s*/, '');
+  if (!/^\d{1,6}(?:[.,]\d{1,2})?$/.test(s)) return null;
+  const n = Number(s.replace(',', '.'));
+  return n > 0 && n <= max ? Math.round(n * 100) / 100 : null;
 }
 
 export function newId() {

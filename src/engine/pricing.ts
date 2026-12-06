@@ -1,5 +1,5 @@
 import type { CatalogItem } from '@/data/catalog';
-import type { ChainId, CityPrices, Offer } from '@/types';
+import type { ChainId, CityPrices, Offer, ProductRow } from '@/types';
 import { formatDate, getLang, t } from '@/i18n';
 
 export type PricedItem = {
@@ -17,6 +17,42 @@ export type PricedItem = {
 export const effectivePrice = (o: Offer) => o.pp ?? o.p;
 
 const isoDay = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** Today as YYYY-MM-DD, local time. */
+export const localDay = (d = new Date()) => isoDay(d);
+
+const ended = (pe: string | null | undefined, on: string) => !!pe && pe < on;
+
+/**
+ * Promo prices whose last day has passed (an old saved copy, or a report a few days old):
+ * the shelf price applies again, so no plan counts on a discount that's over.
+ * Returns the same object when nothing ended.
+ */
+export function withoutEndedPromos(city: CityPrices, on = localDay()): CityPrices {
+  let changed = false;
+  const prices: CityPrices['prices'] = {};
+  for (const [chain, byCat] of Object.entries(city.prices) as [ChainId, Record<string, Offer[]>][]) {
+    const out: Record<string, Offer[]> = {};
+    for (const [cat, offers] of Object.entries(byCat)) {
+      out[cat] = offers.some((o) => o.pp != null && ended(o.pe, on))
+        ? offers.map((o) => {
+            if (o.pp == null || !ended(o.pe, on)) return o;
+            changed = true;
+            const { pp: _pp, pe: _pe, pb: _pb, ...shelf } = o;
+            return shelf;
+          })
+        : offers;
+    }
+    prices[chain] = out;
+  }
+  return changed ? { ...city, prices } : city;
+}
+
+/** The same for a town's full product list. */
+export function rowsWithoutEndedPromos(rows: ProductRow[], on = localDay()): ProductRow[] {
+  if (!rows.some((r) => r[4] != null && ended(r[5], on))) return rows;
+  return rows.map((r) => (r[4] != null && ended(r[5], on) ? [r[0], r[1], r[2], r[3], null, null] : r));
+}
 
 /** When a promo price ends, for a badge ("Ends tomorrow", "Until Sun, 7 Dec"). Null when unknown. */
 export function promoEndLabel(o: Offer, now = new Date()) {

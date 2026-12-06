@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Colors, Radius, Spacing } from '@/constants/theme';
 import { ALLERGENS, APPLIANCES, CHAINS, CHAIN_IDS, FOOD_TAGS, PRIORITIES } from '@/data/catalog';
+import { maxBudget, parseEuro } from '@/engine/budget';
 import { weeklyBudget } from '@/engine/list';
 import { cityHasPrices } from '@/services/feed';
 import { locate } from '@/services/location';
@@ -33,11 +34,12 @@ export function LanguageEditor() {
 
 export function BudgetEditor() {
   const { profile, update } = useProfile();
-  const [text, setText] = useState(String(profile.budget.amount));
+  const [text, setText] = useState(String(+profile.budget.amount.toFixed(2)));
+  const max = maxBudget(profile.budget.period);
   // switching weekly/daily keeps the same money: €70 a week becomes €10 a day, not €70 a day
   const setPeriod = (period: 'week' | 'day') => {
     if (period === profile.budget.period) return;
-    const amount = period === 'day' ? Math.round((profile.budget.amount / 7) * 2) / 2 || 0.5 : Math.round(profile.budget.amount * 7 * 100) / 100;
+    const amount = Math.min(maxBudget(period), period === 'day' ? Math.round((profile.budget.amount / 7) * 2) / 2 || 0.5 : Math.round(profile.budget.amount * 7 * 100) / 100);
     setText(String(amount));
     update({ budget: { period, amount } });
   };
@@ -53,10 +55,15 @@ export function BudgetEditor() {
         value={text}
         onChangeText={(v) => {
           setText(v);
-          const n = parseFloat(v.replace(',', '.'));
-          if (n > 0) update({ budget: { ...profile.budget, amount: n } });
+          const n = parseEuro(v, max);
+          if (n != null) update({ budget: { ...profile.budget, amount: n } });
         }}
       />
+      {text.trim() !== '' && parseEuro(text, max) == null ? (
+        <Body style={{ color: Colors.danger, fontSize: 13 }}>
+          {t('Enter an amount between {min} and {max}. Your budget stays {amount}.', { min: formatEuro(0.01), max: formatEuro(max, 0), amount: formatEuro(profile.budget.amount) })}
+        </Body>
+      ) : null}
       {profile.budget.period === 'day' ? <Body muted>{t('That is {amount} a week. Avanta plans one weekly shop.', { amount: formatEuro(weeklyBudget(profile)) })}</Body> : null}
       <Heading style={{ marginTop: Spacing.sm }}>{t('People in your household')}</Heading>
       <ChipRow>

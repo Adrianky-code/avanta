@@ -1,13 +1,14 @@
-import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { Fragment, useEffect, type ReactNode } from 'react';
 
+import { Body, Button, Card, Heading, Screen } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { DataProvider } from '@/state/data';
 import { ProfileProvider, useProfile } from '@/state/profile';
 import { PurchasesProvider } from '@/state/purchases';
-import { deviceLang, setLang } from '@/i18n';
+import { deviceLang, setLang, t } from '@/i18n';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -42,6 +43,26 @@ function LanguageGate({ children }: { children: ReactNode }) {
   const lang = profile.lang ?? deviceLang();
   setLang(lang);
   return <Fragment key={lang}>{children}</Fragment>;
+}
+
+/**
+ * A screen that crashed shows this instead of a blank app. Saved data isn't touched: "Try again"
+ * redraws the app from it. The error goes to the device log only; nothing is sent anywhere.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => {
+    console.error('Avanta screen error', error);
+    SplashScreen.hideAsync().catch(() => {});
+  }, [error]);
+  return (
+    <Screen tabs={false}>
+      <Card tone="danger">
+        <Heading>{t('Something went wrong')}</Heading>
+        <Body>{t('Your profile, list and spending are saved. Try again; if it keeps happening, restart the app.')}</Body>
+      </Card>
+      <Button label={t('Try again')} onPress={retry} />
+    </Screen>
+  );
 }
 
 export default function RootLayout() {

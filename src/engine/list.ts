@@ -56,7 +56,7 @@ export function allowedItems(p: Profile, city: CityPrices, chains: ChainId[]) {
       const priced = priceAt(city, c, item, item.perPersonWeek * people, p.dislikes);
       if (priced) unitCost = Math.min(unitCost, priced.cost / priced.amount);
     }
-    if (!Number.isFinite(unitCost)) { excluded.push({ item, reason: 'not sold in your selected stores' }); continue; }
+    if (!Number.isFinite(unitCost)) { excluded.push({ item, reason: t('not sold in your selected stores') }); continue; }
     allowed.set(item.id, { item, unitCost });
   }
   return { allowed, excluded };

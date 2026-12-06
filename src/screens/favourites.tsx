@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { openLink } from '@/services/open-link';
 
 import { PromoEnd } from '@/components/promo-end';
 import { Body, Card, ChainDot, Divider, Field, Heading, Row } from '@/components/ui';
@@ -7,11 +8,12 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { CHAINS } from '@/data/catalog';
 import { addEntry, ebagFor, offersFor, priceEntry, suggest, type EntryPrices } from '@/engine/favourites';
 import { tidyName } from '@/engine/names';
-import { formatEuro } from '@/engine/pricing';
+import { formatEuro, localDay, rowsWithoutEndedPromos } from '@/engine/pricing';
 import { ebagPrice } from '@/services/ebag';
 import { loadEbagIndex, loadOffers, loadProducts } from '@/services/feed';
 import { useData } from '@/state/data';
 import { useProfile } from '@/state/profile';
+import { useToday } from '@/state/today';
 import type { ChainId, CityPrices, EbagIndex, EbagPrice, Offer, OfferRow, ProductRow, Profile } from '@/types';
 import { getLang, nameOf, t } from '@/i18n';
 
@@ -42,7 +44,7 @@ function ProductLine({ row, showChain = true }: { row: ProductRow; showChain?: b
 function SearchOnline({ entry }: { entry: string }) {
   const q = encodeURIComponent(`${entry} ${getLang() === 'bg' ? 'цена' : 'price'}`);
   return (
-    <Text style={styles.link} onPress={() => Linking.openURL(`https://www.google.com/search?q=${q}`)} accessibilityRole="link" suppressHighlighting>
+    <Text style={styles.link} onPress={() => openLink(`https://www.google.com/search?q=${q}`)} accessibilityRole="link" suppressHighlighting>
       {t('Search prices online')} →
     </Text>
   );
@@ -52,7 +54,7 @@ function SearchOnline({ entry }: { entry: string }) {
 function OfferLine({ row }: { row: OfferRow }) {
   const [chain, name, price, old, from, to] = row;
   const offer: Offer = { n: name, p: old ?? price, ...(old != null && { pp: price }), pe: to };
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localDay();
   return (
     <Row style={styles.line}>
       <View style={{ paddingTop: 5 }}><ChainDot color={CHAINS[chain].color} /></View>
@@ -93,7 +95,7 @@ function EbagPrices({ rows }: { rows: EbagIndex['rows'] }) {
           <View style={{ paddingTop: 5 }}><ChainDot color={Colors.textMuted} /></View>
           <View style={{ flex: 1, gap: 2 }}>
             <Body muted style={{ fontSize: 13 }}>{p.name}</Body>
-            <Text style={styles.small} onPress={() => Linking.openURL(p.url)} accessibilityRole="link">{t('Open in eBag')} →</Text>
+            <Text style={styles.small} onPress={() => openLink(p.url)} accessibilityRole="link">{t('Open in eBag')} →</Text>
           </View>
           <Text style={styles.price}>{formatEuro(p.price)}</Text>
         </Row>
@@ -258,7 +260,9 @@ export function Favourites({ city }: { city: CityPrices | null }) {
     loadProducts(ekatte).then((p) => live && p && setProducts({ ekatte, rows: p.rows }));
     return () => { live = false; };
   }, [ekatte, refreshes]);
-  const rows = products && products.ekatte === ekatte ? products.rows : null;
+  const today = useToday();
+  const loaded = products && products.ekatte === ekatte ? products.rows : null;
+  const rows = useMemo(() => (loaded ? rowsWithoutEndedPromos(loaded, today) : null), [loaded, today]);
   const [offers, setOffers] = useState<OfferRow[] | null>(null);
   const [ebag, setEbag] = useState<EbagIndex | null>(null);
   const [ebagWanted, setEbagWanted] = useState(false);

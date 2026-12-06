@@ -39,6 +39,8 @@ npm test                # engine tests on real Sofia price data
 npx tsc --noEmit        # typecheck
 ```
 
+A browser test of the whole user journey is in `scripts/e2e-journey.cjs`. [docs/production-readiness.md](docs/production-readiness.md) lists the issue register, what was tested and the release checklist.
+
 The app works offline with prices for all 112 towns built in (3 Dec 2026; each town is read only when opened, so startup stays fast). For fresh prices every day, publish the daily feed (below) and set:
 
 ```bash

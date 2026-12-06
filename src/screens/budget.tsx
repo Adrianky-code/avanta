@@ -6,7 +6,7 @@ import { BarChart, HBars } from '@/components/charts';
 import { Badge, Body, Button, Card, Chip, ChipRow, Divider, Field, Heading, Row, Screen, Title } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { CHAINS, CHAIN_IDS } from '@/data/catalog';
-import { monthReport, reportMonths, summarizeWeek, totalSaved, weekOf, weekStartDate, weeklyHistory } from '@/engine/budget';
+import { MAX_EXPENSE, monthReport, parseEuro, reportMonths, summarizeWeek, totalSaved, weekOf, weekStartDate, weeklyHistory } from '@/engine/budget';
 import { weeklyBudget } from '@/engine/list';
 import { formatEuro } from '@/engine/pricing';
 import { useData } from '@/state/data';
@@ -26,17 +26,20 @@ function AddExpense({ onDone }: { onDone: () => void }) {
   const [chain, setChain] = useState<ChainId | 'other'>(profile.chains[0] ?? 'other');
   const [daysAgo, setDaysAgo] = useState(0);
   const [note, setNote] = useState('');
-  const value = parseFloat(amount.replace(',', '.'));
+  const value = parseEuro(amount);
+  const invalid = amount.trim() !== '' && value == null;
   const save = () => {
+    if (value == null) return;
     const d = new Date();
     d.setDate(d.getDate() - daysAgo);
-    add({ date: d.toISOString(), chain, amount: Math.round(value * 100) / 100, note: note.trim() || undefined });
+    add({ date: d.toISOString(), chain, amount: value, note: note.trim() || undefined });
     onDone();
   };
   return (
     <Card>
       <Heading>{t('Add an expense')}</Heading>
       <Field label={t('Amount paid (€)')} keyboardType="decimal-pad" value={amount} onChangeText={setAmount} placeholder="0.00" autoFocus />
+      {invalid ? <Body style={styles.error}>{t('Enter an amount between {min} and {max}.', { min: formatEuro(0.01), max: formatEuro(MAX_EXPENSE, 0) })}</Body> : null}
       <ChipRow>
         {[...CHAIN_IDS, 'other' as const].map((c) => (
           <Chip key={c} label={storeName(c)} selected={chain === c} onPress={() => setChain(c)} />
@@ -50,7 +53,7 @@ function AddExpense({ onDone }: { onDone: () => void }) {
       <Field placeholder={t('Note (optional)')} value={note} onChangeText={setNote} />
       <Row style={{ gap: Spacing.md }}>
         <Button label={t('Cancel')} variant="secondary" onPress={onDone} style={{ flex: 1 }} />
-        <Button label={t('Save')} onPress={save} disabled={!(value > 0)} style={{ flex: 2 }} />
+        <Button label={t('Save')} onPress={save} disabled={value == null} style={{ flex: 2 }} />
       </Row>
     </Card>
   );
@@ -61,7 +64,10 @@ function PurchaseRow({ p }: { p: Purchase }) {
   const d = new Date(p.date);
   const diff = p.estimated != null ? Math.round((p.amount - p.estimated) * 100) / 100 : null;
   const confirmRemove = () => {
-    if (Platform.OS === 'web') return remove(p.id);
+    if (Platform.OS === 'web') {
+      if (globalThis.confirm?.(`${t('Remove this expense?')}\n${storeName(p.chain)} · ${formatEuro(p.amount)}`)) remove(p.id);
+      return;
+    }
     Alert.alert(t('Remove this expense?'), `${storeName(p.chain)} · ${formatEuro(p.amount)}`, [
       { text: t('Cancel'), style: 'cancel' },
       { text: t('Remove'), style: 'destructive', onPress: () => remove(p.id) },
@@ -174,7 +180,9 @@ export function Budget() {
   const { recommendation: rec } = useData();
   const { purchases } = usePurchases();
   const current = weekOf(new Date(), profile.planStart);
-  const [week, setWeek] = useState(current);
+  const [picked, setWeek] = useState(current);
+  // after "Start a new week" the weeks are counted from the new start: never show one past this week
+  const week = Math.min(picked, current);
   const [adding, setAdding] = useState(false);
 
   const budget = weeklyBudget(profile);
@@ -340,4 +348,5 @@ const styles = StyleSheet.create({
   today: { position: 'absolute', top: 0, bottom: 0, width: 2, backgroundColor: Colors.gold },
   amount: { fontSize: 16, fontWeight: '700', color: Colors.text, fontVariant: ['tabular-nums'] },
   remove: { fontSize: 13, color: Colors.danger, fontWeight: '600' },
+  error: { color: Colors.danger, fontSize: 13 },
 });
