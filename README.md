@@ -105,6 +105,13 @@ npm run build:feed -- --date 2026-12-02 --out feed     # a given day
 npm run build:feed -- --out feed --bundle all   # also refresh the prices built into the app
 ```
 
+### Trip costs
+
+Whether a second store is worth it counts the user's own amount (1, 3 or 5 €, or any amount typed) plus getting there and back:
+
+- by car: fuel for the round trip to the chain's nearest shop (straight line × 1.3 by road, 7 l/100 km, the average of petrol and diesel). Pump prices come from the European Commission's Weekly Oil Bulletin (`scripts/collect-fuel.mjs`, `fuel` in the feed); nothing about the user's car is asked
+- by city transport: two single tickets at the town's fare (`src/data/travel.ts`: София, Пловдив, Варна, Бургас, Русе, Стара Загора, Плевен; other towns 0.80 €, the most common fare)
+
 ### Promo end dates
 
 The КЗП data has promo prices but not when they end. `scripts/collect-promos.mjs` reads the dates from the chains' public offer pages:

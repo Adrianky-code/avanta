@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useRef, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import {
   Keyboard,
   Platform,
@@ -28,8 +28,26 @@ const RevealContext = createContext<((field: ComponentRef<typeof View> | null) =
 /** Space kept above a focused field, so its label and the text around it stay in view. */
 const REVEAL_MARGIN = 120;
 
+/**
+ * Height of the open keyboard on Android. Apps there draw edge to edge, so the window no longer
+ * shrinks for the keyboard: the scroll area adds this much room at the bottom instead, or a field
+ * near the end of a short page could never scroll above it. iOS does this itself
+ * (automaticallyAdjustKeyboardInsets).
+ */
+function useAndroidKeyboardHeight() {
+  const [height, setHeight] = useState(0);
+  useEffect(() => {
+    if (Platform.OS !== 'android') return;
+    const show = Keyboard.addListener('keyboardDidShow', (e) => setHeight(e.endCoordinates.height));
+    const hide = Keyboard.addListener('keyboardDidHide', () => setHeight(0));
+    return () => { show.remove(); hide.remove(); };
+  }, []);
+  return height;
+}
+
 export function Screen({ children, scroll = true, tabs = true }: { children: ReactNode; scroll?: boolean; tabs?: boolean }) {
   const insets = useSafeAreaInsets();
+  const keyboard = useAndroidKeyboardHeight();
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const innerRef = useRef<ComponentRef<typeof View>>(null);
   const top = insets.top + Spacing.md + (tabs ? WEB_TAB_BAR : 0);
@@ -41,9 +59,10 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
       field.measureLayout(inner, (_x: number, y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, top + y - REVEAL_MARGIN), animated: true }), () => {});
     };
     if (Platform.OS === 'web') return go();
-    const sub = Keyboard.addListener('keyboardDidShow', () => { sub.remove(); go(); });
+    // wait a moment after the keyboard opens, so the room added below the content is laid out first
+    const sub = Keyboard.addListener('keyboardDidShow', () => { sub.remove(); setTimeout(go, 80); });
     // the keyboard may already be up (moving from one field to the next)
-    setTimeout(() => { sub.remove(); go(); }, 350);
+    setTimeout(() => { sub.remove(); go(); }, 400);
   }, [top]);
   const inner = <View ref={innerRef} style={styles.screenInner}>{children}</View>;
   if (!scroll) return <View style={[styles.screen, { paddingTop: insets.top }]}>{inner}</View>;
@@ -53,7 +72,7 @@ export function Screen({ children, scroll = true, tabs = true }: { children: Rea
       <ScrollView
         ref={scrollRef}
         style={styles.screen}
-        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 110 }}
+        contentContainerStyle={{ paddingTop: top, paddingBottom: insets.bottom + 110 + keyboard }}
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         keyboardDismissMode="on-drag">

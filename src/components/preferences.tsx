@@ -357,8 +357,23 @@ const TRAVEL: { id: Travel; label: string }[] = [
 
 export const travelLabel = (v: Travel) => t(TRAVEL.find((x) => x.id === v)!.label);
 
+/** Quick picks for what a second store must save; any other amount can be typed. */
+const EXTRA_STORE_PICKS = [1, 3, 5];
+const MAX_EXTRA_STORE_COST = 100;
+
 export function TravelEditor() {
   const { profile, update } = useProfile();
+  const custom = !EXTRA_STORE_PICKS.includes(profile.extraStoreCost);
+  const [text, setText] = useState(custom ? String(profile.extraStoreCost) : '');
+  const [invalid, setInvalid] = useState(false);
+  const pick = (v: number) => { setText(''); setInvalid(false); update({ extraStoreCost: v }); };
+  const type = (v: string) => {
+    setText(v);
+    if (!v.trim()) return setInvalid(false);
+    const n = parseEuro(v, MAX_EXTRA_STORE_COST);
+    setInvalid(n === null);
+    if (n !== null) update({ extraStoreCost: n });
+  };
   return (
     <View style={s.section}>
       <ChipRow>
@@ -368,10 +383,25 @@ export function TravelEditor() {
       </ChipRow>
       <Heading style={{ marginTop: Spacing.sm }}>{t('An extra shop is worth it if it saves at least')}</Heading>
       <ChipRow>
-        {[1, 2, 3, 5, 8].map((v) => (
-          <Chip key={v} label={formatEuro(v, 0)} selected={profile.extraStoreCost === v} onPress={() => update({ extraStoreCost: v })} />
+        {EXTRA_STORE_PICKS.map((v) => (
+          <Chip key={v} label={formatEuro(v, 0)} selected={profile.extraStoreCost === v && !text} onPress={() => pick(v)} />
         ))}
       </ChipRow>
+      <Field
+        placeholder={t('Another amount, €')}
+        value={text}
+        onChangeText={type}
+        keyboardType="decimal-pad"
+        returnKeyType="done"
+      />
+      {invalid ? <Body muted>{t('Type an amount from 0.01 to {max} €.', { max: MAX_EXTRA_STORE_COST })}</Body> : null}
+      <Body muted>
+        {profile.travel === 'car'
+          ? t('On top of this, Avanta counts the fuel for the trip at this week’s average pump prices.')
+          : profile.travel === 'transit'
+            ? t('On top of this, Avanta counts two city-transport tickets.')
+            : t('Walking costs nothing extra, so only this amount counts.')}
+      </Body>
     </View>
   );
 }

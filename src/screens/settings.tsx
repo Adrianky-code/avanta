@@ -122,7 +122,7 @@ export function Settings() {
       <Section title={t('Priorities')} summary={profile.priorities.map((p) => PRIORITIES.find((x) => x.id === p)!.label).join(' › ') || t('None')} Editor={PrioritiesEditor} />
       <Section
         title={t('Getting to the shops')}
-        summary={`${travelLabel(profile.travel)} · ${t('extra store worth {amount}', { amount: formatEuro(profile.extraStoreCost, 0) })}`}
+        summary={`${travelLabel(profile.travel)} · ${t('extra store worth {amount}', { amount: formatEuro(profile.extraStoreCost, Number.isInteger(profile.extraStoreCost) ? 0 : 2) })}`}
         Editor={TravelEditor}
       />
 

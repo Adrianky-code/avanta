@@ -1,4 +1,6 @@
-import type { ChainId, CityPrices, Store, Travel } from '@/types';
+import type { ChainId, CityPrices, FuelPrices, Store, Travel } from '@/types';
+
+import { roundTripCost } from '@/data/travel';
 
 import type { ListLine } from './list';
 import { formatEuro, priceAt, round2, type PricedItem } from './pricing';
@@ -27,12 +29,17 @@ export type Recommendation = {
   reason: string;
 };
 
-const PER_KM: Record<Travel, number> = { walk: 0, transit: 0.15, car: 0.35 };
+/** Town and pump prices for the cost of a trip; both optional (typical fare, last known fuel). */
+export type TripContext = { cityName?: string; fuel?: FuelPrices };
 
-/** Extra cost of adding a store: the user's own value of a trip + a round trip to its nearest shop. */
-export function extraTripCost(chain: ChainId, stores: Store[], travel: Travel, base: number) {
+/**
+ * Extra cost of adding a store: the user's own value of a trip, plus getting there and back:
+ * two city-transport tickets, or the fuel for a car round trip to the chain's nearest shop.
+ */
+export function extraTripCost(chain: ChainId, stores: Store[], travel: Travel, base: number, trip: TripContext = {}) {
+  if (travel === 'transit') return base + roundTripCost('transit', 0, trip);
   const nearest = stores.filter((s) => s.chain === chain).sort((a, b) => a.distanceKm - b.distanceKm)[0];
-  return base + (nearest ? nearest.distanceKm * 2 * PER_KM[travel] : 0);
+  return base + (nearest ? roundTripCost(travel, nearest.distanceKm, trip) : 0);
 }
 
 /** Each line priced at each chain once, so the store combinations below only add numbers up. */
@@ -57,7 +64,7 @@ function buildPlan(lines: ListLine[], table: PriceTable, chains: ChainId[], trip
  * A split only wins when its savings beat the extra trip. Missing items count as a heavy penalty,
  * so a store that lacks half the list doesn't win on price.
  */
-export type ShopOptions = { dislikes: string[]; stores: Store[]; travel: Travel; extraStoreCost: number };
+export type ShopOptions = { dislikes: string[]; stores: Store[]; travel: Travel; extraStoreCost: number; trip?: TripContext };
 
 export function recommend(
   lines: ListLine[],
@@ -85,8 +92,8 @@ export function recommend(
       const [a, b] = [usable[i], usable[j]];
       // the trip cost applies to whichever store is further away
       const trip = Math.max(
-        extraTripCost(a, opts.stores, opts.travel, opts.extraStoreCost),
-        extraTripCost(b, opts.stores, opts.travel, opts.extraStoreCost),
+        extraTripCost(a, opts.stores, opts.travel, opts.extraStoreCost, opts.trip),
+        extraTripCost(b, opts.stores, opts.travel, opts.extraStoreCost, opts.trip),
       );
       const plan = buildPlan(lines, table, [a, b], trip);
       // a "split" where one store gets nothing isn't a split

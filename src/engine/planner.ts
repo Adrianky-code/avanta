@@ -287,7 +287,8 @@ export function planWeek(p: Profile, city: CityPrices, chains: ChainId[], stores
 
   const priced = (meals: PlannedMeal[]): Priced => {
     const { lines, fromPantry, usage } = toLines(meals, ctx);
-    const rec = recommend(lines, city, chains, { dislikes: p.dislikes, stores, travel: p.travel, extraStoreCost: p.extraStoreCost });
+    const trip = { cityName: p.city?.name, fuel: city.fuel };
+    const rec = recommend(lines, city, chains, { dislikes: p.dislikes, stores, travel: p.travel, extraStoreCost: p.extraStoreCost, trip });
     // what the recommended stores don't sell still has to be bought somewhere: count it at its cheapest price
     const elsewhere = (rec?.best.lines ?? []).reduce((s, l) => s + (l.priced ? 0 : (allowed.get(l.line.item.id)?.unitCost ?? 0) * l.line.needed), 0);
     return { meals, recommendation: rec, lines, fromPantry, usage, total: (rec?.best.productTotal ?? 0) + elsewhere, missing: rec?.best.missing ?? 0 };

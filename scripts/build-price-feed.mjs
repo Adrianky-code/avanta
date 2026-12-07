@@ -20,6 +20,7 @@
  *   node scripts/build-price-feed.mjs --zip ./local.zip --out ./feed
  *   node scripts/build-price-feed.mjs --bundle all   # also write src/data/bundled-feed.json (or a list: --bundle 68134,56784)
  *   node scripts/build-price-feed.mjs --promos promos.json   # add promo end dates (scripts/collect-promos.mjs)
+ *   node scripts/build-price-feed.mjs --fuel fuel.json       # add pump prices (scripts/collect-fuel.mjs)
  *
  * With --promos, promo offers get `pe` (last day of the promotion, YYYY-MM-DD) when a promotion
  * from the chain's own offer pages matches: same chain, same promo price, similar name, running on
@@ -292,6 +293,8 @@ export function productRows(cityPrices, promoEnd) {
 async function main() {
   const { date, reports } = await loadReports();
   const promos = args.promos && existsSync(args.promos) ? JSON.parse(readFileSync(args.promos, 'utf8')) : null;
+  // average pump prices, for the cost of a car trip to a second store
+  const fuel = args.fuel && existsSync(args.fuel) ? JSON.parse(readFileSync(args.fuel, 'utf8')) : null;
   const promoStats = { promo: 0, dated: 0, brochure: 0 };
   /** The report day of each chain: the newest, or an earlier one for a chain that skipped it. */
   const chainDate = {};
@@ -403,7 +406,7 @@ async function main() {
     const name = votes ? [...votes.entries()].sort((a, b) => b[1] - a[1])[0][0] : null;
     const older = Object.fromEntries(Object.keys(prices).filter((c) => olderChains[c]).map((c) => [c, olderChains[c]]));
     // chainDates: chains whose prices come from an earlier report than `date`
-    const doc = { date, ekatte, prices, ...(Object.keys(older).length && { chainDates: older }) };
+    const doc = { date, ekatte, prices, ...(Object.keys(older).length && { chainDates: older }), ...(fuel && { fuel }) };
     writeFileSync(join(OUT, 'cities', `${ekatte}.json`), JSON.stringify(doc));
     writeFileSync(join(OUT, 'products', `${ekatte}.json`), JSON.stringify({ date, ekatte, rows: productRows(city.prices, promoEnd) }));
     index.push({ ekatte, name, chains: Object.keys(prices) });
@@ -418,9 +421,11 @@ async function main() {
     generatedAt: new Date().toISOString(),
     chains: Object.fromEntries(Object.entries(CHAINS).map(([k, v]) => [k, v.name])),
     ...(Object.keys(olderChains).length && { chainDates: olderChains }),
+    ...(fuel && { fuel }),
     cities: index,
   };
   writeFileSync(join(OUT, 'index.json'), JSON.stringify(indexDoc));
+  if (fuel) writeFileSync(join(OUT, 'fuel.json'), JSON.stringify(fuel));
   if (promos) writeFileSync(join(OUT, 'offers.json'), JSON.stringify({ date, rows: offerRows(promos, date) }));
   console.log(`Wrote ${index.length} cities for ${date} to ${OUT}/`);
   if (promos) console.log(`Promo end dates: ${promoStats.dated} exact, ${promoStats.brochure} from a brochure range, of ${promoStats.promo} promo offers`);

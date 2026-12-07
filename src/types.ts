@@ -102,7 +102,12 @@ export type CityPrices = {
   prices: Partial<Record<ChainId, Record<string, Offer[]>>>;
   /** Chains whose prices come from an earlier report: the chain skipped the newer day(s). */
   chainDates?: Partial<Record<ChainId, string>>;
+  /** Average pump prices in Bulgaria, for the cost of a car trip to a second store. */
+  fuel?: FuelPrices;
 };
+
+/** €/litre with taxes, from the European Commission's Weekly Oil Bulletin. */
+export type FuelPrices = { date: string; petrol: number; diesel: number; source?: string };
 
 export type FeedIndex = {
   date: string;
